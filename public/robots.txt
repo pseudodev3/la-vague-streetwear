@@ -3,5 +3,8 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 Disallow: /api-docs
+Disallow: /checkout
+Disallow: /order-confirmation
+Disallow: /track-order
 
 Sitemap: https://la-vague.store/sitemap.xml

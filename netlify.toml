@@ -12,6 +12,20 @@
   force = true
 
 [[redirects]]
+  from = "/google-shopping-feed.xml"
+  to = "https://la-vague-api.onrender.com/api/google-shopping-feed.xml"
+  status = 200
+  force = true
+
+[[edge_functions]]
+  function = "product-seo"
+  path = "/product"
+
+[[edge_functions]]
+  function = "product-seo"
+  path = "/product.html"
+
+[[redirects]]
   from = "/api/*"
   to = "https://la-vague-api.onrender.com/api/:splat"
   status = 200

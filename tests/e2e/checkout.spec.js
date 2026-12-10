@@ -25,6 +25,33 @@ test.describe('Checkout', () => {
     await page.locator('#placeOrderBtn').click();
     await expect(page).toHaveURL(/checkout\.html/);
     await expect(page.locator('.toast.error')).toContainText('Please fill in all required fields');
+    await expect(page.locator('#checkoutErrorSummary')).toBeVisible();
+    await expect(page.locator('#checkoutErrorSummary')).toContainText('State');
+    await expect(page.locator('#email')).toBeFocused();
+    await expect(page.locator('#state')).toHaveClass(/\berror\b/);
+    await expect(page.locator('#state-error')).toHaveText('Select your state');
+  });
+
+  test('highlights a single missed field (like State), focuses it, and clears error live when fixed', async ({ page }) => {
+    await page.locator('#email').fill('buyer@example.com');
+    await page.locator('#firstName').fill('Tunde');
+    await page.locator('#lastName').fill('Adeyemi');
+    await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
+    await page.locator('#city').fill('Lagos');
+    await page.locator('#zip').fill('100001');
+    await page.locator('#phone').fill('08012345678');
+
+    await page.locator('#placeOrderBtn').click();
+    await expect(page.locator('#state')).toHaveClass(/\berror\b/);
+    await expect(page.locator('#state')).toBeFocused();
+    await expect(page.locator('#state-error')).toBeVisible();
+    await expect(page.locator('#checkoutErrorSummary')).toContainText('1 field needs your attention');
+    await expect(page.locator('#checkoutErrorSummary')).toContainText('State');
+
+    await page.locator('#state').selectOption('LA');
+    await expect(page.locator('#state')).not.toHaveClass(/\berror\b/);
+    await expect(page.locator('#state-error')).toHaveCount(0);
+    await expect(page.locator('#checkoutErrorSummary')).toBeHidden();
   });
 
   test('escapes persisted cart data in the order summary', async ({ page }) => {

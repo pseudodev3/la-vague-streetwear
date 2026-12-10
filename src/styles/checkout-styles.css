@@ -116,9 +116,89 @@
 }
 
 /* Form validation error state */
-.form-group input.error {
+.form-group input,
+.form-group select {
+    scroll-margin-top: 132px;
+}
+
+.form-group label .required-mark {
+    color: var(--color-accent, #dc2626);
+    margin-left: 0.15rem;
+}
+
+.form-group label .optional-mark {
+    color: var(--color-text-muted);
+    font-weight: 400;
+    font-size: 0.8rem;
+}
+
+.form-group.has-error label {
+    color: #f87171;
+}
+
+.form-group input.error,
+.form-group select.error {
     border-color: #ef4444;
-    background-color: rgba(239, 68, 68, 0.05);
+    background-color: rgba(239, 68, 68, 0.08);
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+}
+
+.form-group input.error:focus,
+.form-group select.error:focus {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.32);
+}
+
+.field-error-message {
+    margin: 0.4rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #f87171;
+}
+
+.checkout-error-summary {
+    margin-bottom: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.09);
+    color: #fecaca;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.checkout-error-summary-title {
+    margin: 0 0 0.45rem;
+    font-weight: 600;
+    color: #fca5a5;
+}
+
+.checkout-error-summary-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.checkout-error-summary-link {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.38);
+    border-radius: 999px;
+    color: #fee2e2;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.25rem 0.65rem;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.checkout-error-summary-link:hover,
+.checkout-error-summary-link:focus-visible {
+    background: rgba(239, 68, 68, 0.28);
+    border-color: #f87171;
+    outline: none;
 }
 
 .checkbox-label {

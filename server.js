@@ -195,6 +195,7 @@ app.get('/api/sitemap.xml', async (req, res, next) => {
         '/hoodies',
         '/bottoms',
         '/accessories',
+        '/size-guide',
         '/contact',
         '/faq',
         '/shipping',
@@ -230,6 +231,140 @@ app.get('/api/sitemap.xml', async (req, res, next) => {
         res.setHeader('Content-Type', 'application/xml; charset=utf-8');
         res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
         res.send(xml);
+    } catch (error) {
+        next(error);
+    }
+});
+
+app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
+    const baseUrl = (process.env.FRONTEND_URL || 'https://la-vague.store').replace(/\/$/, '');
+
+    const escapeXml = value =>
+        String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+
+    const parseJsonSafe = (value, fallback) => {
+        if (Array.isArray(value) || (value && typeof value === 'object')) return value;
+        if (typeof value !== 'string') return fallback;
+        try {
+            return JSON.parse(value);
+        } catch {
+            return fallback;
+        }
+    };
+
+    const googleCategories = {
+        tees: 'Apparel & Accessories > Clothing > Shirts & Tops > T-Shirts',
+        hoodies: 'Apparel & Accessories > Clothing > Shirts & Tops > Sweatshirts',
+        bottoms: 'Apparel & Accessories > Clothing > Pants',
+        accessories: 'Apparel & Accessories > Clothing Accessories'
+    };
+
+    const productTypes = {
+        tees: 'Nigerian Streetwear > T-Shirts',
+        hoodies: 'Nigerian Streetwear > Hoodies',
+        bottoms: 'Nigerian Streetwear > Bottoms',
+        accessories: 'Nigerian Streetwear > Accessories'
+    };
+
+    try {
+        const [productsRes, settingsRes] = await Promise.all([
+            query(
+                'SELECT id, name, slug, category, price, compare_at_price, description, images, inventory FROM products ORDER BY created_at DESC'
+            ),
+            query("SELECT value FROM settings WHERE key = 'shippingRate'").catch(() => ({ rows: [] }))
+        ]);
+
+        const shippingRate = Number(settingsRes.rows?.[0]?.value) || 10000;
+
+        const itemsXml = productsRes.rows
+            .filter(product => product.slug && product.name && Number(product.price) > 0)
+            .map(product => {
+                const link = `${baseUrl}/product?slug=${encodeURIComponent(product.slug)}`;
+                const rawImages = parseJsonSafe(product.images, []);
+                const imageUrls = rawImages
+                    .map(img => (typeof img === 'string' ? img : img?.src))
+                    .filter(Boolean)
+                    .map(src => {
+                        try {
+                            return new URL(src, baseUrl).href;
+                        } catch {
+                            return null;
+                        }
+                    })
+                    .filter(Boolean);
+                const primaryImage = imageUrls[0] || `${baseUrl}/la-vague-red-wordmark.png`;
+                const additionalImages = imageUrls.slice(1, 10);
+
+                const inventory = parseJsonSafe(product.inventory, {});
+                const totalStock = Object.values(inventory).reduce(
+                    (sum, count) => sum + (Number.parseInt(count, 10) || 0),
+                    0
+                );
+                const availability = totalStock > 0 ? 'in_stock' : 'out_of_stock';
+
+                const priceNum = Number(product.price);
+                const compareAtNum = Number(product.compare_at_price || 0);
+                const hasSale = compareAtNum > priceNum;
+                const regularPrice = hasSale ? compareAtNum : priceNum;
+
+                const description = String(
+                    product.description || `${product.name} — official LA VAGUE streetwear crafted in Nigeria.`
+                )
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .slice(0, 5000);
+
+                const gCategory =
+                    googleCategories[product.category] || 'Apparel & Accessories > Clothing';
+                const pType = productTypes[product.category] || 'Nigerian Streetwear';
+
+                return [
+                    '    <item>',
+                    `      <g:id>${escapeXml(product.id)}</g:id>`,
+                    `      <g:title>${escapeXml(product.name)}</g:title>`,
+                    `      <g:description>${escapeXml(description)}</g:description>`,
+                    `      <g:link>${escapeXml(link)}</g:link>`,
+                    `      <g:image_link>${escapeXml(primaryImage)}</g:image_link>`,
+                    ...additionalImages.map(
+                        img => `      <g:additional_image_link>${escapeXml(img)}</g:additional_image_link>`
+                    ),
+                    `      <g:availability>${availability}</g:availability>`,
+                    `      <g:price>${regularPrice.toFixed(2)} NGN</g:price>`,
+                    ...(hasSale ? [`      <g:sale_price>${priceNum.toFixed(2)} NGN</g:sale_price>`] : []),
+                    '      <g:brand>LA VAGUE</g:brand>',
+                    '      <g:condition>new</g:condition>',
+                    '      <g:identifier_exists>no</g:identifier_exists>',
+                    `      <g:google_product_category>${escapeXml(gCategory)}</g:google_product_category>`,
+                    `      <g:product_type>${escapeXml(pType)}</g:product_type>`,
+                    '      <g:shipping>',
+                    '        <g:country>NG</g:country>',
+                    '        <g:service>Standard</g:service>',
+                    `        <g:price>${shippingRate.toFixed(2)} NGN</g:price>`,
+                    '      </g:shipping>',
+                    '    </item>'
+                ].join('\n');
+            });
+
+        const feedXml = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
+            '  <channel>',
+            '    <title>LA VAGUE Official Streetwear Catalog</title>',
+            `    <link>${escapeXml(baseUrl)}</link>`,
+            '    <description>Official LA VAGUE streetwear catalog — graphic tees, heavyweight hoodies, bottoms, and accessories crafted in Nigeria.</description>',
+            ...itemsXml,
+            '  </channel>',
+            '</rss>'
+        ].join('\n');
+
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        res.send(feedXml);
     } catch (error) {
         next(error);
     }

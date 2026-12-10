@@ -77,6 +77,7 @@ window.Components = {
                 <div class="footer-links">
                     <h4>Help</h4>
                     <ul>
+                        <li><a href="/size-guide">Size Guide</a></li>
                         <li><a href="/track-order">Track Order</a></li>
                         <li><a href="/shipping">Shipping</a></li>
                         <li><a href="/returns">Returns</a></li>

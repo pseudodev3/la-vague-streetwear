@@ -20,8 +20,8 @@
     
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
     <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.0">
-    <link rel="stylesheet" href="src/styles/checkout-styles.css?v=9.3">
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=10.8">
+    <link rel="stylesheet" href="src/styles/checkout-styles.css?v=9.4">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.0">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -43,8 +43,8 @@
                     <div class="checkout-section" id="contactSection">
                         <h2 class="checkout-title">Contact</h2>
                         <div class="form-group">
-                            <label for="email">Email</label>
-                            <input type="email" id="email" placeholder="your@email.com" required>
+                            <label for="email">Email <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input type="email" id="email" autocomplete="email" placeholder="your@email.com" required>
                         </div>
                     </div>
 
@@ -52,45 +52,78 @@
                         <h2 class="checkout-title">Shipping Address</h2>
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="firstName">First Name</label>
-                                <input type="text" id="firstName" required>
+                                <label for="firstName">First Name <span class="required-mark" aria-hidden="true">*</span></label>
+                                <input type="text" id="firstName" autocomplete="given-name" placeholder="First name" required>
                             </div>
                             <div class="form-group">
-                                <label for="lastName">Last Name</label>
-                                <input type="text" id="lastName" required>
+                                <label for="lastName">Last Name <span class="required-mark" aria-hidden="true">*</span></label>
+                                <input type="text" id="lastName" autocomplete="family-name" placeholder="Last name" required>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="address">Address</label>
-                            <input type="text" id="address" placeholder="Street address" required>
+                            <label for="address">Street Address <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input type="text" id="address" autocomplete="street-address" placeholder="House number and street name" required>
                         </div>
                         <div class="form-group">
-                            <input type="text" id="apartment" placeholder="Apartment, suite, etc. (optional)">
+                            <label for="apartment">Apartment, suite, landmark <span class="optional-mark">(optional)</span></label>
+                            <input type="text" id="apartment" autocomplete="address-line2" placeholder="Apartment, suite, floor, or nearby landmark">
                         </div>
                         <div class="form-row three-col">
                             <div class="form-group">
-                                <label for="city">City</label>
-                                <input type="text" id="city" required>
+                                <label for="city">City <span class="required-mark" aria-hidden="true">*</span></label>
+                                <input type="text" id="city" autocomplete="address-level2" placeholder="e.g. Lekki, Ikeja" required>
                             </div>
                             <div class="form-group">
-                                <label for="state">State</label>
-                                <select id="state" required>
-                                    <option value="">Select</option>
+                                <label for="state">State <span class="required-mark" aria-hidden="true">*</span></label>
+                                <select id="state" autocomplete="address-level1" required>
+                                    <option value="">Select state</option>
                                     <option value="LA">Lagos</option>
-                                    <option value="AB">Abuja</option>
-                                    <option value="PH">Port Harcourt</option>
-                                    <option value="IB">Ibadan</option>
+                                    <option value="AB">Abuja (FCT)</option>
+                                    <option value="PH">Rivers (Port Harcourt)</option>
+                                    <option value="IB">Oyo (Ibadan)</option>
                                     <option value="KN">Kano</option>
+                                    <option value="OG">Ogun</option>
+                                    <option value="EN">Enugu</option>
+                                    <option value="AN">Anambra</option>
+                                    <option value="DE">Delta</option>
+                                    <option value="ED">Edo</option>
+                                    <option value="KD">Kaduna</option>
+                                    <option value="AK">Akwa Ibom</option>
+                                    <option value="CR">Cross River</option>
+                                    <option value="IM">Imo</option>
+                                    <option value="KW">Kwara</option>
+                                    <option value="OS">Osun</option>
+                                    <option value="ON">Ondo</option>
+                                    <option value="EK">Ekiti</option>
+                                    <option value="ABIA">Abia</option>
+                                    <option value="AD">Adamawa</option>
+                                    <option value="BA">Bauchi</option>
+                                    <option value="BY">Bayelsa</option>
+                                    <option value="BE">Benue</option>
+                                    <option value="BO">Borno</option>
+                                    <option value="EB">Ebonyi</option>
+                                    <option value="GO">Gombe</option>
+                                    <option value="JI">Jigawa</option>
+                                    <option value="KT">Katsina</option>
+                                    <option value="KE">Kebbi</option>
+                                    <option value="KO">Kogi</option>
+                                    <option value="NA">Nasarawa</option>
+                                    <option value="NI">Niger</option>
+                                    <option value="PL">Plateau</option>
+                                    <option value="SO">Sokoto</option>
+                                    <option value="TA">Taraba</option>
+                                    <option value="YO">Yobe</option>
+                                    <option value="ZA">Zamfara</option>
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="zip">ZIP Code</label>
-                                <input type="text" id="zip" required>
+                                <label for="zip">Postal / ZIP Code <span class="required-mark" aria-hidden="true">*</span></label>
+                                <input type="text" id="zip" autocomplete="postal-code" inputmode="text" placeholder="e.g. 100001" required>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="phone">Phone</label>
-                            <input type="tel" id="phone" placeholder="For delivery updates" required>
+                            <label for="phone">Phone <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input type="tel" id="phone" autocomplete="tel" placeholder="e.g. 0801 234 5678 (for delivery updates)" required>
                         </div>
                     </div>
 
@@ -145,6 +178,8 @@
                             </label>
                         </div>
                     </div>
+
+                    <div class="checkout-error-summary" id="checkoutErrorSummary" role="alert" aria-live="polite" hidden></div>
 
                     <button class="btn-checkout" id="placeOrderBtn">Complete Order</button>
                     <p class="checkout-footer-note">
@@ -203,10 +238,10 @@
     <script src="src/scripts/products.js?v=9.0"></script>
     <script src="src/scripts/utils.js?v=10.0"></script>
     <script src="src/scripts/cart.js?v=10.1"></script>
-    <script src="src/scripts/components.js?v=10.8"></script>
-<script src="src/scripts/checkout-config.js?v=9.0"></script>
+    <script src="src/scripts/components.js?v=11.0"></script>
+    <script src="src/scripts/checkout-config.js?v=9.0"></script>
     <script src="src/scripts/checkout-paystack.js?v=9.1"></script>
-    <script src="src/scripts/checkout.js?v=9.1"></script>
+    <script src="src/scripts/checkout.js?v=9.2"></script>
     <script src="src/scripts/cookie-consent.js?v=9.0"></script>
     <script src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>

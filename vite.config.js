@@ -26,6 +26,7 @@ export default defineConfig({
         checkout: page('checkout.html'),
         admin: page('admin.html'),
         faq: page('faq.html'),
+        sizeGuide: page('size-guide.html'),
         shipping: page('shipping.html'),
         returns: page('returns.html'),
         contact: page('contact.html'),

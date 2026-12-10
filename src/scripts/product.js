@@ -280,6 +280,38 @@ function updateProductSEO(product) {
             seller: {
                 '@type': 'Organization',
                 name: 'LA VAGUE'
+            },
+            shippingDetails: {
+                '@type': 'OfferShippingDetails',
+                shippingRate: {
+                    '@type': 'MonetaryAmount',
+                    value: String(window.GlobalSettings?.settings?.shippingRate || 10000),
+                    currency: 'NGN'
+                },
+                shippingDestination: {
+                    '@type': 'DefinedRegion',
+                    addressCountry: 'NG'
+                },
+                deliveryTime: {
+                    '@type': 'ShippingDeliveryTime',
+                    handlingTime: {
+                        '@type': 'QuantitativeValue',
+                        minValue: 0,
+                        maxValue: 1,
+                        unitCode: 'DAY'
+                    },
+                    transitTime: {
+                        '@type': 'QuantitativeValue',
+                        minValue: 3,
+                        maxValue: 5,
+                        unitCode: 'DAY'
+                    }
+                }
+            },
+            hasMerchantReturnPolicy: {
+                '@type': 'MerchantReturnPolicy',
+                applicableCountry: 'NG',
+                returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted'
             }
         }
     };

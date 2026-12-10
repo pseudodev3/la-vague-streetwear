@@ -3260,6 +3260,56 @@ body .category-editorial-links a {
   }
 }
 
+/* Keep progressive-enhancement <picture> wrappers layout-transparent */
+body picture {
+  display: contents;
+}
+
+/* Dedicated Size Guide tables */
+body .size-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--lv-border);
+  border-radius: 12px;
+  background: var(--lv-surface);
+  margin-top: 1rem;
+}
+
+body .size-guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  min-width: 420px;
+}
+
+body .size-guide-table th,
+body .size-guide-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--lv-border);
+  font-size: 0.9rem;
+}
+
+body .size-guide-table th {
+  color: var(--lv-text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  background: var(--lv-surface-2, rgba(255, 255, 255, 0.02));
+}
+
+body .size-guide-table td {
+  color: var(--lv-text);
+}
+
+body .size-guide-table td:first-child {
+  font-weight: 600;
+}
+
+body .size-guide-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 /* §3.6 & §10 Reduced motion fallback */
 @media (prefers-reduced-motion: reduce) {
   html,
