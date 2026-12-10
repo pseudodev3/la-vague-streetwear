@@ -142,6 +142,85 @@ test.describe('Checkout', () => {
     await expect(page.locator('#paystack-modal')).toHaveCount(0);
   });
 
+  test('keeps the single confirmation modal on payment success without jumping to a second confirmation screen', async ({ page }) => {
+    await page.route('**/api/config/paystack', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, configured: true, publicKey: 'pk_test_1234567890' })
+      })
+    );
+    await page.route('**/api/csrf-token', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, csrfToken: 'test-csrf-token' })
+      })
+    );
+    await page.route('**/api/orders', route =>
+      route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          orderId: 'LV-DONE77',
+          paystack: { access_code: 'ac_test_done' }
+        })
+      })
+    );
+    await page.route('**/api/orders/verify-payment', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ verified: true, status: 'paid' })
+      })
+    );
+    await page.route('**/api/orders/lookup', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          order: { id: 'LV-DONE77', payment_status: 'paid' }
+        })
+      })
+    );
+
+    await page.addInitScript(() => {
+      window.PAYSTACK_PUBLIC_KEY = 'pk_test_1234567890';
+      window.PaystackPop = class {
+        resumeTransaction(_code, callbacks) {
+          setTimeout(() => callbacks.onSuccess({ reference: 'ref_done_77' }), 50);
+        }
+      };
+    });
+
+    await page.goto('/checkout.html');
+    await expect(page.locator('#orderSummary')).toBeVisible();
+
+    await page.locator('#email').fill('buyer@example.com');
+    await page.locator('#firstName').fill('Tunde');
+    await page.locator('#lastName').fill('Adeyemi');
+    await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
+    await page.locator('#city').fill('Lagos');
+    await page.locator('#state').selectOption('LA');
+    await page.locator('#zip').fill('100001');
+    await page.locator('#phone').fill('08012345678');
+
+    await page.locator('#placeOrderBtn').click();
+
+    await expect(page.locator('#paystack-status-title')).toHaveText('You’re all set.');
+    await expect(page.locator('#paystack-status-badge')).toHaveText('Paid');
+    await expect(page.locator('#paystack-progress-wrap')).toBeHidden();
+    await expect(page.locator('#paystack-modal-actions a[href="/track-order"]')).toBeVisible();
+    await expect(page.locator('#paystack-modal-actions a[href="/shop"]')).toBeVisible();
+
+    // Ensure it stays on this single modal and does not auto-redirect to /order-confirmation
+    await page.waitForTimeout(1600);
+    await expect(page).toHaveURL(/checkout\.html/);
+    await expect(page.locator('#paystack-modal [role="dialog"]')).toBeVisible();
+  });
+
   test('escapes persisted cart data in the order summary', async ({ page }) => {
     await page.evaluate(() => {
       const cart = JSON.parse(localStorage.getItem('cart') || '[]');

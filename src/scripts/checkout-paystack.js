@@ -88,11 +88,6 @@
         }
     }
 
-    function redirectToConfirmation(orderId) {
-        clearCheckoutCart();
-        window.location.href = `/order-confirmation?order=${encodeURIComponent(orderId)}&status=success`;
-    }
-
     async function getCsrfToken() {
         const response = await fetch(`${API_URL}/csrf-token`, { credentials: 'include' });
         const data = await response.json();
@@ -150,7 +145,7 @@
     };
 
     let activeModalKeyHandler = null;
-    let isRedirecting = false;
+    let isPaymentConfirmed = false;
 
     function formatOrderTotal(total) {
         const numeric = Number(total);
@@ -163,7 +158,7 @@
 
     function showPaymentPendingMessage(orderId, { cancelled = false } = {}) {
         pollAttempts = 0;
-        isRedirecting = false;
+        isPaymentConfirmed = false;
         const safeOrderId = escapeHTML(String(orderId).toUpperCase());
         const formattedTotal = formatOrderTotal(currentOrderData?.total);
         const kicker = cancelled ? 'Payment check' : 'Verifying payment';
@@ -252,8 +247,8 @@
         }
     }
 
-    function showPaymentSuccess(orderId) {
-        isRedirecting = true;
+    function showPaymentSuccess() {
+        isPaymentConfirmed = true;
         clearCheckoutCart();
         const icon = document.getElementById('paystack-status-icon');
         if (icon) {
@@ -277,18 +272,22 @@
         const progress = document.getElementById('paystack-progress-wrap');
         if (progress) progress.hidden = true;
         const hint = document.getElementById('paystack-status-hint');
-        if (hint) hint.textContent = 'Redirecting to your order confirmation...';
+        if (hint) {
+            hint.textContent =
+                'Keep your order reference for tracking or support. Delivery updates will be sent to your email.';
+        }
         const actions = document.getElementById('paystack-modal-actions');
         if (actions) {
-            const safeTarget = `/order-confirmation?order=${encodeURIComponent(orderId)}&status=success`;
-            actions.innerHTML = `<a href="${escapeHTML(safeTarget)}" class="btn btn-primary paystack-modal-btn">View order confirmation</a>`;
+            actions.classList.add('is-two-col');
+            actions.innerHTML = `
+                <a href="/track-order" class="btn btn-secondary paystack-modal-btn">Track order</a>
+                <a href="/shop" class="btn btn-primary paystack-modal-btn">Continue shopping</a>
+            `;
         }
-
-        setTimeout(() => redirectToConfirmation(orderId), 1200);
     }
 
     function updateModalToFailed() {
-        isRedirecting = false;
+        isPaymentConfirmed = false;
         const icon = document.getElementById('paystack-status-icon');
         if (icon) {
             icon.className = 'paystack-modal-mark is-error';
@@ -317,6 +316,7 @@
         if (hint) hint.textContent = 'Your cart is still saved so you can retry right away.';
         const actions = document.getElementById('paystack-modal-actions');
         if (actions) {
+            actions.classList.remove('is-two-col');
             actions.innerHTML =
                 '<button type="button" data-paystack-action="close" class="btn btn-primary paystack-modal-btn">Try again</button>';
             actions
@@ -346,7 +346,7 @@
         });
 
         activeModalKeyHandler = event => {
-            if (event.key === 'Escape' && !isRedirecting) {
+            if (event.key === 'Escape') {
                 window.closePaystackModal();
             }
         };
@@ -354,6 +354,7 @@
     }
 
     window.closePaystackModal = function () {
+        const shouldExitCheckout = isPaymentConfirmed;
         if (pollInterval) {
             clearInterval(pollInterval);
             pollInterval = null;
@@ -362,10 +363,13 @@
             document.removeEventListener('keydown', activeModalKeyHandler);
             activeModalKeyHandler = null;
         }
-        isRedirecting = false;
+        isPaymentConfirmed = false;
         const modal = document.getElementById('paystack-modal');
         if (modal) modal.remove();
         document.body.style.overflow = '';
+        if (shouldExitCheckout) {
+            window.location.href = '/shop';
+        }
     };
 
     async function initializePaystackPayment(orderId, paystackData) {
