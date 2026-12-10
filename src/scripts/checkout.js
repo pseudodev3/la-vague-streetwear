@@ -487,6 +487,17 @@ async function handlePlaceOrder(event) {
         } else {
             localStorage.removeItem('cart');
         }
+        try {
+            sessionStorage.setItem(
+                'lv_last_order',
+                JSON.stringify({
+                    orderId: String(result.orderId || '').trim().toUpperCase(),
+                    email: orderData.customerEmail || ''
+                })
+            );
+        } catch {
+            // Ignore private-mode storage errors
+        }
         window.location.href = `/order-confirmation?order=${encodeURIComponent(result.orderId)}`;
     } catch (error) {
         showToast(error.message || 'Could not place order', 'error');

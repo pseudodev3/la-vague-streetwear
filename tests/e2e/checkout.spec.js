@@ -181,7 +181,17 @@ test.describe('Checkout', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
-          order: { id: 'LV-DONE77', payment_status: 'paid' }
+          order: {
+            id: 'LV-DONE77',
+            payment_status: 'paid',
+            order_status: 'processing',
+            total: 155000,
+            shipping_city: 'Lagos',
+            shipping_state: 'LA',
+            shipping_country: 'Nigeria',
+            created_at: '2026-12-10T15:00:00Z',
+            items: [{ name: 'Classic Oversized Hoodie', color: 'Black', size: 'L', quantity: 1, price: 145000, image: '/assets/hoodie.jpg' }]
+          }
         })
       })
     );
@@ -212,13 +222,28 @@ test.describe('Checkout', () => {
     await expect(page.locator('#paystack-status-title')).toHaveText('You’re all set.');
     await expect(page.locator('#paystack-status-badge')).toHaveText('Paid');
     await expect(page.locator('#paystack-progress-wrap')).toBeHidden();
-    await expect(page.locator('#paystack-modal-actions a[href="/track-order"]')).toBeVisible();
-    await expect(page.locator('#paystack-modal-actions a[href="/shop"]')).toBeVisible();
+
+    const trackBtn = page.locator('#paystack-modal-actions a[href="/track-order?order=LV-DONE77"]');
+    const continueBtn = page.locator('#paystack-modal-actions a[href="/shop"]');
+    await expect(trackBtn).toBeVisible();
+    await expect(continueBtn).toBeVisible();
+
+    const btnHeight = await continueBtn.evaluate(el => el.getBoundingClientRect().height);
+    expect(btnHeight).toBeLessThanOrEqual(48);
 
     // Ensure it stays on this single modal and does not auto-redirect to /order-confirmation
     await page.waitForTimeout(1600);
     await expect(page).toHaveURL(/checkout\.html/);
     await expect(page.locator('#paystack-modal [role="dialog"]')).toBeVisible();
+
+    // Clicking Track order carries order ID + sessionStorage email and auto-loads order tracking
+    const trackHref = await trackBtn.getAttribute('href');
+    expect(trackHref).toBe('/track-order?order=LV-DONE77');
+    await page.goto('/track-order.html?order=LV-DONE77');
+    await expect(page.locator('#orderId')).toHaveValue('LV-DONE77');
+    await expect(page.locator('#email')).toHaveValue('buyer@example.com');
+    await expect(page.locator('#orderResult')).toHaveClass(/\bactive\b/);
+    await expect(page.locator('#resultOrderId')).toHaveText('Order #LV-DONE77');
   });
 
   test('escapes persisted cart data in the order summary', async ({ page }) => {

@@ -188,16 +188,40 @@
         return parts.length > 0 ? `${parts.join(', ')}, ${country}` : country;
     }
     
-    // Check for URL params (e.g., ?order=ORD-123&email=user@example.com)
+    // Pre-fill from URL params and ephemeral checkout handoff in sessionStorage
     const urlParams = new URLSearchParams(window.location.search);
-    const paramOrderId = urlParams.get('order');
-    const paramEmail = urlParams.get('email');
-    
-    if (paramOrderId && paramEmail) {
-        document.getElementById('orderId').value = paramOrderId;
-        document.getElementById('email').value = paramEmail;
-        const trackForm = document.getElementById('trackOrderForm');
-        trackForm.dispatchEvent(new Event('submit'));
+    const paramOrderId = urlParams.get('order')?.trim() || '';
+    const paramEmail = urlParams.get('email')?.trim() || '';
+
+    let storedOrder = null;
+    try {
+        const raw = sessionStorage.getItem('lv_last_order');
+        if (raw) storedOrder = JSON.parse(raw);
+    } catch {
+        storedOrder = null;
+    }
+
+    const orderInput = document.getElementById('orderId');
+    const emailInput = document.getElementById('email');
+
+    const resolvedOrderId = paramOrderId;
+    const storedMatchesOrder =
+        Boolean(resolvedOrderId) &&
+        Boolean(storedOrder?.orderId) &&
+        String(storedOrder.orderId).trim().toUpperCase() === resolvedOrderId.toUpperCase();
+    const resolvedEmail = paramEmail || (storedMatchesOrder ? String(storedOrder.email || '').trim() : '');
+
+    if (resolvedOrderId && orderInput) {
+        orderInput.value = resolvedOrderId;
+    }
+    if (resolvedEmail && emailInput) {
+        emailInput.value = resolvedEmail;
+    }
+
+    if (resolvedOrderId && resolvedEmail && trackForm) {
+        trackForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    } else if (resolvedOrderId && emailInput) {
+        emailInput.focus();
     }
 
 

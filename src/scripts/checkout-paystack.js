@@ -247,9 +247,26 @@
         }
     }
 
-    function showPaymentSuccess() {
+    function persistRecentOrderForTracking(orderId, email) {
+        if (!orderId) return;
+        try {
+            sessionStorage.setItem(
+                'lv_last_order',
+                JSON.stringify({
+                    orderId: String(orderId).trim().toUpperCase(),
+                    email: String(email || '').trim()
+                })
+            );
+        } catch {
+            // Ignore private-mode storage errors
+        }
+    }
+
+    function showPaymentSuccess(orderId) {
         isPaymentConfirmed = true;
         clearCheckoutCart();
+        const normalizedOrderId = String(orderId || '').trim().toUpperCase();
+        persistRecentOrderForTracking(normalizedOrderId, currentOrderData?.customerEmail);
         const icon = document.getElementById('paystack-status-icon');
         if (icon) {
             icon.className = 'paystack-modal-mark is-success';
@@ -278,9 +295,12 @@
         }
         const actions = document.getElementById('paystack-modal-actions');
         if (actions) {
+            const trackHref = normalizedOrderId
+                ? `/track-order?order=${encodeURIComponent(normalizedOrderId)}`
+                : '/track-order';
             actions.classList.add('is-two-col');
             actions.innerHTML = `
-                <a href="/track-order" class="btn btn-secondary paystack-modal-btn">Track order</a>
+                <a href="${escapeHTML(trackHref)}" class="btn btn-secondary paystack-modal-btn">Track order</a>
                 <a href="/shop" class="btn btn-primary paystack-modal-btn">Continue shopping</a>
             `;
         }
@@ -427,6 +447,7 @@
             throw new Error(result.error || 'Failed to create order');
         }
 
+        persistRecentOrderForTracking(result.orderId, currentOrderData.customerEmail);
         await initializePaystackPayment(result.orderId, result.paystack);
         return { success: true, orderId: result.orderId };
     }
