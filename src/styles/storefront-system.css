@@ -465,25 +465,6 @@ body .hero-content {
   margin: 0;
 }
 
-body .hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-bottom: 0.65rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.86);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
-}
-
-body .hero-eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--lv-red);
-  flex-shrink: 0;
-}
-
 body .hero-title {
   display: flex;
   flex-wrap: nowrap;
@@ -642,11 +623,6 @@ body .hero-slide-counter {
   body .hero-content {
     width: 100%;
     max-width: 100%;
-  }
-
-  body .hero-eyebrow {
-    font-size: 0.66rem;
-    margin-bottom: 0.5rem;
   }
 
   body .hero-title {
