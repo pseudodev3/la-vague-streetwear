@@ -102,7 +102,7 @@
         ]
     }
     </script>
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.8">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=12.0">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -118,21 +118,43 @@
     <!-- Hero Section -->
     <section class="hero" id="home">
         <div class="hero-bg" aria-hidden="true">
-            <div class="hero-bg-ambient">
-                <picture>
-                    <source srcset="/assets/downtown.webp" type="image/webp">
-                    <img src="/assets/downtown.jpg" alt="" width="720" height="1280" decoding="async">
-                </picture>
-            </div>
-            <div class="hero-spotlight">
-                <picture>
-                    <source srcset="/assets/downtown.webp" type="image/webp">
-                    <img src="/assets/downtown.jpg" alt="" width="720" height="1280" fetchpriority="high" decoding="async">
-                </picture>
+            <div class="hero-campaign-stage" id="heroCampaignStage">
+                <div class="hero-slide is-active" data-hero-slide="0">
+                    <div class="hero-frame hero-frame--primary">
+                        <picture>
+                            <source srcset="/assets/downtown.webp" type="image/webp">
+                            <img src="/assets/downtown.jpg" alt="" width="720" height="1280" fetchpriority="high" decoding="async">
+                        </picture>
+                    </div>
+                    <div class="hero-frame hero-frame--secondary">
+                        <picture>
+                            <source srcset="/assets/hero-tracksuit.webp" type="image/webp">
+                            <img src="/assets/hero-tracksuit.jpg" alt="" width="900" height="1200" fetchpriority="high" decoding="async">
+                        </picture>
+                    </div>
+                </div>
+                <div class="hero-slide" data-hero-slide="1">
+                    <div class="hero-frame hero-frame--primary">
+                        <picture>
+                            <source srcset="/assets/urbannights.webp" type="image/webp">
+                            <img src="/assets/urbannights.jpg" alt="" width="633" height="956" loading="lazy" decoding="async">
+                        </picture>
+                    </div>
+                    <div class="hero-frame hero-frame--secondary">
+                        <picture>
+                            <source srcset="/assets/afterhours.webp" type="image/webp">
+                            <img src="/assets/afterhours.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async">
+                        </picture>
+                    </div>
+                </div>
             </div>
             <div class="hero-gradient"></div>
         </div>
         <div class="hero-content">
+            <div class="hero-eyebrow">
+                <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+                <span>LAGOS · NEW SEASON</span>
+            </div>
             <h1 class="hero-title">
                 <span class="reveal-text">RIDE</span>
                 <span class="reveal-text">THE</span>
@@ -154,6 +176,11 @@
             <div class="hero-cta reveal-up">
                 <a href="/shop" class="btn btn-primary">Shop Collection</a>
                 <a href="#lookbook" class="btn btn-secondary">View Lookbook</a>
+            </div>
+            <div class="hero-campaign-controls" role="group" aria-label="Campaign look slides">
+                <button type="button" class="hero-slide-bar is-active" data-hero-target="0" aria-label="Show campaign look 1" aria-pressed="true"><span></span></button>
+                <button type="button" class="hero-slide-bar" data-hero-target="1" aria-label="Show campaign look 2" aria-pressed="false"><span></span></button>
+                <span class="hero-slide-counter" id="heroSlideCounter" aria-live="polite">01 / 02</span>
             </div>
         </div>
     </section>
@@ -451,7 +478,7 @@
     <script src="src/scripts/cart.js?v=10.1"></script>
     <script src="src/scripts/components.js?v=11.1"></script>
 <script src="src/scripts/cookie-consent.js?v=9.0"></script>
-    <script src="src/scripts/home.js?v=9.5"></script>
+    <script src="src/scripts/home.js?v=9.6"></script>
     <script src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>
 </html>

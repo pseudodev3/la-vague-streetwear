@@ -25,6 +25,57 @@ let marqueeResizeObserver = null;
 let marqueeMutationObserver = null;
 let marqueeFrame = 0;
 
+let heroCampaignTimer = null;
+
+function initHeroCampaign() {
+    const stage = document.getElementById('heroCampaignStage');
+    if (!stage) return;
+
+    const slides = Array.from(stage.querySelectorAll('.hero-slide'));
+    const controls = Array.from(document.querySelectorAll('.hero-slide-bar'));
+    const counter = document.getElementById('heroSlideCounter');
+    if (slides.length < 2) return;
+
+    let activeIndex = 0;
+    const total = String(slides.length).padStart(2, '0');
+
+    const goToSlide = (nextIndex) => {
+        activeIndex = (nextIndex + slides.length) % slides.length;
+        slides.forEach((slide, idx) => {
+            slide.classList.toggle('is-active', idx === activeIndex);
+        });
+        controls.forEach((btn, idx) => {
+            const active = idx === activeIndex;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+        if (counter) {
+            counter.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${total}`;
+        }
+    };
+
+    const startAuto = () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        clearInterval(heroCampaignTimer);
+        heroCampaignTimer = setInterval(() => {
+            if (!document.hidden) goToSlide(activeIndex + 1);
+        }, 6500);
+    };
+
+    controls.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = Number.parseInt(btn.dataset.heroTarget, 10);
+            if (!Number.isNaN(target)) {
+                goToSlide(target);
+                startAuto();
+            }
+        });
+    });
+
+    goToSlide(0);
+    startAuto();
+}
+
 function initMarquee() {
     const viewport = document.querySelector('.marquee');
     const track = viewport?.querySelector('.marquee-content');
@@ -144,6 +195,7 @@ async function initHome() {
         toastContainer: document.getElementById('toastContainer')
     };
 
+    initHeroCampaign();
     initMarquee();
     initLaunchCountdown();
     await renderFeaturedProducts();
