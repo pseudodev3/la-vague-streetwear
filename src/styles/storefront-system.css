@@ -421,20 +421,6 @@ body .hero-panel--right img {
   object-position: center 12%;
 }
 
-body .hero-panel-tag {
-  position: absolute;
-  top: 5.4rem;
-  left: 1.15rem;
-  z-index: 2;
-  font-size: 0.64rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: rgba(244, 243, 239, 0.5);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
-  pointer-events: none;
-}
-
 body .hero-gradient {
   position: absolute;
   inset: 0;
@@ -522,8 +508,7 @@ body .hero-cta .btn-secondary {
   }
 
   body .hero-panel--left,
-  body .hero-panel--right,
-  body .hero-panel-tag {
+  body .hero-panel--right {
     display: none;
   }
 
