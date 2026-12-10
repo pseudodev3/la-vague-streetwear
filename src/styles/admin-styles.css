@@ -1465,6 +1465,21 @@ input[type="number"] {
   }
 }
 
+.form-error-banner {
+  margin: 0 1.4rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--admin-r-sm);
+  border: 1px solid rgba(240, 82, 82, 0.35);
+  background: rgba(240, 82, 82, 0.12);
+  color: #fca5a5;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.form-error-banner[hidden] {
+  display: none;
+}
+
 @media (max-width: 768px), (pointer: coarse) {
   .btn,
   .nav-item,

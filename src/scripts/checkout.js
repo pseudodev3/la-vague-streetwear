@@ -34,6 +34,7 @@ async function initCheckout() {
         applyDiscount: document.getElementById('applyDiscount'),
         shippingOptions: document.querySelectorAll('input[name="shipping"]'),
         placeOrderBtn: document.getElementById('placeOrderBtn'),
+        errorSummary: document.getElementById('checkoutErrorSummary'),
         toastContainer: document.getElementById('toastContainer'),
         standardShippingPrice: document.getElementById('standardShipping'),
         expressShippingPrice: document.getElementById('expressShipping')
@@ -158,6 +159,23 @@ function bindEvents() {
         if (event.key === 'Enter') applyDiscountCode();
     });
     elements.placeOrderBtn?.addEventListener('click', handlePlaceOrder);
+
+    CHECKOUT_FIELD_RULES.forEach(rule => {
+        const input = document.getElementById(rule.id);
+        if (!input) return;
+        const handleFieldUpdate = () => {
+            if (!input.classList.contains('error')) return;
+            const errorMessage = validateCheckoutField(rule, input.value);
+            if (!errorMessage) {
+                clearFieldError(input);
+                refreshErrorSummary();
+            } else {
+                setFieldError(input, errorMessage);
+            }
+        };
+        input.addEventListener('input', handleFieldUpdate);
+        input.addEventListener('change', handleFieldUpdate);
+    });
 }
 
 async function getCsrfToken() {
@@ -217,34 +235,185 @@ async function applyDiscountCode() {
     }
 }
 
+const CHECKOUT_FIELD_RULES = [
+    {
+        id: 'email',
+        label: 'Email',
+        emptyMessage: 'Enter your email address',
+        validate: value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+        invalidMessage: 'Enter a valid email address (e.g. name@example.com)'
+    },
+    {
+        id: 'firstName',
+        label: 'First Name',
+        emptyMessage: 'Enter your first name'
+    },
+    {
+        id: 'lastName',
+        label: 'Last Name',
+        emptyMessage: 'Enter your last name'
+    },
+    {
+        id: 'address',
+        label: 'Street Address',
+        emptyMessage: 'Enter your street address',
+        validate: value => value.length >= 5,
+        invalidMessage: 'Enter a full street address (at least 5 characters)'
+    },
+    {
+        id: 'city',
+        label: 'City',
+        emptyMessage: 'Enter your city',
+        validate: value => value.length >= 2,
+        invalidMessage: 'Enter a valid city name'
+    },
+    {
+        id: 'state',
+        label: 'State',
+        emptyMessage: 'Select your state'
+    },
+    {
+        id: 'zip',
+        label: 'Postal / ZIP Code',
+        emptyMessage: 'Enter your postal or ZIP code (e.g. 100001)',
+        validate: value => /^[\w\-\s]{3,10}$/.test(value),
+        invalidMessage: 'Use 3–10 letters or numbers (e.g. 100001)'
+    },
+    {
+        id: 'phone',
+        label: 'Phone',
+        emptyMessage: 'Enter your phone number for delivery updates',
+        validate: value => /^[\d\s\-+()]{7,20}$/.test(value),
+        invalidMessage: 'Enter a valid phone number (7–20 digits)'
+    }
+];
+
+function validateCheckoutField(rule, rawValue) {
+    const value = String(rawValue || '').trim();
+    if (!value) return rule.emptyMessage;
+    if (typeof rule.validate === 'function' && !rule.validate(value)) {
+        return rule.invalidMessage;
+    }
+    return '';
+}
+
+function setFieldError(input, message) {
+    const group = input.closest('.form-group');
+    const errorId = `${input.id}-error`;
+    input.classList.add('error');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', errorId);
+    group?.classList.add('has-error');
+
+    if (group) {
+        let errorEl = document.getElementById(errorId);
+        if (!errorEl) {
+            errorEl = document.createElement('p');
+            errorEl.id = errorId;
+            errorEl.className = 'field-error-message';
+            errorEl.setAttribute('role', 'alert');
+            group.appendChild(errorEl);
+        }
+        errorEl.textContent = message;
+    }
+}
+
+function clearFieldError(input) {
+    const group = input.closest('.form-group');
+    const errorEl = document.getElementById(`${input.id}-error`);
+    input.classList.remove('error');
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    group?.classList.remove('has-error');
+    errorEl?.remove();
+}
+
+function focusInvalidField(input) {
+    if (!input) return;
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    input.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'center'
+    });
+    input.focus({ preventScroll: true });
+}
+
+function renderErrorSummary(invalidEntries) {
+    const summary = elements.errorSummary;
+    if (!summary) return;
+
+    if (!invalidEntries.length) {
+        summary.hidden = true;
+        summary.replaceChildren();
+        return;
+    }
+
+    summary.hidden = false;
+    summary.replaceChildren();
+
+    const title = document.createElement('p');
+    title.className = 'checkout-error-summary-title';
+    title.textContent =
+        invalidEntries.length === 1
+            ? '1 field needs your attention before completing your order:'
+            : `${invalidEntries.length} fields need your attention before completing your order:`;
+    summary.appendChild(title);
+
+    const list = document.createElement('ul');
+    list.className = 'checkout-error-summary-list';
+
+    invalidEntries.forEach(({ rule, input }) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'checkout-error-summary-link';
+        btn.textContent = rule.label;
+        btn.addEventListener('click', () => focusInvalidField(input));
+        li.appendChild(btn);
+        list.appendChild(li);
+    });
+
+    summary.appendChild(list);
+}
+
+function refreshErrorSummary() {
+    const remainingInvalid = [];
+    CHECKOUT_FIELD_RULES.forEach(rule => {
+        const input = document.getElementById(rule.id);
+        if (input?.classList.contains('error')) {
+            remainingInvalid.push({ rule, input });
+        }
+    });
+    renderErrorSummary(remainingInvalid);
+}
+
 async function handlePlaceOrder(event) {
     event.preventDefault();
-    const requiredFields = [
-        'email',
-        'firstName',
-        'lastName',
-        'address',
-        'city',
-        'state',
-        'zip',
-        'phone'
-    ];
-    let isValid = true;
+    const invalidEntries = [];
 
-    requiredFields.forEach(field => {
-        const input = document.getElementById(field);
-        if (!input?.value.trim()) {
-            isValid = false;
-            input?.classList.add('error');
+    CHECKOUT_FIELD_RULES.forEach(rule => {
+        const input = document.getElementById(rule.id);
+        if (!input) return;
+        const errorMessage = validateCheckoutField(rule, input.value);
+        if (errorMessage) {
+            setFieldError(input, errorMessage);
+            invalidEntries.push({ rule, input, errorMessage });
         } else {
-            input.classList.remove('error');
+            clearFieldError(input);
         }
     });
 
-    if (!isValid) {
-        showToast('Please fill in all required fields', 'error');
+    if (invalidEntries.length > 0) {
+        renderErrorSummary(invalidEntries);
+        focusInvalidField(invalidEntries[0].input);
+        const missingLabels = invalidEntries.slice(0, 3).map(entry => entry.rule.label).join(', ');
+        const suffix =
+            invalidEntries.length > 3 ? ` (+${invalidEntries.length - 3} more)` : '';
+        showToast(`Please fill in all required fields: ${missingLabels}${suffix}`, 'error');
         return;
     }
+
+    renderErrorSummary([]);
 
     const selectedPayment =
         document.querySelector('input[name="payment"]:checked')?.value || 'paystack';
@@ -317,6 +486,17 @@ async function handlePlaceOrder(event) {
             window.CartState.clearCart();
         } else {
             localStorage.removeItem('cart');
+        }
+        try {
+            sessionStorage.setItem(
+                'lv_last_order',
+                JSON.stringify({
+                    orderId: String(result.orderId || '').trim().toUpperCase(),
+                    email: orderData.customerEmail || ''
+                })
+            );
+        } catch {
+            // Ignore private-mode storage errors
         }
         window.location.href = `/order-confirmation?order=${encodeURIComponent(result.orderId)}`;
     } catch (error) {

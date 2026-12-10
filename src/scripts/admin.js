@@ -9,10 +9,28 @@
 const API_URL = '/api';
 let adminCSRFToken = null;
 
+function readCSRFCookie() {
+    const match = document.cookie.match(/(?:^|;\s*)csrf_token=([a-f0-9]{64})/i);
+    return match ? match[1] : null;
+}
+
 async function refreshAdminCSRFToken() {
-    const response = await fetch(`${API_URL}/csrf-token`, {
-        credentials: 'include'
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let response;
+    try {
+        response = await fetch(`${API_URL}/csrf-token`, {
+            credentials: 'include',
+            signal: controller.signal
+        });
+    } catch (error) {
+        if (error?.name === 'AbortError') {
+            throw new Error('Security token request timed out. Please try again.');
+        }
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
 
     if (!response.ok) {
         throw new Error('Unable to initialize admin security token');
@@ -25,20 +43,47 @@ async function refreshAdminCSRFToken() {
 
 async function adminFetch(url, options = {}, retryCSRF = true) {
     const method = (options.method || 'GET').toUpperCase();
+    const timeoutMs = Number(options.timeoutMs) || 45000;
     const headers = { ...(options.headers || {}) };
-    const requestOptions = {
-        ...options,
-        method,
-        headers,
-        credentials: 'include'
-    };
+    const fetchOptions = { ...options };
+    delete fetchOptions.timeoutMs;
 
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-        if (!adminCSRFToken) await refreshAdminCSRFToken();
+        const cookieToken = readCSRFCookie();
+        if (cookieToken) {
+            adminCSRFToken = cookieToken;
+        } else if (!adminCSRFToken) {
+            await refreshAdminCSRFToken();
+        }
         headers['X-CSRF-Token'] = adminCSRFToken;
     }
 
-    let response = await fetch(url, requestOptions);
+    const executeFetch = async () => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, {
+                ...fetchOptions,
+                method,
+                headers,
+                credentials: 'include',
+                signal: controller.signal
+            });
+        } catch (error) {
+            if (error?.name === 'AbortError') {
+                throw new Error('Request timed out. Please check your connection and try again.');
+            }
+            throw error;
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+
+    let response = await executeFetch();
+
+    // Sync rotated CSRF cookie after successful mutations
+    const rotatedCookie = readCSRFCookie();
+    if (rotatedCookie) adminCSRFToken = rotatedCookie;
 
     if (response.status === 403 && retryCSRF && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
         try {
@@ -46,7 +91,9 @@ async function adminFetch(url, options = {}, retryCSRF = true) {
             if (errorData.code === 'CSRF_INVALID' || errorData.code === 'CSRF_MISSING') {
                 await refreshAdminCSRFToken();
                 headers['X-CSRF-Token'] = adminCSRFToken;
-                response = await fetch(url, requestOptions);
+                response = await executeFetch();
+                const updatedCookie = readCSRFCookie();
+                if (updatedCookie) adminCSRFToken = updatedCookie;
             }
         } catch {
             // Return the original response when it is not a CSRF failure.
@@ -1140,19 +1187,86 @@ elements.addProductBtn.addEventListener('click', () => {
 });
 
 window.closeProductModal = function() {
+    state.productForm.images.forEach(img => {
+        if (img?.isObjectUrl && img.src) URL.revokeObjectURL(img.src);
+    });
+    setProductFormError('');
     elements.productModal.style.display = 'none';
 };
 
+async function optimizeImageForUpload(file) {
+    if (!file || !(file instanceof File)) return file;
+    // Skip GIFs (may be animated) or already-small allowed web images (< 450KB)
+    const allowedDirect = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (file.type === 'image/gif' || (allowedDirect.includes(file.type) && file.size <= 450 * 1024)) {
+        return file;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    try {
+        const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error('Could not decode image'));
+            el.src = objectUrl;
+        });
+
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return file;
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const requestedType = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, requestedType, 0.85));
+        if (!blob) return file;
+
+        const actualType = blob.type || requestedType;
+        const extMap = { 'image/webp': '.webp', 'image/png': '.png', 'image/jpeg': '.jpg' };
+        const targetExt = extMap[actualType] || '.jpg';
+        const baseName = (file.name || 'product-image').replace(/\.[^.]+$/, '');
+        return new File([blob], `${baseName}${targetExt}`, {
+            type: actualType,
+            lastModified: Date.now()
+        });
+    } catch {
+        return file;
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+function setProductFormError(message) {
+    const banner = document.getElementById('productFormError');
+    if (!banner) return;
+    if (!message) {
+        banner.hidden = true;
+        banner.textContent = '';
+    } else {
+        banner.hidden = false;
+        banner.textContent = message;
+    }
+}
+
 elements.saveProductBtn.addEventListener('click', async () => {
+    setProductFormError('');
     const productId = elements.productId.value;
     const isEdit = !!productId;
     
     // Validate required fields
     if (!elements.productName.value.trim()) {
+        setProductFormError('Product name is required.');
         showToast('Product name is required', 'error');
         return;
     }
     if (!elements.productCategory.value) {
+        setProductFormError('Please select a product category.');
         showToast('Category is required', 'error');
         return;
     }
@@ -1161,6 +1275,7 @@ elements.saveProductBtn.addEventListener('click', async () => {
     const priceValue = elements.productPrice.value.replace(/[₦$,]/g, '').trim();
     const price = parseInt(priceValue, 10);
     if (!priceValue || isNaN(price) || price <= 0) {
+        setProductFormError('Enter a valid price (numbers only).');
         showToast('Valid price is required (numbers only)', 'error');
         return;
     }
@@ -1175,12 +1290,10 @@ elements.saveProductBtn.addEventListener('click', async () => {
         }
     }
     
-    // Build product data
-    // Filter keepImages to only include actual URLs (not data URLs)
-    // Data URLs are huge and cause "field value too long" errors
+    // Filter keepImages to only include actual remote/static URLs (never data/blob URLs)
     const keepImages = state.productForm.images
-        .map(img => img.src)
-        .filter(src => !src.startsWith('data:')); // Exclude base64 data URLs
+        .map(img => (typeof img === 'string' ? img : img?.src))
+        .filter(src => typeof src === 'string' && src && !src.startsWith('data:') && !src.startsWith('blob:'));
     
     const productData = {
         name: elements.productName.value.trim(),
@@ -1199,7 +1312,7 @@ elements.saveProductBtn.addEventListener('click', async () => {
     
     // Get new image files from state (handles dropped files + multiple selections)
     const newImageFiles = state.productForm.images
-        .filter(img => img.isNew && img.file)
+        .filter(img => img?.isNew && img?.file)
         .map(img => img.file);
     
     setLoading(elements.saveProductBtn, true);
@@ -1207,24 +1320,36 @@ elements.saveProductBtn.addEventListener('click', async () => {
     try {
         const url = isEdit ? `/admin/products/${productId}` : '/admin/products';
         const method = isEdit ? 'PUT' : 'POST';
+
+        // Compress oversized phone/product photos client-side before sending through proxy
+        const optimizedFiles = await Promise.all(
+            newImageFiles.map(file => optimizeImageForUpload(file))
+        );
+
+        // Ensure fresh CSRF token BEFORE sending multipart FormData so we never retry consumed streams
+        await refreshAdminCSRFToken();
         
         // Create FormData for multipart upload
         const formData = new FormData();
         Object.keys(productData).forEach(key => {
-            if (typeof productData[key] === 'object') {
-                formData.append(key, JSON.stringify(productData[key]));
+            const val = productData[key];
+            if (val === null || val === undefined) {
+                formData.append(key, '');
+            } else if (typeof val === 'object') {
+                formData.append(key, JSON.stringify(val));
             } else {
-                formData.append(key, productData[key]);
+                formData.append(key, String(val));
             }
         });
         
-        newImageFiles.forEach(file => {
+        optimizedFiles.forEach(file => {
             formData.append('images', file);
         });
         
         const response = await adminFetch(`${API_URL}${url}`, {
             method,
-            body: formData
+            body: formData,
+            timeoutMs: 45000
         });
         
         let data;
@@ -1233,14 +1358,15 @@ elements.saveProductBtn.addEventListener('click', async () => {
             data = await response.json();
         } else {
             const text = await response.text();
-            throw new Error(`Server error: ${response.status} - ${text.substring(0, 200)}`);
+            throw new Error(`Server error (${response.status}): ${text.substring(0, 160)}`);
         }
         
         if (!response.ok) {
-            throw new Error(data.error || data.message || `Server error: ${response.status}`);
+            throw new Error(data.error || data.message || `Server error (${response.status})`);
         }
         
         if (data.success) {
+            setProductFormError('');
             showToast(isEdit ? 'Product updated!' : 'Product created!', 'success');
             closeProductModal();
             loadProducts();
@@ -1250,7 +1376,9 @@ elements.saveProductBtn.addEventListener('click', async () => {
         }
     } catch (error) {
         console.error('Save product error:', error);
-        showToast(error.message || 'Failed to save product. Check console for details.', 'error');
+        const message = error.message || 'Failed to save product. Please try again.';
+        setProductFormError(message);
+        showToast(message, 'error');
     } finally {
         setLoading(elements.saveProductBtn, false);
     }
@@ -1294,27 +1422,27 @@ elements.imageUploadZone.addEventListener('drop', (e) => {
 });
 
 elements.productImages.addEventListener('change', (e) => {
-    handleImageFiles(Array.from(e.target.files));
+    handleImageFiles(Array.from(e.target.files || []));
+    e.target.value = '';
 });
 
 function handleImageFiles(files) {
+    if (!files.length) return;
     if (state.productForm.images.length + files.length > 5) {
         showToast('Maximum 5 images allowed', 'error');
         return;
     }
-    
+
     files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            state.productForm.images.push({
-                src: e.target.result,
-                file: file,
-                isNew: true
-            });
-            renderImagePreviews();
-        };
-        reader.readAsDataURL(file);
+        const previewUrl = URL.createObjectURL(file);
+        state.productForm.images.push({
+            src: previewUrl,
+            file: file,
+            isNew: true,
+            isObjectUrl: true
+        });
     });
+    renderImagePreviews();
 }
 
 function renderImagePreviews() {
@@ -1340,7 +1468,10 @@ function renderImagePreviews() {
 }
 
 window.removeImage = function(index) {
-    state.productForm.images.splice(index, 1);
+    const [removed] = state.productForm.images.splice(index, 1);
+    if (removed?.isObjectUrl && removed.src) {
+        URL.revokeObjectURL(removed.src);
+    }
     renderImagePreviews();
 };
 

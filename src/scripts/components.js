@@ -40,8 +40,54 @@ window.Components = {
                     </svg>
                     <span class="cart-count" id="cartCount">0</span>
                 </button>
+                <button type="button" class="nav-btn nav-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <line x1="3" y1="7" x2="21" y2="7"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="17" x2="21" y2="17"></line>
+                    </svg>
+                </button>
             </div>
         </div>
+        `,
+        mobileNavDrawer: `
+        <div class="mobile-nav-overlay" id="mobileNavOverlay"></div>
+        <aside class="mobile-nav-drawer" id="mobileNavDrawer" role="dialog" aria-modal="true" aria-label="Site navigation" aria-hidden="true">
+            <div class="mobile-nav-header">
+                <a href="/" class="mobile-nav-logo" aria-label="LA VAGUE home">
+                    <img src="/la-vague-red-wordmark.png" alt="LA VAGUE" width="56" height="48">
+                </a>
+                <button type="button" class="mobile-nav-close" id="mobileNavClose" aria-label="Close navigation menu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="mobile-nav-body">
+                <div class="mobile-nav-group">
+                    <span class="mobile-nav-heading">Shop</span>
+                    <ul class="mobile-nav-list">
+                        <li><a href="/shop">Shop All</a></li>
+                        <li><a href="/t-shirts">T-Shirts</a></li>
+                        <li><a href="/hoodies">Hoodies</a></li>
+                        <li><a href="/bottoms">Bottoms</a></li>
+                        <li><a href="/accessories">Accessories</a></li>
+                    </ul>
+                </div>
+                <div class="mobile-nav-group">
+                    <span class="mobile-nav-heading">Explore</span>
+                    <ul class="mobile-nav-list">
+                        <li><a href="/#lookbook">Lookbook</a></li>
+                        <li><a href="/#about">About</a></li>
+                        <li><a href="/size-guide">Size Guide</a></li>
+                        <li><a href="/track-order">Track Order</a></li>
+                        <li><a href="/faq">FAQ</a></li>
+                        <li><a href="/contact">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
         `,
         footer: `
         <div class="container">
@@ -77,6 +123,7 @@ window.Components = {
                 <div class="footer-links">
                     <h4>Help</h4>
                     <ul>
+                        <li><a href="/size-guide">Size Guide</a></li>
                         <li><a href="/track-order">Track Order</a></li>
                         <li><a href="/shipping">Shipping</a></li>
                         <li><a href="/returns">Returns</a></li>
@@ -127,7 +174,7 @@ window.Components = {
         <div class="cart-footer" id="cartFooter">
             <div class="cart-subtotal">
                 <span>Subtotal</span>
-                <span id="cartSubtotal">$0</span>
+                <span id="cartSubtotal">₦0</span>
             </div>
             <a href="/checkout" class="btn btn-primary btn-full">Checkout</a>
             <p class="cart-note">Shipping & taxes calculated at checkout</p>
@@ -171,7 +218,45 @@ window.Components = {
                 const wishlistSidebar = document.getElementById('wishlistSidebar');
                 const searchOverlay = document.getElementById('searchOverlay');
 
-                if (nav) nav.innerHTML = this.templates.nav;
+                if (nav) {
+                    nav.innerHTML = this.templates.nav;
+                    if (!document.getElementById('mobileNavDrawer')) {
+                        const drawerWrapper = document.createElement('div');
+                        drawerWrapper.innerHTML = this.templates.mobileNavDrawer;
+                        while (drawerWrapper.firstElementChild) {
+                            document.body.appendChild(drawerWrapper.firstElementChild);
+                        }
+                    }
+
+                    const menuBtn = document.getElementById('mobileMenuBtn');
+                    const menuClose = document.getElementById('mobileNavClose');
+                    const menuOverlay = document.getElementById('mobileNavOverlay');
+                    const menuDrawer = document.getElementById('mobileNavDrawer');
+
+                    const setMobileNavOpen = isOpen => {
+                        if (!menuDrawer || !menuOverlay) return;
+                        menuDrawer.classList.toggle('active', isOpen);
+                        menuOverlay.classList.toggle('active', isOpen);
+                        menuDrawer.setAttribute('aria-hidden', String(!isOpen));
+                        menuBtn?.setAttribute('aria-expanded', String(isOpen));
+                        document.body.style.overflow = isOpen ? 'hidden' : '';
+                    };
+
+                    menuBtn?.addEventListener('click', () => {
+                        const isOpen = menuDrawer?.classList.contains('active');
+                        setMobileNavOpen(!isOpen);
+                    });
+                    menuClose?.addEventListener('click', () => setMobileNavOpen(false));
+                    menuOverlay?.addEventListener('click', () => setMobileNavOpen(false));
+                    menuDrawer?.querySelectorAll('a').forEach(link => {
+                        link.addEventListener('click', () => setMobileNavOpen(false));
+                    });
+                    document.addEventListener('keydown', event => {
+                        if (event.key === 'Escape' && menuDrawer?.classList.contains('active')) {
+                            setMobileNavOpen(false);
+                        }
+                    });
+                }
                 if (footer) {
                     footer.innerHTML = this.templates.footer;
                     footer.querySelectorAll('.footer-links h4').forEach(heading => {

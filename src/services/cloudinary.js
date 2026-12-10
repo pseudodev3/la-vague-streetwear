@@ -57,9 +57,19 @@ export async function uploadImage(fileBuffer, folder = 'products', publicId = nu
     }
     
     return new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = (err, result) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeoutId);
+            if (err) reject(err);
+            else resolve(result);
+        };
+
         const uploadOptions = {
             folder: `la-vague/${folder}`,
             resource_type: 'image',
+            timeout: 25000,
             transformation: [
                 { quality: 'auto:good' },
                 { fetch_format: 'auto' }
@@ -70,19 +80,31 @@ export async function uploadImage(fileBuffer, folder = 'products', publicId = nu
             uploadOptions.public_id = publicId;
         }
 
-      const uploadStream = cloudinary.uploader.upload_stream(
-    uploadOptions,
-    (error, result) => {
-        if (error) {
-            console.error('[CLOUDINARY] Upload error details:', JSON.stringify(error, null, 2));
-            reject(new Error(`Cloudinary upload failed: ${error.message}`));
-        } else {
-            resolve(result);
-        }
-    }
-);
+        const uploadStream = cloudinary.uploader.upload_stream(
+            uploadOptions,
+            (error, result) => {
+                if (error) {
+                    console.error('[CLOUDINARY] Upload error details:', JSON.stringify(error, null, 2));
+                    finish(new Error(`Cloudinary upload failed: ${error.message}`));
+                } else {
+                    finish(null, result);
+                }
+            }
+        );
 
-        streamifier.createReadStream(fileBuffer).pipe(uploadStream);
+        const timeoutId = setTimeout(() => {
+            try {
+                uploadStream.destroy(new Error('Cloudinary upload timed out'));
+            } catch {
+                // Ignore destroy errors
+            }
+            finish(new Error('Cloudinary upload timed out after 25s'));
+        }, 25000);
+
+        const readStream = streamifier.createReadStream(fileBuffer);
+        readStream.on('error', err => finish(err));
+        uploadStream.on('error', err => finish(err));
+        readStream.pipe(uploadStream);
     });
 }
 

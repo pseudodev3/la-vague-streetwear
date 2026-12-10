@@ -66,6 +66,16 @@
                 : `LV-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
         }
 
+        if (orderId) {
+            const trackLink = document.querySelector('.confirmation-actions a[href="/track-order"]');
+            if (trackLink) {
+                trackLink.setAttribute(
+                    'href',
+                    `/track-order?order=${encodeURIComponent(orderId.trim().toUpperCase())}`
+                );
+            }
+        }
+
         if (orderId && (reference || urlParams.get('status') === 'success')) {
             void verifyReturnedPaymentSilently(orderId, reference);
         }

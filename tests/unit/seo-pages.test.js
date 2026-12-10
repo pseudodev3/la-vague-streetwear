@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import {
+  buildProductStructuredData,
+  injectProductSEO
+} from '../../netlify/edge-functions/product-seo.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '../..');
@@ -131,6 +135,79 @@ describe('SEO landing pages, metadata, sitemaps, and structured data', () => {
     expect(shopScript).toContain('document.body.dataset.defaultCategory');
     for (const page of categoryPages) {
       expect(shopScript).toContain(`https://la-vague.store${page.slug}`);
+    }
+  });
+
+  it('injects server-side product metadata, canonical, H1, and Merchant JSON-LD via Netlify Edge Function', () => {
+    const templateHtml = readRootFile('product.html');
+    const mockProduct = {
+      id: 42,
+      name: 'Wave Crest Graphic Tee',
+      slug: 'wave-crest-graphic-tee',
+      category: 'tees',
+      price: 45000,
+      description: 'Heavyweight 100% organic cotton tee designed in Lagos.',
+      images: JSON.stringify([{ src: '/assets/tshirts.jpg', alt: 'Wave Crest Tee' }]),
+      inventory: JSON.stringify({ 'Black-M': 8, 'Black-L': 4 }),
+      average_rating: 4.8,
+      review_count: 12
+    };
+
+    const rewritten = injectProductSEO(templateHtml, mockProduct);
+    expect(rewritten).toContain('<title>Wave Crest Graphic Tee | LA VAGUE</title>');
+    expect(rewritten).toContain(
+      '<link rel="canonical" href="https://la-vague.store/product?slug=wave-crest-graphic-tee">'
+    );
+    expect(rewritten).toContain(
+      '<meta property="og:image" content="https://la-vague.store/assets/tshirts.jpg">'
+    );
+    expect(rewritten).toContain('<h1 class="product-title" id="productTitle">Wave Crest Graphic Tee</h1>');
+
+    const schema = buildProductStructuredData(mockProduct);
+    const productNode = schema['@graph'].find(node => node['@type'] === 'Product');
+    expect(productNode.offers.priceCurrency).toBe('NGN');
+    expect(productNode.offers.availability).toBe('https://schema.org/InStock');
+    expect(productNode.offers.shippingDetails.shippingDestination.addressCountry).toBe('NG');
+    expect(productNode.offers.hasMerchantReturnPolicy.returnPolicyCategory).toBe(
+      'https://schema.org/MerchantReturnNotPermitted'
+    );
+    expect(productNode.aggregateRating.reviewCount).toBe(12);
+
+    const breadcrumbNode = schema['@graph'].find(node => node['@type'] === 'BreadcrumbList');
+    expect(breadcrumbNode.itemListElement.map(item => item.name)).toEqual([
+      'Home',
+      'Shop',
+      'T-Shirts',
+      'Wave Crest Graphic Tee'
+    ]);
+  });
+
+  it('exposes Google Shopping XML feed, Edge Function bindings, /size-guide page, WebP images, and crawl hygiene', () => {
+    const netlifyToml = readRootFile('netlify.toml');
+    expect(netlifyToml).toContain('function = "product-seo"');
+    expect(netlifyToml).toContain('from = "/google-shopping-feed.xml"');
+
+    const serverSource = readRootFile('server.js');
+    expect(serverSource).toContain("app.get('/api/google-shopping-feed.xml'");
+    expect(serverSource).toContain('<g:identifier_exists>no</g:identifier_exists>');
+    expect(serverSource).toContain("'/size-guide'");
+
+    const sizeGuideHtml = readRootFile('size-guide.html');
+    expect(sizeGuideHtml).toContain('<link rel="canonical" href="https://la-vague.store/size-guide">');
+    expect(sizeGuideHtml).toContain('Oversized Fit');
+    expect(readRootFile('vite.config.js')).toContain("page('size-guide.html')");
+    expect(readRootFile('public/sitemap.xml')).toContain('https://la-vague.store/size-guide');
+
+    const robotsTxt = readRootFile('public/robots.txt');
+    expect(robotsTxt).toContain('Disallow: /checkout');
+    expect(robotsTxt).toContain('Disallow: /order-confirmation');
+    expect(robotsTxt).toContain('Disallow: /track-order');
+
+    const indexHtml = readRootFile('index.html');
+    const webpMatches = [...indexHtml.matchAll(/srcset="(\/assets\/[^"]+\.webp)"/g)];
+    expect(webpMatches.length).toBeGreaterThanOrEqual(10);
+    for (const [, webpPath] of webpMatches) {
+      expect(existsSync(resolve(rootDir, webpPath.slice(1))), `${webpPath} should exist`).toBe(true);
     }
   });
 });

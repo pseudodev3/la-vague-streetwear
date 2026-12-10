@@ -66,6 +66,29 @@ function transformProduct(dbProduct) {
     };
 }
 
+function getColorStock(product, colorName) {
+    if (!product || !colorName) return 0;
+    const inventory =
+        typeof product.inventory === 'string'
+            ? JSON.parse(product.inventory || '{}')
+            : (product.inventory || {});
+    const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['OS'];
+    return sizes.reduce(
+        (sum, size) => sum + (Number.parseInt(inventory[`${colorName}-${size}`], 10) || 0),
+        0
+    );
+}
+
+function getAvailableColors(product) {
+    return (product?.colors || []).filter(color => getColorStock(product, color.name) > 0);
+}
+
+function getPreferredColor(product) {
+    const available = getAvailableColors(product);
+    if (available.length > 0) return available[0].name;
+    return product?.colors?.[0]?.name || 'Default';
+}
+
 function getSizeGuideForCategory(category) {
     const guides = { hoodies: 'oversized', tees: 'regular', bottoms: 'pants', accessories: 'none' };
     return guides[category] || 'regular';
@@ -134,6 +157,10 @@ async function initProduct() {
         addToCartBtn: document.getElementById('addToCartBtn'),
         wishlistToggleBtn: document.getElementById('wishlistToggleBtn'),
         productActions: document.querySelector('.product-actions'),
+        mobileStickyCta: document.getElementById('mobileStickyCta'),
+        stickyProductPrice: document.getElementById('stickyProductPrice'),
+        stickyProductMeta: document.getElementById('stickyProductMeta'),
+        stickyAddToCartBtn: document.getElementById('stickyAddToCartBtn'),
         sizeGuideBtn: document.getElementById('sizeGuideBtn'),
         relatedGrid: document.getElementById('relatedGrid'),
         stockStatus: document.getElementById('stockStatus'),
@@ -166,7 +193,7 @@ async function initProduct() {
         starRatingInput: document.getElementById('starRatingInput')
     };
 
-    state.selectedColor = state.product.colors[0]?.name || 'Default';
+    state.selectedColor = getPreferredColor(state.product);
     state.selectedSize = state.product.sizes[0] === 'OS' ? 'OS' : null;
 
     renderProduct();
@@ -280,6 +307,38 @@ function updateProductSEO(product) {
             seller: {
                 '@type': 'Organization',
                 name: 'LA VAGUE'
+            },
+            shippingDetails: {
+                '@type': 'OfferShippingDetails',
+                shippingRate: {
+                    '@type': 'MonetaryAmount',
+                    value: String(window.GlobalSettings?.settings?.shippingRate || 10000),
+                    currency: 'NGN'
+                },
+                shippingDestination: {
+                    '@type': 'DefinedRegion',
+                    addressCountry: 'NG'
+                },
+                deliveryTime: {
+                    '@type': 'ShippingDeliveryTime',
+                    handlingTime: {
+                        '@type': 'QuantitativeValue',
+                        minValue: 0,
+                        maxValue: 1,
+                        unitCode: 'DAY'
+                    },
+                    transitTime: {
+                        '@type': 'QuantitativeValue',
+                        minValue: 3,
+                        maxValue: 5,
+                        unitCode: 'DAY'
+                    }
+                }
+            },
+            hasMerchantReturnPolicy: {
+                '@type': 'MerchantReturnPolicy',
+                applicableCountry: 'NG',
+                returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted'
             }
         }
     };
@@ -338,14 +397,30 @@ function renderProduct() {
     }
 
     if (p.colors.length > 1) {
-        elements.colorSelector.innerHTML = p.colors.map(color => `
-            <button type="button"
-                    class="color-btn ${state.selectedColor === color.name ? 'active' : ''}"
-                    style="background-color: ${productSafeColor(color.value)}"
-                    data-product-action="select-color"
-                    data-value="${productEscapeHTML(color.name)}"
-                    title="${productEscapeHTML(color.name)}"></button>
-        `).join('');
+        const selectedColorStock = getColorStock(p, state.selectedColor);
+        if (elements.selectedColor) {
+            elements.selectedColor.innerHTML =
+                selectedColorStock > 0
+                    ? productEscapeHTML(state.selectedColor)
+                    : `${productEscapeHTML(state.selectedColor)} <span class="color-soldout-note">Sold out</span>`;
+        }
+        elements.colorSelector.innerHTML = p.colors
+            .map(color => {
+                const isColorSoldOut = getColorStock(p, color.name) <= 0;
+                const safeName = productEscapeHTML(color.name);
+                const label = isColorSoldOut ? `${safeName} — Sold out` : safeName;
+                return `
+                    <button type="button"
+                            class="color-btn ${state.selectedColor === color.name ? 'active' : ''} ${isColorSoldOut ? 'is-soldout' : ''}"
+                            style="background-color: ${productSafeColor(color.value)}"
+                            data-product-action="select-color"
+                            data-value="${safeName}"
+                            aria-label="${label}"
+                            aria-pressed="${state.selectedColor === color.name ? 'true' : 'false'}"
+                            title="${label}"></button>
+                `;
+            })
+            .join('');
     } else {
         elements.colorSelector.parentElement.style.display = 'none';
     }
@@ -380,10 +455,90 @@ function renderSizes() {
     updateStockStatus();
 }
 
+function syncMobileStickyBar({ selectedColorStock, isOneSize, stock }) {
+    const bar = elements.mobileStickyCta;
+    const priceEl = elements.stickyProductPrice;
+    const metaEl = elements.stickyProductMeta;
+    const btn = elements.stickyAddToCartBtn;
+    const p = state.product;
+    if (!bar || !p || !btn) return;
+
+    if (priceEl) {
+        priceEl.textContent = CurrencyConfig.formatPrice(Number(p.price) || 0);
+    }
+
+    const colorLabel = p.colors?.length > 1 ? state.selectedColor : '';
+
+    if (selectedColorStock <= 0) {
+        if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · Sold out` : 'Sold out';
+        btn.disabled = true;
+        btn.textContent = 'Sold Out';
+        btn.dataset.stickyMode = 'soldout';
+        return;
+    }
+
+    if (!state.selectedSize && !isOneSize) {
+        if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · Choose size` : 'Choose size';
+        btn.disabled = false;
+        btn.textContent = 'Select Size';
+        btn.dataset.stickyMode = 'select-size';
+        return;
+    }
+
+    if (stock <= 0) {
+        if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · Sold out` : 'Sold out';
+        btn.disabled = true;
+        btn.textContent = 'Sold Out';
+        btn.dataset.stickyMode = 'soldout';
+        return;
+    }
+
+    const sizeLabel = isOneSize ? 'One size' : `Size ${state.selectedSize}`;
+    if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · ${sizeLabel}` : sizeLabel;
+    btn.disabled = false;
+    btn.textContent = 'Add to Cart';
+    btn.dataset.stickyMode = 'add';
+}
+
 function updateStockStatus() {
     if (!elements.stockStatus) return;
     const p = state.product;
-    const size = (p.sizes.length === 1 && p.sizes[0] === 'OS') ? 'OS' : state.selectedSize;
+    const isOneSize = p.sizes.length === 1 && p.sizes[0] === 'OS';
+    const selectedColorStock = getColorStock(p, state.selectedColor);
+
+    if (selectedColorStock <= 0) {
+        const availableAlternatives = getAvailableColors(p).filter(
+            color => color.name !== state.selectedColor
+        );
+        const safeColor = productEscapeHTML(state.selectedColor);
+
+        if (availableAlternatives.length > 0) {
+            const altControls = availableAlternatives
+                .map(color => {
+                    const safeAlt = productEscapeHTML(color.name);
+                    return `<button type="button" class="stock-alt-switch" data-product-action="select-color" data-value="${safeAlt}">${safeAlt}</button>`;
+                })
+                .join('');
+            elements.stockStatus.innerHTML = `
+                <div class="stock-color-unavailable" role="status" aria-live="polite">
+                    <span class="stock-out"><span class="stock-dot"></span> ${safeColor} is currently sold out</span>
+                    <span class="stock-alt-prompt">Available in ${altControls}</span>
+                </div>
+            `;
+        } else {
+            elements.stockStatus.innerHTML =
+                '<span class="stock-out"><span class="stock-dot"></span> Currently sold out</span>';
+        }
+
+        elements.addToCartBtn.disabled = true;
+        elements.addToCartBtn.innerHTML = '<span>Sold Out</span>';
+        state.quantity = 1;
+        if (elements.quantity) elements.quantity.textContent = state.quantity;
+        syncMobileStickyBar({ selectedColorStock, isOneSize, stock: 0 });
+        return;
+    }
+
+    const size = isOneSize ? 'OS' : state.selectedSize;
     const variantKey = `${state.selectedColor}-${size}`;
     const stock = p.inventory[variantKey] || 0;
 
@@ -393,10 +548,11 @@ function updateStockStatus() {
         if (elements.quantity) elements.quantity.textContent = state.quantity;
     }
 
-    if (!state.selectedSize && !(p.sizes.length === 1 && p.sizes[0] === 'OS')) {
+    if (!state.selectedSize && !isOneSize) {
         elements.stockStatus.innerHTML = '';
         elements.addToCartBtn.disabled = true;
         elements.addToCartBtn.innerHTML = `<span>Add to Cart</span>`;
+        syncMobileStickyBar({ selectedColorStock, isOneSize, stock: 0 });
         return;
     }
 
@@ -415,6 +571,7 @@ function updateStockStatus() {
         elements.addToCartBtn.disabled = false;
         elements.addToCartBtn.innerHTML = `<span>Add to Cart</span>`;
     }
+    syncMobileStickyBar({ selectedColorStock, isOneSize, stock });
 }
 
 function renderGallery() {
@@ -462,7 +619,16 @@ async function renderRelatedProducts() {
     }).join('');
 }
 
-window.selectColor = (name) => { state.selectedColor = name; renderProduct(); };
+window.selectColor = name => {
+    state.selectedColor = name;
+    const p = state.product;
+    const isOneSize = p?.sizes?.length === 1 && p.sizes[0] === 'OS';
+    if (!isOneSize && state.selectedSize) {
+        const nextStock = Number(p?.inventory?.[`${name}-${state.selectedSize}`] || 0);
+        if (nextStock <= 0) state.selectedSize = null;
+    }
+    renderProduct();
+};
 window.selectSize = (size) => { state.selectedSize = size; renderSizes(); };
 window.setImage = (idx) => { state.currentImageIndex = idx; renderGallery(); };
 
@@ -471,6 +637,42 @@ function bindEvents() {
         const control = event.target.closest('[data-product-action="select-color"]');
         if (control?.dataset.value) window.selectColor(control.dataset.value);
     });
+
+    elements.stockStatus?.addEventListener('click', event => {
+        const control = event.target.closest('[data-product-action="select-color"]');
+        if (control?.dataset.value) window.selectColor(control.dataset.value);
+    });
+
+    elements.stickyAddToCartBtn?.addEventListener('click', () => {
+        const mode = elements.stickyAddToCartBtn.dataset.stickyMode;
+        if (mode === 'select-size') {
+            elements.sizeGroup?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const firstEnabledSize = elements.sizeSelector?.querySelector('button:not(:disabled)');
+            firstEnabledSize?.focus({ preventScroll: true });
+            return;
+        }
+        if (mode === 'add') {
+            elements.addToCartBtn?.click();
+        }
+    });
+
+    if (elements.mobileStickyCta && elements.productActions) {
+        const updateStickyVisibility = () => {
+            if (!elements.productContent || elements.productContent.style.display === 'none') {
+                elements.mobileStickyCta.classList.remove('is-visible');
+                elements.mobileStickyCta.setAttribute('aria-hidden', 'true');
+                return;
+            }
+            const rect = elements.productActions.getBoundingClientRect();
+            const scrolledPastActions = rect.height > 0 && rect.bottom < 72;
+            elements.mobileStickyCta.classList.toggle('is-visible', scrolledPastActions);
+            elements.mobileStickyCta.setAttribute('aria-hidden', String(!scrolledPastActions));
+        };
+
+        window.addEventListener('scroll', updateStickyVisibility, { passive: true });
+        window.addEventListener('resize', updateStickyVisibility, { passive: true });
+        requestAnimationFrame(updateStickyVisibility);
+    }
 
     elements.sizeSelector?.addEventListener('click', event => {
         const control = event.target.closest('[data-product-action="select-size"]');

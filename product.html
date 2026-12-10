@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
     <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.0">
     <link rel="stylesheet" href="src/styles/product-styles.css?v=9.0">
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=10.8">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.2">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -85,7 +85,7 @@
                         <p class="product-category" id="productCategory">Category</p>
                         <h1 class="product-title" id="productTitle">Product Name</h1>
                         <div class="product-price-wrapper">
-                            <span class="product-price" id="productPrice">$0</span>
+                            <span class="product-price" id="productPrice">₦0</span>
                             <span class="product-original-price" id="productOriginalPrice"></span>
                         </div>
                     </div>
@@ -278,6 +278,17 @@
         </div>
     </section>
 
+    <!-- Sticky Mobile CTA Bar -->
+    <div class="mobile-sticky-cta" id="mobileStickyCta" aria-hidden="true">
+        <div class="mobile-sticky-cta-info">
+            <span class="mobile-sticky-cta-price" id="stickyProductPrice">₦0</span>
+            <span class="mobile-sticky-cta-meta" id="stickyProductMeta">Select size</span>
+        </div>
+        <button type="button" class="btn btn-primary mobile-sticky-cta-btn" id="stickyAddToCartBtn">
+            Select Size
+        </button>
+    </div>
+
     <!-- Universal UI Components (Injected by components.js) -->
     <div id="searchOverlay" class="search-overlay"></div>
     <div id="cartOverlay" class="cart-overlay"></div>
@@ -301,9 +312,9 @@
     <script src="src/scripts/products.js?v=9.0"></script>
     <script src="src/scripts/utils.js?v=10.0"></script>
     <script src="src/scripts/cart.js?v=10.1"></script>
-    <script src="src/scripts/components.js?v=10.8"></script>
+    <script src="src/scripts/components.js?v=11.1"></script>
     <script src="src/scripts/search.js?v=1.0"></script>
-<script src="src/scripts/product.js?v=9.1"></script>
+    <script src="src/scripts/product.js?v=9.3"></script>
     <script src="src/scripts/cookie-consent.js?v=9.0"></script>
     <script src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>

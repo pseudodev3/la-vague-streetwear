@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="src/styles/fonts.css?v=9.0">
     
     <!-- Styles -->
-    <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
+    <link rel="stylesheet" href="src/styles/styles.css?v=9.9">
     <link rel="stylesheet" href="src/styles/home-styles.css?v=9.6">
     
     <!-- Structured Data -->
@@ -102,7 +102,7 @@
         ]
     }
     </script>
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=10.8">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=12.2">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -117,7 +117,37 @@
 
     <!-- Hero Section -->
     <section class="hero" id="home">
-        <div class="hero-bg">
+        <div class="hero-bg" aria-hidden="true">
+            <div class="hero-campaign-stage" id="heroCampaignStage">
+                <div class="hero-slide is-active" data-hero-slide="0">
+                    <div class="hero-frame hero-frame--primary">
+                        <picture>
+                            <source srcset="/assets/downtown.webp" type="image/webp">
+                            <img src="/assets/downtown.jpg" alt="" width="720" height="1280" fetchpriority="high" decoding="async">
+                        </picture>
+                    </div>
+                    <div class="hero-frame hero-frame--secondary">
+                        <picture>
+                            <source srcset="/assets/hero-tracksuit.webp" type="image/webp">
+                            <img src="/assets/hero-tracksuit.jpg" alt="" width="900" height="1200" fetchpriority="high" decoding="async">
+                        </picture>
+                    </div>
+                </div>
+                <div class="hero-slide" data-hero-slide="1">
+                    <div class="hero-frame hero-frame--primary">
+                        <picture>
+                            <source srcset="/assets/urbannights.webp" type="image/webp">
+                            <img src="/assets/urbannights.jpg" alt="" width="633" height="956" loading="lazy" decoding="async">
+                        </picture>
+                    </div>
+                    <div class="hero-frame hero-frame--secondary">
+                        <picture>
+                            <source srcset="/assets/afterhours.webp" type="image/webp">
+                            <img src="/assets/afterhours.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async">
+                        </picture>
+                    </div>
+                </div>
+            </div>
             <div class="hero-gradient"></div>
         </div>
         <div class="hero-content">
@@ -142,6 +172,10 @@
             <div class="hero-cta reveal-up">
                 <a href="/shop" class="btn btn-primary">Shop Collection</a>
                 <a href="#lookbook" class="btn btn-secondary">View Lookbook</a>
+            </div>
+            <div class="hero-campaign-controls" role="group" aria-label="Campaign look slides">
+                <button type="button" class="hero-slide-bar is-active" data-hero-target="0" aria-label="Show campaign look 1" aria-pressed="true"><span></span></button>
+                <button type="button" class="hero-slide-bar" data-hero-target="1" aria-label="Show campaign look 2" aria-pressed="false"><span></span></button>
             </div>
         </div>
     </section>
@@ -194,7 +228,10 @@
             <div class="collections-grid">
                 <a href="/hoodies" class="collection-card featured reveal-scale">
                     <div class="collection-image">
-                        <img src="/assets/hoodie.jpg" alt="LA VAGUE Hoodies Collection" loading="lazy">
+                        <picture>
+                            <source srcset="/assets/hoodie.webp" type="image/webp">
+                            <img src="/assets/hoodie.jpg" alt="LA VAGUE heavyweight organic cotton streetwear hoodie from Lagos, Nigeria" width="828" height="1104" loading="lazy" decoding="async">
+                        </picture>
                         <div class="collection-overlay">
                             <span class="collection-tag">New</span>
                         </div>
@@ -209,7 +246,10 @@
                 </a>
                 <a href="/t-shirts" class="collection-card reveal-scale">
                     <div class="collection-image">
-                        <img src="/assets/tshirts.jpg" alt="LA VAGUE T-Shirts Collection" loading="lazy">
+                        <picture>
+                            <source srcset="/assets/tshirts.webp" type="image/webp">
+                            <img src="/assets/tshirts.jpg" alt="LA VAGUE oversized graphic t-shirt crafted in Nigeria from 100% organic cotton" width="960" height="968" loading="lazy" decoding="async">
+                        </picture>
                     </div>
                     <div class="collection-info">
                         <div class="collection-info-text">
@@ -221,7 +261,10 @@
                 </a>
                 <a href="/bottoms" class="collection-card reveal-scale">
                     <div class="collection-image">
-                        <img src="/assets/bottoms.jpg" alt="LA VAGUE Bottoms Collection" loading="lazy">
+                        <picture>
+                            <source srcset="/assets/bottoms.webp" type="image/webp">
+                            <img src="/assets/bottoms.jpg" alt="LA VAGUE streetwear cargo pants and denim bottoms crafted in Nigeria" width="960" height="676" loading="lazy" decoding="async">
+                        </picture>
                     </div>
                     <div class="collection-info">
                         <div class="collection-info-text">
@@ -233,7 +276,10 @@
                 </a>
                 <a href="/accessories" class="collection-card collection-card-wide reveal-scale">
                     <div class="collection-image">
-                        <img src="/assets/accessories.jpg" alt="LA VAGUE Accessories Collection" loading="lazy">
+                        <picture>
+                            <source srcset="/assets/accessories.webp" type="image/webp">
+                            <img src="/assets/accessories.jpg" alt="LA VAGUE limited-run streetwear caps and everyday accessories designed in Lagos" width="960" height="485" loading="lazy" decoding="async">
+                        </picture>
                     </div>
                     <div class="collection-info">
                         <div class="collection-info-text">
@@ -267,7 +313,10 @@
 
             <div class="lookbook-collage" aria-label="LA VAGUE streetwear editorial">
                 <figure class="lookbook-frame lookbook-frame--hero lookbook-item reveal-up" data-look="1" data-parallax="0.035" role="button" tabindex="0" aria-label="Open look 1 in the lookbook viewer">
-                    <img src="/assets/hey2.jpg" alt="LA VAGUE streetwear look 01" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/hey2.webp" type="image/webp">
+                        <img src="/assets/hey2.jpg" alt="LA VAGUE Lagos streetwear editorial look 01 — The New Uniform oversized silhouette" width="720" height="1280" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">01</span><figcaption><span>THE NEW UNIFORM</span></figcaption>
                     
                 </figure>
@@ -278,12 +327,18 @@
                 </div>
 
                 <figure class="lookbook-frame lookbook-frame--two lookbook-item reveal-up" data-look="2" role="button" tabindex="0" aria-label="Open look 2 in the lookbook viewer">
-                    <img src="/assets/daylight.jpg" alt="LA VAGUE streetwear look 02" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/daylight.webp" type="image/webp">
+                        <img src="/assets/daylight.jpg" alt="LA VAGUE Nigerian streetwear look 02 — Day Shift graphic tee styled outdoors in daylight" width="720" height="1280" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">02</span><figcaption><span>DAY SHIFT</span></figcaption>
                 </figure>
 
                 <figure class="lookbook-frame lookbook-frame--three lookbook-item reveal-up" data-look="3" data-parallax="0.055" role="button" tabindex="0" aria-label="Open look 3 in the lookbook viewer">
-                    <img src="/assets/skatepark.jpg" alt="LA VAGUE streetwear look 03" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/skatepark.webp" type="image/webp">
+                        <img src="/assets/skatepark.jpg" alt="LA VAGUE skatepark streetwear look 03 — Off The Grid oversized tee and relaxed bottoms" width="720" height="1280" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">03</span><figcaption><span>OFF THE GRID</span></figcaption>
                 </figure>
 
@@ -294,7 +349,10 @@
                 </div>
 
                 <figure class="lookbook-frame lookbook-frame--four lookbook-item reveal-up" data-look="4" role="button" tabindex="0" aria-label="Open look 4 in the lookbook viewer">
-                    <img src="/assets/downtown.jpg" alt="LA VAGUE streetwear look 04" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/downtown.webp" type="image/webp">
+                        <img src="/assets/downtown.jpg" alt="LA VAGUE downtown Lagos look 04 — City Frequency everyday organic cotton streetwear" width="720" height="1280" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">04</span><figcaption><span>CITY FREQUENCY</span></figcaption>
                 </figure>
 
@@ -304,17 +362,26 @@
                 </div>
 
                 <figure class="lookbook-frame lookbook-frame--five lookbook-item reveal-up" data-look="5" data-parallax="0.04" role="button" tabindex="0" aria-label="Open look 5 in the lookbook viewer">
-                    <img src="/assets/afterhours.jpg" alt="LA VAGUE streetwear look 05" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/afterhours.webp" type="image/webp">
+                        <img src="/assets/afterhours.jpg" alt="LA VAGUE evening streetwear look 05 — After Hours heavyweight layering in Lagos" width="720" height="1280" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">05</span><figcaption><span>AFTER HOURS</span></figcaption>
                 </figure>
 
                 <figure class="lookbook-frame lookbook-frame--six lookbook-item reveal-up" data-look="6" role="button" tabindex="0" aria-label="Open look 6 in the lookbook viewer">
-                    <img src="/assets/hey.jpg" alt="LA VAGUE streetwear look 06" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/hey.webp" type="image/webp">
+                        <img src="/assets/hey.jpg" alt="LA VAGUE studio portrait look 06 — Form Study structured streetwear proportions" width="720" height="1280" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">06</span><figcaption><span>FORM STUDY</span></figcaption>
                 </figure>
 
                 <figure class="lookbook-frame lookbook-frame--seven lookbook-item reveal-up" data-look="7" role="button" tabindex="0" aria-label="Open look 7 in the lookbook viewer">
-                    <img src="/assets/urbannights.jpg" alt="LA VAGUE streetwear look 07" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/urbannights.webp" type="image/webp">
+                        <img src="/assets/urbannights.jpg" alt="LA VAGUE night editorial look 07 — Urban Nights limited-drop Nigerian streetwear" width="633" height="956" loading="lazy" decoding="async">
+                    </picture>
                     <span class="lookbook-number">07</span><figcaption><span>URBAN NIGHTS</span></figcaption>
                 </figure>
 
@@ -353,7 +420,7 @@
                     <span class="section-tag">About Us</span>
                     <h2 class="section-title">Born from the Streets,<br>Refined for the Future</h2>
                     <p>
-                        LA VAGUE — French for "The Wave" — emerged from a simple belief: streetwear should be timeless.
+                        LA VAGUE, French for "The Wave", emerged from a simple belief: streetwear should be timeless.
                         Founded in Lagos in 2024, we set out to create pieces that transcend seasons
                         and trends, creating garments that feel as relevant today as they will in a decade.
                     </p>
@@ -378,7 +445,10 @@
                     </div>
                 </div>
                 <div class="about-image reveal-right">
-                    <img src="/assets/about.jpg" alt="LA VAGUE About" loading="lazy">
+                    <picture>
+                        <source srcset="/assets/about.webp" type="image/webp">
+                        <img src="/assets/about.jpg" alt="LA VAGUE studio, Nigerian streetwear crafted in Lagos from 100% organic cotton" width="606" height="910" loading="lazy" decoding="async">
+                    </picture>
                 </div>
             </div>
         </div>
@@ -401,9 +471,9 @@
     <script src="src/scripts/products.js?v=9.0"></script>
     <script src="src/scripts/utils.js?v=10.1"></script>
     <script src="src/scripts/cart.js?v=10.1"></script>
-    <script src="src/scripts/components.js?v=10.8"></script>
+    <script src="src/scripts/components.js?v=11.1"></script>
 <script src="src/scripts/cookie-consent.js?v=9.0"></script>
-    <script src="src/scripts/home.js?v=9.5"></script>
+    <script src="src/scripts/home.js?v=9.7"></script>
     <script src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>
 </html>

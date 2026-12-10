@@ -82,10 +82,10 @@
         statusBadge.className = `order-status-badge ${config.class}`;
         
         // Update info grid
+        const itemCount = getItemCount(order);
         document.getElementById('resultTotal').textContent = CurrencyConfig.formatPrice(order.total);
-        document.getElementById('resultItems').textContent = `${getItemCount(order)} items`;
+        document.getElementById('resultItems').textContent = `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
         document.getElementById('resultShipping').textContent = formatAddress(order);
-        document.getElementById('resultTracking').textContent = order.tracking_number || order.trackingNumber || '-';
         
         // Build timeline
         buildTimeline(config.steps, order.order_status || order.status);
@@ -179,25 +179,124 @@
         });
     }
     
+    const STATE_LABELS = {
+        LA: 'Lagos',
+        AB: 'Abuja (FCT)',
+        PH: 'Rivers',
+        IB: 'Oyo',
+        KN: 'Kano',
+        OG: 'Ogun',
+        EN: 'Enugu',
+        AN: 'Anambra',
+        DE: 'Delta',
+        ED: 'Edo',
+        KD: 'Kaduna',
+        AK: 'Akwa Ibom',
+        CR: 'Cross River',
+        IM: 'Imo',
+        KW: 'Kwara',
+        OS: 'Osun',
+        ON: 'Ondo',
+        EK: 'Ekiti',
+        ABIA: 'Abia',
+        AD: 'Adamawa',
+        BA: 'Bauchi',
+        BY: 'Bayelsa',
+        BE: 'Benue',
+        BO: 'Borno',
+        EB: 'Ebonyi',
+        GO: 'Gombe',
+        JI: 'Jigawa',
+        KT: 'Katsina',
+        KE: 'Kebbi',
+        KO: 'Kogi',
+        NA: 'Nasarawa',
+        NI: 'Niger',
+        PL: 'Plateau',
+        SO: 'Sokoto',
+        TA: 'Taraba',
+        YO: 'Yobe',
+        ZA: 'Zamfara'
+    };
+
+    function parseShippingAddress(order) {
+        const raw = order.shippingAddress ?? order.shipping_address;
+        if (!raw) return {};
+        if (typeof raw === 'object') return raw;
+        if (typeof raw === 'string') {
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : { address: raw };
+            } catch {
+                return { address: raw };
+            }
+        }
+        return {};
+    }
+
     function formatAddress(order) {
-        const city = order.shipping_city || order.shippingCity || '';
-        const state = order.shipping_state || order.shippingState || '';
-        const country = order.shipping_country || order.shippingCountry || 'Nigeria';
-        
-        const parts = [city, state].filter(Boolean);
-        return parts.length > 0 ? `${parts.join(', ')}, ${country}` : country;
+        const addr = parseShippingAddress(order);
+        const street = String(addr.address || order.address || '').trim();
+        const apartment = String(addr.apartment || order.apartment || '').trim();
+        const city = String(addr.city || order.shipping_city || order.shippingCity || '').trim();
+        const rawState = String(addr.state || order.shipping_state || order.shippingState || '').trim();
+        const state = STATE_LABELS[rawState.toUpperCase()] || rawState;
+        const zip = String(addr.zip || addr.postalCode || order.zip || '').trim();
+        const country = String(addr.country || order.shipping_country || order.shippingCountry || 'Nigeria').trim();
+
+        const parts = [];
+        const pushUnique = value => {
+            if (!value) return;
+            const normalized = value.toLowerCase();
+            if (!parts.some(existing => existing.toLowerCase() === normalized)) {
+                parts.push(value);
+            }
+        };
+
+        pushUnique(street);
+        pushUnique(apartment);
+        pushUnique(city);
+        pushUnique(state);
+        pushUnique(zip);
+        pushUnique(country);
+
+        return parts.length > 0 ? parts.join(', ') : 'Nigeria';
     }
     
-    // Check for URL params (e.g., ?order=ORD-123&email=user@example.com)
+    // Pre-fill from URL params and ephemeral checkout handoff in sessionStorage
     const urlParams = new URLSearchParams(window.location.search);
-    const paramOrderId = urlParams.get('order');
-    const paramEmail = urlParams.get('email');
-    
-    if (paramOrderId && paramEmail) {
-        document.getElementById('orderId').value = paramOrderId;
-        document.getElementById('email').value = paramEmail;
-        const trackForm = document.getElementById('trackOrderForm');
-        trackForm.dispatchEvent(new Event('submit'));
+    const paramOrderId = urlParams.get('order')?.trim() || '';
+    const paramEmail = urlParams.get('email')?.trim() || '';
+
+    let storedOrder = null;
+    try {
+        const raw = sessionStorage.getItem('lv_last_order');
+        if (raw) storedOrder = JSON.parse(raw);
+    } catch {
+        storedOrder = null;
+    }
+
+    const orderInput = document.getElementById('orderId');
+    const emailInput = document.getElementById('email');
+
+    const resolvedOrderId = paramOrderId;
+    const storedMatchesOrder =
+        Boolean(resolvedOrderId) &&
+        Boolean(storedOrder?.orderId) &&
+        String(storedOrder.orderId).trim().toUpperCase() === resolvedOrderId.toUpperCase();
+    const resolvedEmail = paramEmail || (storedMatchesOrder ? String(storedOrder.email || '').trim() : '');
+
+    if (resolvedOrderId && orderInput) {
+        orderInput.value = resolvedOrderId;
+    }
+    if (resolvedEmail && emailInput) {
+        emailInput.value = resolvedEmail;
+    }
+
+    if (resolvedOrderId && resolvedEmail && trackForm) {
+        trackForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    } else if (resolvedOrderId && emailInput) {
+        emailInput.focus();
     }
 
 
