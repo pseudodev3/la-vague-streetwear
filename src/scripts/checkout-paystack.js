@@ -140,25 +140,80 @@
         }
     }
 
-    function showPaymentPendingMessage(orderId) {
+    const MODAL_ICONS = {
+        pending:
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="paystack-spinner-icon"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+        success:
+            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.2 17 19 7"/></svg>',
+        error:
+            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    };
+
+    let activeModalKeyHandler = null;
+    let isRedirecting = false;
+
+    function formatOrderTotal(total) {
+        const numeric = Number(total);
+        if (!Number.isFinite(numeric) || numeric <= 0) return '';
+        if (window.CurrencyConfig && typeof window.CurrencyConfig.formatPrice === 'function') {
+            return window.CurrencyConfig.formatPrice(numeric);
+        }
+        return `₦${numeric.toLocaleString('en-US')}`;
+    }
+
+    function showPaymentPendingMessage(orderId, { cancelled = false } = {}) {
         pollAttempts = 0;
+        isRedirecting = false;
         const safeOrderId = escapeHTML(String(orderId).toUpperCase());
+        const formattedTotal = formatOrderTotal(currentOrderData?.total);
+        const kicker = cancelled ? 'Payment check' : 'Verifying payment';
+        const heading = cancelled ? 'Checking payment status' : 'Confirming your payment';
+        const message = cancelled
+            ? 'The Paystack window was closed. If you completed a bank transfer, we will confirm it automatically.'
+            : 'We are verifying your transaction with Paystack. Your items are reserved while this completes.';
+        const statusLabel = cancelled ? 'Awaiting confirmation' : 'Verifying with Paystack';
+        const hint = cancelled
+            ? 'Didn’t complete payment? Close this window to return to checkout.'
+            : 'Usually takes a few seconds — please keep this page open.';
+
         const content = `
-            <div class="paystack-modal-icon paystack-modal-icon--pending" id="paystack-status-icon">
-                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <div class="paystack-modal-header">
+                <div class="paystack-modal-mark is-pending" id="paystack-status-icon" aria-hidden="true">
+                    ${MODAL_ICONS.pending}
+                </div>
+                <button type="button" class="paystack-modal-close" data-paystack-action="close" aria-label="Close payment status dialog">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
-            <h3 class="paystack-modal-title" id="paystack-status-title">Processing Payment</h3>
-            <p class="paystack-modal-text" id="paystack-status-text">Verifying your payment. Please wait...</p>
-            <div class="paystack-modal-order">
-                <span class="paystack-modal-label">Order ID</span>
-                <span class="paystack-modal-value">#${safeOrderId}</span>
+            <p class="paystack-modal-kicker is-pending" id="paystack-status-kicker">${escapeHTML(kicker)}</p>
+            <h3 class="paystack-modal-title" id="paystack-status-title">${escapeHTML(heading)}</h3>
+            <p class="paystack-modal-text" id="paystack-status-text" aria-live="polite">${escapeHTML(message)}</p>
+
+            <dl class="paystack-modal-ledger">
+                <div class="paystack-modal-ledger-row">
+                    <dt>Order reference</dt>
+                    <dd class="paystack-modal-value">#${safeOrderId}</dd>
+                </div>
+                ${formattedTotal ? `
+                    <div class="paystack-modal-ledger-row">
+                        <dt>Amount</dt>
+                        <dd class="paystack-modal-value">${escapeHTML(formattedTotal)}</dd>
+                    </div>
+                ` : ''}
+                <div class="paystack-modal-ledger-row">
+                    <dt>Status</dt>
+                    <dd class="paystack-modal-status is-pending" id="paystack-status-badge">${escapeHTML(statusLabel)}</dd>
+                </div>
+            </dl>
+
+            <div class="paystack-modal-progress" id="paystack-progress-wrap" aria-hidden="true">
+                <div class="paystack-modal-progress-bar" id="paystack-progress-bar" style="width: 16%;"></div>
             </div>
-            <div class="paystack-modal-progress">
-                <div class="paystack-modal-progress-bar" id="paystack-progress-bar"></div>
-            </div>
-            <p class="paystack-modal-hint" id="paystack-status-hint">This usually takes a few seconds</p>
-            <div class="paystack-modal-actions">
-                <button type="button" data-paystack-action="close" class="paystack-modal-btn paystack-modal-btn--secondary">Close</button>
+            <p class="paystack-modal-hint" id="paystack-status-hint">${escapeHTML(hint)}</p>
+            <div class="paystack-modal-actions" id="paystack-modal-actions">
+                <button type="button" data-paystack-action="close" class="btn btn-secondary paystack-modal-btn">
+                    ${cancelled ? 'Return to checkout' : 'Close'}
+                </button>
             </div>
         `;
         showStyledModal(content);
@@ -172,7 +227,7 @@
             pollAttempts += 1;
             const progressBar = document.getElementById('paystack-progress-bar');
             if (progressBar) {
-                const progress = Math.min((pollAttempts / MAX_POLL_ATTEMPTS) * 100, 100);
+                const progress = Math.min(16 + (pollAttempts / MAX_POLL_ATTEMPTS) * 84, 96);
                 progressBar.style.width = `${progress}%`;
             }
             checkAndUpdateStatus(orderId);
@@ -192,83 +247,125 @@
             const hint = document.getElementById('paystack-status-hint');
             if (hint) {
                 hint.textContent =
-                    'Verification is taking longer than usual. Please check your email for confirmation.';
+                    'Verification is taking longer than usual. Check your email or track your order with the reference above.';
             }
         }
     }
 
     function showPaymentSuccess(orderId) {
+        isRedirecting = true;
         clearCheckoutCart();
         const icon = document.getElementById('paystack-status-icon');
         if (icon) {
-            icon.className = 'paystack-modal-icon paystack-modal-icon--success';
-            icon.innerHTML =
-                '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="20 6 9 17 4 12"/></svg>';
+            icon.className = 'paystack-modal-mark is-success';
+            icon.innerHTML = MODAL_ICONS.success;
+        }
+        const kicker = document.getElementById('paystack-status-kicker');
+        if (kicker) {
+            kicker.className = 'paystack-modal-kicker is-success';
+            kicker.textContent = 'Payment confirmed';
         }
         const title = document.getElementById('paystack-status-title');
-        if (title) title.textContent = 'Payment Successful!';
+        if (title) title.textContent = 'You’re all set.';
         const text = document.getElementById('paystack-status-text');
-        if (text) text.textContent = 'Your order has been confirmed.';
-        const progress = document.querySelector('.paystack-modal-progress');
-        if (progress) progress.style.display = 'none';
+        if (text) text.textContent = 'Your payment was verified and your order is now confirmed.';
+        const statusBadge = document.getElementById('paystack-status-badge');
+        if (statusBadge) {
+            statusBadge.className = 'paystack-modal-status is-success';
+            statusBadge.textContent = 'Paid';
+        }
+        const progress = document.getElementById('paystack-progress-wrap');
+        if (progress) progress.hidden = true;
+        const hint = document.getElementById('paystack-status-hint');
+        if (hint) hint.textContent = 'Redirecting to your order confirmation...';
+        const actions = document.getElementById('paystack-modal-actions');
+        if (actions) {
+            const safeTarget = `/order-confirmation?order=${encodeURIComponent(orderId)}&status=success`;
+            actions.innerHTML = `<a href="${escapeHTML(safeTarget)}" class="btn btn-primary paystack-modal-btn">View order confirmation</a>`;
+        }
 
         setTimeout(() => redirectToConfirmation(orderId), 1200);
     }
 
     function updateModalToFailed() {
-        const title = document.getElementById('paystack-status-title');
-        if (title) title.textContent = 'Payment Failed';
-        const text = document.getElementById('paystack-status-text');
-        if (text) text.textContent = 'Your payment was not completed. Your card was not accepted.';
+        isRedirecting = false;
         const icon = document.getElementById('paystack-status-icon');
         if (icon) {
-            icon.innerHTML =
-                '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+            icon.className = 'paystack-modal-mark is-error';
+            icon.innerHTML = MODAL_ICONS.error;
+        }
+        const kicker = document.getElementById('paystack-status-kicker');
+        if (kicker) {
+            kicker.className = 'paystack-modal-kicker is-error';
+            kicker.textContent = 'Payment failed';
+        }
+        const title = document.getElementById('paystack-status-title');
+        if (title) title.textContent = 'Payment not completed';
+        const text = document.getElementById('paystack-status-text');
+        if (text) {
+            text.textContent =
+                'Your transaction could not be completed. Please try again with another card or transfer.';
+        }
+        const statusBadge = document.getElementById('paystack-status-badge');
+        if (statusBadge) {
+            statusBadge.className = 'paystack-modal-status is-error';
+            statusBadge.textContent = 'Not completed';
+        }
+        const progress = document.getElementById('paystack-progress-wrap');
+        if (progress) progress.hidden = true;
+        const hint = document.getElementById('paystack-status-hint');
+        if (hint) hint.textContent = 'Your cart is still saved so you can retry right away.';
+        const actions = document.getElementById('paystack-modal-actions');
+        if (actions) {
+            actions.innerHTML =
+                '<button type="button" data-paystack-action="close" class="btn btn-primary paystack-modal-btn">Try again</button>';
+            actions
+                .querySelector('[data-paystack-action="close"]')
+                ?.addEventListener('click', () => window.closePaystackModal());
         }
     }
 
     function showStyledModal(content) {
-        const existing = document.getElementById('paystack-modal');
-        if (existing) existing.remove();
-
-        if (!document.getElementById('paystack-modal-styles')) {
-            const styles = document.createElement('style');
-            styles.id = 'paystack-modal-styles';
-            styles.textContent = `
-                .paystack-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; animation: paystack-modal-fade-in 0.3s ease; }
-                .paystack-modal-container { background: #0a0a0a; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; max-width: 480px; width: 100%; padding: 3rem 2.5rem; text-align: center; box-shadow: 0 25px 80px rgba(0,0,0,0.6); }
-                @media (max-width: 480px) { .paystack-modal-container { padding: 2rem 1.5rem; } .paystack-modal-title { font-size: 1.5rem; } .paystack-modal-btn { width: 100%; justify-content: center; } }
-                .paystack-modal-icon { width: 80px; height: 80px; margin: 0 auto 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-                .paystack-modal-icon--pending { background: rgba(245,158,11,0.1); color: #f59e0b; animation: paystack-pulse 2s ease-in-out infinite; }
-                .paystack-modal-icon--success { background: rgba(34,197,94,0.1); color: #22c55e; }
-                .paystack-modal-progress { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin: 1.5rem 0; overflow: hidden; }
-                .paystack-modal-progress-bar { height: 100%; background: #e3262e; width: 0%; transition: opacity 200ms cubic-bezier(0.23,1,0.32,1); }
-                .paystack-modal-title { font-family: 'Oswald', sans-serif; font-size: 1.75rem; color: #fff; margin-bottom: 1rem; text-transform: uppercase; }
-                .paystack-modal-text { color: rgba(255,255,255,0.7); margin-bottom: 1.5rem; }
-                .paystack-modal-order { background: rgba(255,255,255,0.05); padding: 1rem; display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
-                .paystack-modal-label { color: rgba(255,255,255,0.5); font-size: 0.75rem; text-transform: uppercase; }
-                .paystack-modal-btn { font-family: 'Oswald', sans-serif; padding: 0.75rem 2rem; text-transform: uppercase; cursor: pointer; display: inline-flex; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #fff; }
-                .paystack-modal-hint { color: rgba(255,255,255,0.5); font-size: 0.875rem; margin-bottom: 1rem; }
-                @keyframes paystack-modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
-                @keyframes paystack-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-            `;
-            document.head.appendChild(styles);
-        }
+        window.closePaystackModal();
 
         const modal = document.createElement('div');
         modal.id = 'paystack-modal';
-        modal.innerHTML = `<div class="paystack-modal-overlay"><div class="paystack-modal-container">${content}</div></div>`;
+        modal.className = 'paystack-modal-root';
+        modal.innerHTML = `
+            <div class="paystack-modal-overlay" data-paystack-overlay>
+                <div class="paystack-modal-container" role="dialog" aria-modal="true" aria-labelledby="paystack-status-title">
+                    ${content}
+                </div>
+            </div>
+        `;
         document.body.appendChild(modal);
+        document.body.style.overflow = 'hidden';
 
-        modal.querySelector('[data-paystack-action="close"]')?.addEventListener('click', () => {
-            window.closePaystackModal();
+        modal.querySelectorAll('[data-paystack-action="close"]').forEach(btn => {
+            btn.addEventListener('click', () => window.closePaystackModal());
         });
+
+        activeModalKeyHandler = event => {
+            if (event.key === 'Escape' && !isRedirecting) {
+                window.closePaystackModal();
+            }
+        };
+        document.addEventListener('keydown', activeModalKeyHandler);
     }
 
     window.closePaystackModal = function () {
-        if (pollInterval) clearInterval(pollInterval);
+        if (pollInterval) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+        }
+        if (activeModalKeyHandler) {
+            document.removeEventListener('keydown', activeModalKeyHandler);
+            activeModalKeyHandler = null;
+        }
+        isRedirecting = false;
         const modal = document.getElementById('paystack-modal');
         if (modal) modal.remove();
+        document.body.style.overflow = '';
     };
 
     async function initializePaystackPayment(orderId, paystackData) {
@@ -298,7 +395,7 @@
                     }
                 },
                 onCancel: () => {
-                    setTimeout(() => showPaymentPendingMessage(orderId), 1500);
+                    setTimeout(() => showPaymentPendingMessage(orderId, { cancelled: true }), 400);
                 }
             });
         } else if (paystackData.authorization_url) {

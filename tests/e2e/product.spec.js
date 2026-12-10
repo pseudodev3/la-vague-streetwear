@@ -88,4 +88,54 @@ test.describe('Product page', () => {
     await page.locator('#reviewModalCloseX').click();
     await expect(modal).not.toHaveClass(/active/);
   });
+
+  test('defaults to an in-stock color, marks sold-out swatches, and shows a clear switch message when a sold-out color is clicked', async ({ page }) => {
+    const partialProduct = {
+      ...mockStoreProduct,
+      slug: 'partial-color-hoodie',
+      colors: [
+        { name: 'White', value: '#ffffff' },
+        { name: 'Black', value: '#0a0a0a' }
+      ],
+      sizes: ['M', 'L'],
+      inventory: {
+        'White-M': 0,
+        'White-L': 0,
+        'Black-M': 4,
+        'Black-L': 2
+      }
+    };
+
+    await page.route('**/api/products/partial-color-hoodie', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, product: partialProduct })
+      })
+    );
+
+    await page.goto('/product.html?slug=partial-color-hoodie');
+    await expect(page.locator('#productContent')).toBeVisible();
+
+    // Automatically defaults to Black (in-stock) instead of White (sold out)
+    await expect(page.locator('#selectedColor')).toHaveText('Black');
+    const whiteBtn = page.locator('#colorSelector [data-value="White"]');
+    const blackBtn = page.locator('#colorSelector [data-value="Black"]');
+    await expect(blackBtn).toHaveClass(/\bactive\b/);
+    await expect(whiteBtn).toHaveClass(/\bis-soldout\b/);
+
+    // Clicking White keeps it inspectable and immediately explains it's sold out + offers Black
+    await whiteBtn.click();
+    await expect(page.locator('#selectedColor')).toContainText('White');
+    await expect(page.locator('#selectedColor')).toContainText('Sold out');
+    await expect(page.locator('#stockStatus')).toContainText('White is currently sold out');
+    await expect(page.locator('#stockStatus')).toContainText('Available in');
+    await expect(page.locator('#addToCartBtn')).toBeDisabled();
+    await expect(page.locator('#addToCartBtn')).toContainText('Sold Out');
+
+    // One-click switch inside the status notice returns to Black
+    await page.locator('#stockStatus .stock-alt-switch[data-value="Black"]').click();
+    await expect(page.locator('#selectedColor')).toHaveText('Black');
+    await expect(page.locator('#sizeSelector [data-value="M"]')).toBeEnabled();
+  });
 });

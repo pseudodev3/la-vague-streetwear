@@ -426,13 +426,37 @@ function setSort(sortBy) {
 // ==========================================
 // QUICK VIEW
 // ==========================================
+function getQuickViewColorStock(product, colorName) {
+    if (!product || !colorName) return 0;
+    const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['OS'];
+    return sizes.reduce(
+        (sum, size) => sum + (Number.parseInt(product.inventory?.[`${colorName}-${size}`], 10) || 0),
+        0
+    );
+}
+
+function getQuickViewPreferredColor(product) {
+    const available = (product?.colors || []).find(
+        color => getQuickViewColorStock(product, color.name) > 0
+    );
+    return available?.name || product?.colors?.[0]?.name || 'Default';
+}
+
+function getQuickViewPreferredSize(product, colorName) {
+    const sizes = Array.isArray(product?.sizes) && product.sizes.length ? product.sizes : ['OS'];
+    const available = sizes.find(
+        size => (Number.parseInt(product?.inventory?.[`${colorName}-${size}`], 10) || 0) > 0
+    );
+    return available || sizes[0] || 'OS';
+}
+
 window.quickView = function(productId) {
     const product = state.products.find(p => p.id === productId);
     if (!product) return;
     
     state.quickViewProduct = product;
-    state.selectedColor = product.colors?.[0]?.name || 'Default';
-    state.selectedSize = product.sizes?.[0] || 'OS';
+    state.selectedColor = getQuickViewPreferredColor(product);
+    state.selectedSize = getQuickViewPreferredSize(product, state.selectedColor);
     state.selectedQuantity = 1;
     
     renderQuickView();
@@ -446,6 +470,10 @@ function renderQuickView() {
     const firstImage = product.images?.[0] || { src: '/la-vague-red-wordmark.png', alt: product.name };
     const variantKey = `${state.selectedColor}-${state.selectedSize}`;
     const stock = Number(product.inventory?.[variantKey] || 0);
+    const selectedColorStock = getQuickViewColorStock(product, state.selectedColor);
+    const availableOtherColors = (product.colors || []).filter(
+        color => color.name !== state.selectedColor && getQuickViewColorStock(product, color.name) > 0
+    );
 
     if (stock > 0 && state.selectedQuantity > stock) {
         state.selectedQuantity = stock;
@@ -461,6 +489,25 @@ function renderQuickView() {
     const safeDescription = shopEscapeHTML(product.description || '');
     const safeSelectedColor = shopEscapeHTML(state.selectedColor);
     const safeSelectedSize = shopEscapeHTML(state.selectedSize);
+
+    const unavailableColorNotice =
+        selectedColorStock <= 0
+            ? `
+                <div class="stock-color-unavailable" role="status" aria-live="polite">
+                    <span class="stock-out"><span class="stock-dot"></span> ${safeSelectedColor} is currently sold out</span>
+                    ${
+                        availableOtherColors.length > 0
+                            ? `<span class="stock-alt-prompt">Available in ${availableOtherColors
+                                  .map(color => {
+                                      const safeAltColor = shopEscapeHTML(color.name);
+                                      return `<button type="button" class="stock-alt-switch" data-quick-action="select-color" data-value="${safeAltColor}">${safeAltColor}</button>`;
+                                  })
+                                  .join('')}</span>`
+                            : ''
+                    }
+                </div>
+            `
+            : '';
 
     elements.quickViewContent.innerHTML = `
         <div class="quick-view-gallery">
@@ -478,16 +525,24 @@ function renderQuickView() {
             <div class="quick-view-options">
                 ${product.colors?.length > 1 ? `
                     <div class="option-section">
-                        <span class="option-label">Color: <strong>${safeSelectedColor}</strong></span>
+                        <span class="option-label">Color: <strong>${safeSelectedColor}</strong>${selectedColorStock <= 0 ? ' <span class="color-soldout-note">Sold out</span>' : ''}</span>
                         <div class="color-options">
-                            ${product.colors.map(color => `
-                                <button type="button" class="color-option ${state.selectedColor === color.name ? 'active' : ''}"
+                            ${product.colors.map(color => {
+                                const isSoldOut = getQuickViewColorStock(product, color.name) <= 0;
+                                const safeColorName = shopEscapeHTML(color.name);
+                                const label = isSoldOut ? `${safeColorName} — Sold out` : safeColorName;
+                                return `
+                                <button type="button" class="color-option ${state.selectedColor === color.name ? 'active' : ''} ${isSoldOut ? 'is-soldout' : ''}"
                                         style="background-color: ${shopSafeColor(color.value)}"
                                         data-quick-action="select-color"
-                                        data-value="${shopEscapeHTML(color.name)}"
-                                        title="${shopEscapeHTML(color.name)}"></button>
-                            `).join('')}
+                                        data-value="${safeColorName}"
+                                        aria-label="${label}"
+                                        aria-pressed="${state.selectedColor === color.name ? 'true' : 'false'}"
+                                        title="${label}"></button>
+                            `;
+                            }).join('')}
                         </div>
+                        ${unavailableColorNotice}
                     </div>
                 ` : ''}
 
@@ -535,6 +590,14 @@ function renderQuickView() {
 
 window.selectColor = function(colorName) {
     state.selectedColor = colorName;
+    const product = state.quickViewProduct;
+    if (product) {
+        const currentStock = Number(product.inventory?.[`${colorName}-${state.selectedSize}`] || 0);
+        if (currentStock <= 0) {
+            state.selectedSize = getQuickViewPreferredSize(product, colorName);
+        }
+    }
+    state.selectedQuantity = 1;
     renderQuickView();
 };
 

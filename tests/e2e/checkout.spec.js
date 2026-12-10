@@ -54,6 +54,94 @@ test.describe('Checkout', () => {
     await expect(page.locator('#checkoutErrorSummary')).toBeHidden();
   });
 
+  test('renders the redesigned Paystack transaction confirmation modal cleanly across pending and failed states', async ({ page }) => {
+    await page.route('**/api/config/paystack', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, configured: true, publicKey: 'pk_test_1234567890' })
+      })
+    );
+    await page.route('**/api/csrf-token', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, csrfToken: 'test-csrf-token' })
+      })
+    );
+    await page.route('**/api/orders', route =>
+      route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          orderId: 'LV-MODAL99',
+          paystack: { access_code: 'ac_test_123' }
+        })
+      })
+    );
+    let lookupStatus = 'pending';
+    await page.route('**/api/orders/lookup', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          order: { id: 'LV-MODAL99', payment_status: lookupStatus }
+        })
+      })
+    );
+    await page.route('**/api/orders/verify-payment', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ verified: false, status: 'pending' })
+      })
+    );
+
+    await page.addInitScript(() => {
+      window.PAYSTACK_PUBLIC_KEY = 'pk_test_1234567890';
+      window.PaystackPop = class {
+        resumeTransaction(_code, callbacks) {
+          setTimeout(() => callbacks.onSuccess({ reference: 'ref_test_123' }), 50);
+        }
+      };
+    });
+
+    await page.goto('/checkout.html');
+    await expect(page.locator('#orderSummary')).toBeVisible();
+
+    await page.locator('#email').fill('buyer@example.com');
+    await page.locator('#firstName').fill('Tunde');
+    await page.locator('#lastName').fill('Adeyemi');
+    await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
+    await page.locator('#city').fill('Lagos');
+    await page.locator('#state').selectOption('LA');
+    await page.locator('#zip').fill('100001');
+    await page.locator('#phone').fill('08012345678');
+
+    await page.locator('#placeOrderBtn').click();
+
+    const dialog = page.locator('#paystack-modal [role="dialog"]');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#paystack-status-title')).toHaveText('Confirming your payment');
+    await expect(page.locator('.paystack-modal-ledger')).toContainText('#LV-MODAL99');
+    await expect(page.locator('.paystack-modal-ledger')).toContainText('₦155,000');
+    await expect(page.locator('#paystack-status-badge')).toHaveText('Verifying with Paystack');
+    await expect(page.locator('#paystack-progress-wrap')).toBeVisible();
+
+    // Flip lookup response to failed and verify clean transition (no stale pending icon or progress bar)
+    lookupStatus = 'failed';
+    await expect(page.locator('#paystack-status-title')).toHaveText('Payment not completed', { timeout: 6000 });
+    await expect(page.locator('#paystack-status-icon')).toHaveClass(/\bis-error\b/);
+    await expect(page.locator('#paystack-status-icon')).not.toHaveClass(/\bis-pending\b/);
+    await expect(page.locator('#paystack-progress-wrap')).toBeHidden();
+    await expect(page.locator('#paystack-modal-actions')).toContainText('Try again');
+
+    await page.locator('.paystack-modal-close').click();
+    await expect(page.locator('#paystack-modal')).toHaveCount(0);
+  });
+
   test('escapes persisted cart data in the order summary', async ({ page }) => {
     await page.evaluate(() => {
       const cart = JSON.parse(localStorage.getItem('cart') || '[]');

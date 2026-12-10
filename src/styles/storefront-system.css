@@ -3310,6 +3310,328 @@ body .size-guide-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
+/* Sold-out colorway swatches & availability prompt */
+body .color-btn.is-soldout,
+body .color-option.is-soldout {
+  opacity: 0.48;
+}
+
+body .color-btn.is-soldout::before,
+body .color-option.is-soldout::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72%;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 1px rgba(10, 10, 12, 0.65);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  pointer-events: none;
+}
+
+body .color-soldout-note {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  vertical-align: middle;
+}
+
+body .stock-color-unavailable {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.9rem;
+  margin-top: 0.65rem;
+  border: 1px solid var(--lv-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+body .stock-color-unavailable .stock-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #fca5a5;
+  font-weight: 500;
+}
+
+body .stock-color-unavailable .stock-out .stock-dot {
+  background-color: #ef4444;
+}
+
+body .stock-alt-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--lv-muted);
+  font-size: 0.82rem;
+}
+
+body .stock-alt-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--lv-border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--lv-text);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms var(--lv-ease), border-color 150ms var(--lv-ease), transform 100ms var(--lv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body .stock-alt-switch:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: var(--lv-text);
+  }
+}
+
+body .stock-alt-switch:active {
+  transform: scale(0.96);
+}
+
+/* Paystack Transaction Confirmation Modal (matches .confirmation-card) */
+body .paystack-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(8, 8, 10, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: lv-paystack-fade-in 180ms var(--lv-ease);
+}
+
+body .paystack-modal-container {
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: clamp(1.35rem, 4vw, 1.85rem);
+  border: 1px solid var(--lv-border);
+  border-radius: 20px;
+  background: rgba(18, 18, 20, 0.98);
+  box-shadow: var(--lv-shadow-2);
+  text-align: left;
+  animation: lv-paystack-pop-in 200ms var(--lv-ease);
+}
+
+body .paystack-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+body .paystack-modal-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+body .paystack-modal-mark.is-pending {
+  background: rgba(245, 165, 36, 0.1);
+  color: #f6bb5c;
+  box-shadow: 0 0 0 1px rgba(245, 165, 36, 0.22) inset;
+}
+
+body .paystack-modal-mark.is-success {
+  background: rgba(40, 181, 111, 0.1);
+  color: #65d59d;
+  box-shadow: 0 0 0 1px rgba(40, 181, 111, 0.22) inset;
+}
+
+body .paystack-modal-mark.is-error {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.24) inset;
+}
+
+body .paystack-spinner-icon {
+  animation: lv-paystack-spin 1s linear infinite;
+}
+
+body .paystack-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--lv-border);
+  background: transparent;
+  color: var(--lv-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 150ms var(--lv-ease), border-color 150ms var(--lv-ease), background-color 150ms var(--lv-ease), transform 100ms var(--lv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body .paystack-modal-close:hover {
+    color: var(--lv-text);
+    border-color: var(--lv-border-strong);
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+body .paystack-modal-close:active {
+  transform: scale(0.96);
+}
+
+body .paystack-modal-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+body .paystack-modal-kicker.is-pending {
+  color: #f6bb5c;
+}
+
+body .paystack-modal-kicker.is-success {
+  color: #65d59d;
+}
+
+body .paystack-modal-kicker.is-error {
+  color: #f87171;
+}
+
+body .paystack-modal-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 4vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--lv-text);
+}
+
+body .paystack-modal-text {
+  margin: 0;
+  color: var(--lv-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+body .paystack-modal-ledger {
+  margin: 1.25rem 0;
+  padding: 0.9rem 0;
+  border-block: 1px solid var(--lv-border);
+  display: grid;
+  gap: 0.6rem;
+}
+
+body .paystack-modal-ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+
+body .paystack-modal-ledger-row dt {
+  color: var(--lv-muted);
+  margin: 0;
+}
+
+body .paystack-modal-ledger-row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+body .paystack-modal-value {
+  color: var(--lv-text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+body .paystack-modal-status {
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+body .paystack-modal-status.is-pending {
+  color: #f6bb5c;
+}
+
+body .paystack-modal-status.is-success {
+  color: #65d59d;
+}
+
+body .paystack-modal-status.is-error {
+  color: #f87171;
+}
+
+body .paystack-modal-progress {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 0 0 0.85rem;
+  overflow: hidden;
+}
+
+body .paystack-modal-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lv-accent, #e3262e);
+  transition: width 350ms var(--lv-ease);
+}
+
+body .paystack-modal-hint {
+  margin: 0 0 1.2rem;
+  color: var(--lv-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+body .paystack-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+}
+
+body .paystack-modal-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@keyframes lv-paystack-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lv-paystack-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lv-paystack-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* §3.6 & §10 Reduced motion fallback */
 @media (prefers-reduced-motion: reduce) {
   html,
