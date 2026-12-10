@@ -38,7 +38,15 @@ export const globalErrorHandler = (err, req, res, next) => {
     let errorCode = err.code || ErrorTypes.INTERNAL.code;
 
     // Handle specific error types
-    if (err.name === 'ValidationError') {
+    if (err.name === 'MulterError') {
+        statusCode = 400;
+        errorCode = ErrorTypes.VALIDATION.code;
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            message = 'Image file is too large (maximum 10MB per image)';
+        } else if (err.code === 'LIMIT_FILE_COUNT') {
+            message = 'Maximum 5 images allowed per product';
+        }
+    } else if (err.name === 'ValidationError') {
         statusCode = 400;
         errorCode = ErrorTypes.VALIDATION.code;
     } else if (err.name === 'UnauthorizedError') {

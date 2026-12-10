@@ -16,10 +16,11 @@ export class ProductService {
      * Generate a URL-friendly slug
      */
     generateSlug(name) {
-        return name
+        const slug = String(name || '')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
+        return slug || 'product';
     }
 
     /**
@@ -178,14 +179,19 @@ export class ProductService {
             }));
         }
 
-        // Sanitize compareAtPrice
+        // Sanitize compareAtPrice and badge (FormData may pass 'null' or '')
         let sanitizedCompareAtPrice = null;
-        if (compareAtPrice) {
+        if (compareAtPrice && compareAtPrice !== 'null') {
             const parsed = parseInt(compareAtPrice, 10);
             if (!isNaN(parsed) && parsed > 0) {
                 sanitizedCompareAtPrice = parsed;
             }
         }
+
+        const sanitizedBadge =
+            badge && String(badge).trim() && String(badge).trim().toLowerCase() !== 'null'
+                ? String(badge).trim()
+                : null;
 
         const product = {
             id,
@@ -201,7 +207,7 @@ export class ProductService {
             sizes: JSON.stringify(safeParse(sizes)),
             inventory: JSON.stringify(safeParse(inventory, {})),
             tags: JSON.stringify(safeParse(tags)),
-            badge
+            badge: sanitizedBadge
         };
 
         if (this.usePostgres) {
@@ -302,12 +308,17 @@ export class ProductService {
 
         let sanitizedCompareAtPrice = existing.compareAtPrice;
         if (compareAtPrice !== undefined) {
-            if (compareAtPrice === null || compareAtPrice === '') {
+            if (compareAtPrice === null || compareAtPrice === '' || compareAtPrice === 'null') {
                 sanitizedCompareAtPrice = null;
             } else {
                 const parsed = parseInt(compareAtPrice, 10);
                 if (!isNaN(parsed)) sanitizedCompareAtPrice = parsed;
             }
+        }
+
+        let sanitizedBadge = existing.badge;
+        if (badge !== undefined) {
+            sanitizedBadge = badge === null || badge === '' || badge === 'null' ? null : badge;
         }
 
         const product = {
@@ -323,7 +334,7 @@ export class ProductService {
             sizes: JSON.stringify(safeParse(sizes, existing.sizes)),
             inventory: JSON.stringify(safeParse(inventory, existing.inventory || {})),
             tags: JSON.stringify(safeParse(tags, existing.tags)),
-            badge: badge !== undefined ? badge : existing.badge,
+            badge: sanitizedBadge,
             id
         };
 

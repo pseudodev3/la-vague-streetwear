@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="src/styles/fonts.css?v=9.0">
     
-    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.0">
+    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.1">
 </head>
 <body>
     <!-- Login Screen -->
@@ -841,7 +841,7 @@
                                     <line x1="12" y1="3" x2="12" y2="15"></line>
                                 </svg>
                                 <p>Drag & drop images here or click to browse</p>
-                                <span class="text-muted">Max 5 images, 5MB each</span>
+                                <span class="text-muted">Max 5 images (auto-optimized, up to 10MB each)</span>
                             </div>
                         </div>
                         <div id="imagePreviewGrid" class="image-preview-grid"></div>
@@ -888,6 +888,7 @@
                     </div>
                 </form>
             </div>
+            <div id="productFormError" class="form-error-banner" role="alert" hidden></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="cancelProductBtn">Cancel</button>
                 <button type="button" class="btn btn-primary" id="saveProductBtn">
@@ -938,6 +939,6 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <script src="src/scripts/admin.js?v=10.1"></script>
+    <script src="src/scripts/admin.js?v=10.2"></script>
 </body>
 </html>
