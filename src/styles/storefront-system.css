@@ -362,16 +362,17 @@ body .input:focus {
   box-shadow: 0 0 0 1px rgba(227,38,46,.1) inset;
 }
 
-/* Hero — Full-Bleed Cinema Triptych Editorial Backdrop ------------------ */
+/* Hero — Single Seamless Spotlight Vignette ---------------------------- */
 
 body .hero {
   min-height: min(860px, calc(100svh - 36px));
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 6.5rem 1.5rem clamp(2.75rem, 5.5vh, 4.25rem);
+  padding: clamp(6.5rem, 10vw, 8.75rem) 1.5rem clamp(4.25rem, 7vh, 5.75rem);
   position: relative;
   overflow: hidden;
+  background: var(--lv-bg);
 }
 
 body .hero-bg {
@@ -379,95 +380,101 @@ body .hero-bg {
   inset: 0;
   background: var(--lv-bg);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-body .hero-triptych {
+body .hero-bg-ambient {
   position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1fr 1.08fr 1fr;
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.11);
-}
-
-body .hero-panel {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: var(--lv-bg);
-}
-
-body .hero-panel img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  filter: saturate(0.86) contrast(1.06) brightness(0.76);
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  z-index: 0;
   pointer-events: none;
   user-select: none;
 }
 
-body .hero-panel--left img {
-  object-position: center 20%;
+body .hero-bg-ambient picture,
+body .hero-bg-ambient img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: blur(56px) saturate(0.75) brightness(0.3);
+  opacity: 0.55;
+  transform: scale(1.06);
 }
 
-body .hero-panel--center img {
-  object-position: center 14%;
-  filter: saturate(0.95) contrast(1.05) brightness(0.86);
+body .hero-spotlight {
+  position: relative;
+  z-index: 1;
+  width: min(82vw, 900px);
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 80%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 80%, transparent 100%);
+  mask-composite: intersect;
 }
 
-body .hero-panel--right img {
-  object-position: center 12%;
+body .hero-spotlight picture,
+body .hero-spotlight img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: saturate(0.9) contrast(1.08) brightness(0.72);
 }
 
 body .hero-gradient {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background:
-    linear-gradient(180deg,
-      rgba(8, 8, 10, 0.64) 0%,
-      rgba(8, 8, 10, 0.16) 18%,
-      rgba(8, 8, 10, 0.06) 46%,
-      rgba(8, 8, 10, 0.54) 66%,
-      rgba(10, 10, 10, 0.9) 84%,
-      var(--lv-bg) 100%
-    );
+    radial-gradient(ellipse 42% 48% at 50% 50%, rgba(10, 10, 10, 0.44) 0%, rgba(10, 10, 10, 0.14) 56%, rgba(10, 10, 10, 0.88) 100%),
+    linear-gradient(180deg, rgba(10, 10, 10, 0.58) 0%, rgba(10, 10, 10, 0.06) 22%, rgba(10, 10, 10, 0.16) 72%, var(--lv-bg) 100%);
   pointer-events: none;
 }
 
 body .hero-content {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   text-align: center;
   padding: 0;
-  max-width: 820px;
+  max-width: 680px;
   margin-inline: auto;
 }
 
 body .hero-title {
   display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 0.22em;
+  flex-direction: column;
+  align-items: center;
   max-width: none;
-  margin: 0 auto 0.9rem;
-  font-size: clamp(3.6rem, 7.6vw, 6.9rem);
-  line-height: 0.9;
-  letter-spacing: -0.025em;
-  text-shadow: 0 10px 38px rgba(0, 0, 0, 0.62);
+  margin: 0 auto 1.25rem;
+  font-size: clamp(3.9rem, 9vw, 7.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.03em;
+  text-shadow: 0 14px 48px rgba(0, 0, 0, 0.62);
 }
 
 body .hero-title .reveal-text {
-  display: inline-block;
+  display: block;
 }
 
 body .hero-description {
-  max-width: 46ch;
-  margin: 0 auto 1.65rem;
+  max-width: 38ch;
+  margin: 0 auto 2rem;
   font-size: clamp(0.95rem, 1.1vw, 1.05rem);
-  color: rgba(244, 243, 239, 0.86);
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.58);
+  color: rgba(244, 243, 239, 0.88);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
 }
 
 body .hero .launch-countdown {
@@ -482,7 +489,7 @@ body .hero-cta {
 }
 
 body .hero-cta .btn-secondary {
-  background: rgba(12, 12, 14, 0.68);
+  background: rgba(12, 12, 14, 0.66);
   border-color: rgba(255, 255, 255, 0.26);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -498,47 +505,38 @@ body .hero-cta .btn-secondary {
 @media (max-width: 768px) {
   body .hero {
     min-height: calc(100svh - 48px);
-    align-items: flex-end;
-    padding: 5.5rem 1.25rem 3.25rem;
+    padding: 6rem 1.25rem 3.75rem;
   }
 
-  body .hero-triptych {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  body .hero-panel--left,
-  body .hero-panel--right {
+  body .hero-bg-ambient {
     display: none;
   }
 
-  body .hero-panel--center img {
-    object-position: center 12%;
-    filter: saturate(0.92) contrast(1.05) brightness(0.84);
+  body .hero-spotlight {
+    width: 100%;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 82%, transparent 100%);
+  }
+
+  body .hero-spotlight img {
+    object-position: center 16%;
+    filter: saturate(0.9) contrast(1.06) brightness(0.68);
   }
 
   body .hero-gradient {
     background:
-      linear-gradient(180deg,
-        rgba(8, 8, 10, 0.58) 0%,
-        rgba(8, 8, 10, 0.1) 18%,
-        rgba(8, 8, 10, 0.08) 42%,
-        rgba(8, 8, 10, 0.62) 64%,
-        rgba(10, 10, 10, 0.94) 84%,
-        var(--lv-bg) 100%
-      );
+      radial-gradient(ellipse 78% 58% at 50% 50%, rgba(10, 10, 10, 0.48) 0%, rgba(10, 10, 10, 0.22) 60%, rgba(10, 10, 10, 0.72) 100%),
+      linear-gradient(180deg, rgba(10, 10, 10, 0.56) 0%, rgba(10, 10, 10, 0.08) 22%, rgba(10, 10, 10, 0.22) 72%, var(--lv-bg) 100%);
   }
 
   body .hero-title {
-    flex-wrap: wrap;
-    gap: 0.18em;
-    font-size: clamp(2.75rem, 12.8vw, 3.65rem);
-    line-height: 0.94;
-    margin-bottom: 0.75rem;
+    font-size: clamp(3.35rem, 16.5vw, 4.75rem);
+    line-height: 0.9;
+    margin-bottom: 1rem;
   }
 
   body .hero-description {
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.65rem;
     font-size: 0.94rem;
   }
 
