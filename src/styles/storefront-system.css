@@ -370,29 +370,10 @@ body .hero {
 
 body .hero-bg {
   background: var(--lv-bg);
-  overflow: hidden;
-}
-
-body .hero-media-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
-  opacity: 0.28;
-  filter: grayscale(24%) contrast(1.06);
-  pointer-events: none;
-  user-select: none;
 }
 
 body .hero-gradient {
-  background: linear-gradient(
-    180deg,
-    rgba(10, 10, 12, 0.56) 0%,
-    rgba(10, 10, 12, 0.36) 44%,
-    rgba(10, 10, 12, 0.94) 100%
-  );
+  background: none;
 }
 
 body .hero-title {
