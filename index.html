@@ -102,7 +102,7 @@
         ]
     }
     </script>
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.2">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.3">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -120,29 +120,37 @@
         <div class="hero-bg">
             <div class="hero-gradient"></div>
         </div>
-        <div class="hero-content">
-            <h1 class="hero-title">
-                <span class="reveal-text">RIDE</span>
-                <span class="reveal-text">THE</span>
-                <span class="reveal-text">WAVE</span>
-            </h1>
-            <p class="hero-description reveal-up">
-                Timeless streetwear crafted for those who set the trend, not follow it.
-            </p>
-            <div class="launch-countdown reveal-up" id="launchCountdown" hidden aria-live="polite">
-                <span class="launch-countdown-label" id="launchCountdownTitle">Drop 001 launches in</span>
-                <span class="launch-countdown-divider" aria-hidden="true"></span>
-                <div class="launch-countdown-grid" role="timer">
-                    <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownDays">00</strong><span class="launch-countdown-caption">d</span></span>
-                    <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownHours">00</strong><span class="launch-countdown-caption">h</span></span>
-                    <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownMinutes">00</strong><span class="launch-countdown-caption">m</span></span>
-                    <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownSeconds">00</strong><span class="launch-countdown-caption">s</span></span>
+        <div class="container hero-shell">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    <span class="reveal-text">RIDE</span>
+                    <span class="reveal-text">THE</span>
+                    <span class="reveal-text">WAVE</span>
+                </h1>
+                <p class="hero-description reveal-up">
+                    Timeless streetwear crafted for those who set the trend, not follow it.
+                </p>
+                <div class="launch-countdown reveal-up" id="launchCountdown" hidden aria-live="polite">
+                    <span class="launch-countdown-label" id="launchCountdownTitle">Drop 001 launches in</span>
+                    <span class="launch-countdown-divider" aria-hidden="true"></span>
+                    <div class="launch-countdown-grid" role="timer">
+                        <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownDays">00</strong><span class="launch-countdown-caption">d</span></span>
+                        <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownHours">00</strong><span class="launch-countdown-caption">h</span></span>
+                        <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownMinutes">00</strong><span class="launch-countdown-caption">m</span></span>
+                        <span class="launch-countdown-unit"><strong class="launch-countdown-value" id="countdownSeconds">00</strong><span class="launch-countdown-caption">s</span></span>
+                    </div>
+                </div>
+                <div class="hero-cta reveal-up">
+                    <a href="/shop" class="btn btn-primary">Shop Collection</a>
+                    <a href="#lookbook" class="btn btn-secondary">View Lookbook</a>
                 </div>
             </div>
-            <div class="hero-cta reveal-up">
-                <a href="/shop" class="btn btn-primary">Shop Collection</a>
-                <a href="#lookbook" class="btn btn-secondary">View Lookbook</a>
-            </div>
+            <figure class="hero-visual">
+                <picture>
+                    <source srcset="/assets/hero-tracksuit.webp" type="image/webp">
+                    <img src="/assets/hero-tracksuit.jpg" alt="LA VAGUE black piped streetwear tracksuit worn in Lagos editorial shoot" width="900" height="1200" fetchpriority="high" decoding="async">
+                </picture>
+            </figure>
         </div>
     </section>
 
