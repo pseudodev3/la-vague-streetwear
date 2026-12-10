@@ -431,7 +431,7 @@ body .hero-spotlight img {
   display: block;
   object-fit: cover;
   object-position: center 42%;
-  filter: saturate(0.9) contrast(1.08) brightness(0.72);
+  filter: saturate(0.88) contrast(1.06) brightness(0.68);
 }
 
 body .hero-gradient {
@@ -439,8 +439,8 @@ body .hero-gradient {
   inset: 0;
   z-index: 2;
   background:
-    radial-gradient(ellipse 42% 48% at 50% 50%, rgba(10, 10, 10, 0.44) 0%, rgba(10, 10, 10, 0.14) 56%, rgba(10, 10, 10, 0.88) 100%),
-    linear-gradient(180deg, rgba(10, 10, 10, 0.58) 0%, rgba(10, 10, 10, 0.06) 22%, rgba(10, 10, 10, 0.16) 72%, var(--lv-bg) 100%);
+    radial-gradient(ellipse 46% 52% at 50% 50%, rgba(10, 10, 10, 0.56) 0%, rgba(10, 10, 10, 0.2) 56%, rgba(10, 10, 10, 0.9) 100%),
+    linear-gradient(180deg, rgba(10, 10, 10, 0.58) 0%, rgba(10, 10, 10, 0.08) 22%, rgba(10, 10, 10, 0.18) 72%, var(--lv-bg) 100%);
   pointer-events: none;
 }
 
@@ -519,14 +519,14 @@ body .hero-cta .btn-secondary {
   }
 
   body .hero-spotlight img {
-    object-position: center 16%;
-    filter: saturate(0.9) contrast(1.06) brightness(0.68);
+    object-position: center 36%;
+    filter: saturate(0.88) contrast(1.06) brightness(0.64);
   }
 
   body .hero-gradient {
     background:
-      radial-gradient(ellipse 78% 58% at 50% 50%, rgba(10, 10, 10, 0.48) 0%, rgba(10, 10, 10, 0.22) 60%, rgba(10, 10, 10, 0.72) 100%),
-      linear-gradient(180deg, rgba(10, 10, 10, 0.56) 0%, rgba(10, 10, 10, 0.08) 22%, rgba(10, 10, 10, 0.22) 72%, var(--lv-bg) 100%);
+      radial-gradient(ellipse 82% 58% at 50% 50%, rgba(10, 10, 10, 0.56) 0%, rgba(10, 10, 10, 0.26) 60%, rgba(10, 10, 10, 0.76) 100%),
+      linear-gradient(180deg, rgba(10, 10, 10, 0.56) 0%, rgba(10, 10, 10, 0.1) 22%, rgba(10, 10, 10, 0.24) 72%, var(--lv-bg) 100%);
   }
 
   body .hero-title {
