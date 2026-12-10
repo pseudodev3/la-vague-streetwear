@@ -3658,6 +3658,87 @@ body .paystack-modal-actions .paystack-modal-btn {
   to { transform: rotate(360deg); }
 }
 
+/* Track Order — Order Items List & Thumbnail */
+body .order-items {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--lv-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+body .order-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--lv-border);
+}
+
+body .order-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+body .order-item-image {
+  width: 64px;
+  height: 80px;
+  min-width: 64px;
+  max-width: 64px;
+  flex: 0 0 64px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 10px;
+  border: 1px solid var(--lv-border);
+  background: var(--lv-bg);
+  display: block;
+}
+
+body .order-item-details {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+body .order-item-name {
+  color: var(--lv-text);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+body .order-item-variant {
+  color: var(--lv-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+body .order-item-price {
+  flex: 0 0 auto;
+  color: var(--lv-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  body .order-item {
+    gap: 0.75rem;
+  }
+
+  body .order-item-image {
+    width: 56px;
+    height: 70px;
+    min-width: 56px;
+    max-width: 56px;
+    flex-basis: 56px;
+  }
+}
+
 /* §3.6 & §10 Reduced motion fallback */
 @media (prefers-reduced-motion: reduce) {
   html,

@@ -244,6 +244,13 @@ test.describe('Checkout', () => {
     await expect(page.locator('#email')).toHaveValue('buyer@example.com');
     await expect(page.locator('#orderResult')).toHaveClass(/\bactive\b/);
     await expect(page.locator('#resultOrderId')).toHaveText('Order #LV-DONE77');
+
+    const thumbBox = await page.locator('#orderItems .order-item-image').first().evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    });
+    expect(thumbBox.width).toBeLessThanOrEqual(66);
+    expect(thumbBox.height).toBeLessThanOrEqual(82);
   });
 
   test('escapes persisted cart data in the order summary', async ({ page }) => {
