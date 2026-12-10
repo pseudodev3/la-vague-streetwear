@@ -574,15 +574,6 @@ body .hero-slide-bar.is-active span {
   background: #ffffff;
 }
 
-body .hero-slide-counter {
-  margin-left: 0.35rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.7);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (prefers-reduced-motion: reduce) {
   body .hero-slide,
   body .hero-frame img {

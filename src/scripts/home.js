@@ -33,11 +33,9 @@ function initHeroCampaign() {
 
     const slides = Array.from(stage.querySelectorAll('.hero-slide'));
     const controls = Array.from(document.querySelectorAll('.hero-slide-bar'));
-    const counter = document.getElementById('heroSlideCounter');
     if (slides.length < 2) return;
 
     let activeIndex = 0;
-    const total = String(slides.length).padStart(2, '0');
 
     const goToSlide = (nextIndex) => {
         activeIndex = (nextIndex + slides.length) % slides.length;
@@ -49,9 +47,6 @@ function initHeroCampaign() {
             btn.classList.toggle('is-active', active);
             btn.setAttribute('aria-pressed', String(active));
         });
-        if (counter) {
-            counter.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${total}`;
-        }
     };
 
     const startAuto = () => {
