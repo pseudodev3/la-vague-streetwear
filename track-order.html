@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
     <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.0">
     <link rel="stylesheet" href="src/styles/page-styles.css?v=9.0">
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.1">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.2">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -50,7 +50,7 @@
                 
                 <div class="form-group">
                     <label for="orderId">Order ID *</label>
-                    <input type="text" id="orderId" name="orderId" placeholder="e.g., ORD-12345678" required>
+                    <input type="text" id="orderId" name="orderId" placeholder="e.g., LV-12345678" required>
                 </div>
                 
                 <div class="form-group">
@@ -68,8 +68,8 @@
                 <div class="order-card">
                     <div class="order-card-header">
                         <div>
-                            <div class="order-card-title" id="resultOrderId">Order #ORD-12345678</div>
-                            <div style="color: var(--color-text-muted); font-size: 0.9rem; margin-top: 0.25rem;" id="resultOrderDate">Placed on Jan 15, 2024</div>
+                            <div class="order-card-title" id="resultOrderId">Order</div>
+                            <div class="order-card-date" id="resultOrderDate">-</div>
                         </div>
                         <span class="order-status-badge" id="resultStatus">Processing</span>
                     </div>
@@ -78,11 +78,11 @@
                         <div class="order-info-grid">
                             <div class="order-info-item">
                                 <dt>Total</dt>
-                                <dd id="resultTotal">$150.00</dd>
+                                <dd id="resultTotal">₦0</dd>
                             </div>
                             <div class="order-info-item">
                                 <dt>Items</dt>
-                                <dd id="resultItems">3 items</dd>
+                                <dd id="resultItems">-</dd>
                             </div>
                             <div class="order-info-item order-info-item--address">
                                 <dt>Shipping To</dt>
@@ -116,7 +116,7 @@
     <script src="src/scripts/products.js?v=9.0"></script>
     <script src="src/scripts/utils.js?v=10.0"></script>
     <script src="src/scripts/cart.js?v=10.1"></script>
-    <script src="src/scripts/components.js?v=10.8"></script>
+    <script src="src/scripts/components.js?v=11.1"></script>
     <script src="src/scripts/search.js?v=1.0"></script>
 <script src="src/scripts/cookie-consent.js?v=9.0"></script>
     <script src="src/scripts/page.js?v=9.0"></script>

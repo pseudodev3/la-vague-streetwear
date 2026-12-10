@@ -157,6 +157,10 @@ async function initProduct() {
         addToCartBtn: document.getElementById('addToCartBtn'),
         wishlistToggleBtn: document.getElementById('wishlistToggleBtn'),
         productActions: document.querySelector('.product-actions'),
+        mobileStickyCta: document.getElementById('mobileStickyCta'),
+        stickyProductPrice: document.getElementById('stickyProductPrice'),
+        stickyProductMeta: document.getElementById('stickyProductMeta'),
+        stickyAddToCartBtn: document.getElementById('stickyAddToCartBtn'),
         sizeGuideBtn: document.getElementById('sizeGuideBtn'),
         relatedGrid: document.getElementById('relatedGrid'),
         stockStatus: document.getElementById('stockStatus'),
@@ -451,6 +455,51 @@ function renderSizes() {
     updateStockStatus();
 }
 
+function syncMobileStickyBar({ selectedColorStock, isOneSize, stock }) {
+    const bar = elements.mobileStickyCta;
+    const priceEl = elements.stickyProductPrice;
+    const metaEl = elements.stickyProductMeta;
+    const btn = elements.stickyAddToCartBtn;
+    const p = state.product;
+    if (!bar || !p || !btn) return;
+
+    if (priceEl) {
+        priceEl.textContent = CurrencyConfig.formatPrice(Number(p.price) || 0);
+    }
+
+    const colorLabel = p.colors?.length > 1 ? state.selectedColor : '';
+
+    if (selectedColorStock <= 0) {
+        if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · Sold out` : 'Sold out';
+        btn.disabled = true;
+        btn.textContent = 'Sold Out';
+        btn.dataset.stickyMode = 'soldout';
+        return;
+    }
+
+    if (!state.selectedSize && !isOneSize) {
+        if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · Choose size` : 'Choose size';
+        btn.disabled = false;
+        btn.textContent = 'Select Size';
+        btn.dataset.stickyMode = 'select-size';
+        return;
+    }
+
+    if (stock <= 0) {
+        if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · Sold out` : 'Sold out';
+        btn.disabled = true;
+        btn.textContent = 'Sold Out';
+        btn.dataset.stickyMode = 'soldout';
+        return;
+    }
+
+    const sizeLabel = isOneSize ? 'One size' : `Size ${state.selectedSize}`;
+    if (metaEl) metaEl.textContent = colorLabel ? `${colorLabel} · ${sizeLabel}` : sizeLabel;
+    btn.disabled = false;
+    btn.textContent = 'Add to Cart';
+    btn.dataset.stickyMode = 'add';
+}
+
 function updateStockStatus() {
     if (!elements.stockStatus) return;
     const p = state.product;
@@ -485,6 +534,7 @@ function updateStockStatus() {
         elements.addToCartBtn.innerHTML = '<span>Sold Out</span>';
         state.quantity = 1;
         if (elements.quantity) elements.quantity.textContent = state.quantity;
+        syncMobileStickyBar({ selectedColorStock, isOneSize, stock: 0 });
         return;
     }
 
@@ -502,6 +552,7 @@ function updateStockStatus() {
         elements.stockStatus.innerHTML = '';
         elements.addToCartBtn.disabled = true;
         elements.addToCartBtn.innerHTML = `<span>Add to Cart</span>`;
+        syncMobileStickyBar({ selectedColorStock, isOneSize, stock: 0 });
         return;
     }
 
@@ -520,6 +571,7 @@ function updateStockStatus() {
         elements.addToCartBtn.disabled = false;
         elements.addToCartBtn.innerHTML = `<span>Add to Cart</span>`;
     }
+    syncMobileStickyBar({ selectedColorStock, isOneSize, stock });
 }
 
 function renderGallery() {
@@ -590,6 +642,37 @@ function bindEvents() {
         const control = event.target.closest('[data-product-action="select-color"]');
         if (control?.dataset.value) window.selectColor(control.dataset.value);
     });
+
+    elements.stickyAddToCartBtn?.addEventListener('click', () => {
+        const mode = elements.stickyAddToCartBtn.dataset.stickyMode;
+        if (mode === 'select-size') {
+            elements.sizeGroup?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const firstEnabledSize = elements.sizeSelector?.querySelector('button:not(:disabled)');
+            firstEnabledSize?.focus({ preventScroll: true });
+            return;
+        }
+        if (mode === 'add') {
+            elements.addToCartBtn?.click();
+        }
+    });
+
+    if (elements.mobileStickyCta && elements.productActions) {
+        const updateStickyVisibility = () => {
+            if (!elements.productContent || elements.productContent.style.display === 'none') {
+                elements.mobileStickyCta.classList.remove('is-visible');
+                elements.mobileStickyCta.setAttribute('aria-hidden', 'true');
+                return;
+            }
+            const rect = elements.productActions.getBoundingClientRect();
+            const scrolledPastActions = rect.height > 0 && rect.bottom < 72;
+            elements.mobileStickyCta.classList.toggle('is-visible', scrolledPastActions);
+            elements.mobileStickyCta.setAttribute('aria-hidden', String(!scrolledPastActions));
+        };
+
+        window.addEventListener('scroll', updateStickyVisibility, { passive: true });
+        window.addEventListener('resize', updateStickyVisibility, { passive: true });
+        requestAnimationFrame(updateStickyVisibility);
+    }
 
     elements.sizeSelector?.addEventListener('click', event => {
         const control = event.target.closest('[data-product-action="select-size"]');

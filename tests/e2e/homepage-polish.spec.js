@@ -199,6 +199,16 @@ test.describe('Homepage visual polish', () => {
     if (floorState.isTouchOrMobile) {
       expect(floorState.navBtnWidth).toBeGreaterThanOrEqual(44);
       expect(floorState.navBtnHeight).toBeGreaterThanOrEqual(44);
+
+      const menuBtn = page.locator('#mobileMenuBtn');
+      await expect(menuBtn).toBeVisible();
+      await menuBtn.click();
+      await expect(page.locator('#mobileNavDrawer')).toHaveClass(/\bactive\b/);
+      await expect(page.locator('#mobileNavDrawer a[href="/t-shirts"]')).toBeVisible();
+      await page.locator('#mobileNavClose').click();
+      await expect(page.locator('#mobileNavDrawer')).not.toHaveClass(/\bactive\b/);
+    } else {
+      await expect(page.locator('#mobileMenuBtn')).toBeHidden();
     }
   });
 });

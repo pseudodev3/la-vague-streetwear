@@ -138,4 +138,23 @@ test.describe('Product page', () => {
     await expect(page.locator('#selectedColor')).toHaveText('Black');
     await expect(page.locator('#sizeSelector [data-value="M"]')).toBeEnabled();
   });
+
+  test('shows sticky Add to Cart bar on mobile when scrolled past actions and hides it on desktop', async ({ page }) => {
+    const isMobile = await page.evaluate(() => window.matchMedia('(max-width: 768px)').matches);
+    const stickyBar = page.locator('#mobileStickyCta');
+    const cookieAccept = page.locator('#cookie-accept-btn');
+    if (await cookieAccept.isVisible()) await cookieAccept.click();
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    if (isMobile) {
+      await expect(stickyBar).toHaveClass(/\bis-visible\b/);
+      await expect(page.locator('#stickyAddToCartBtn')).toHaveText('Select Size');
+
+      await page.locator('#stickyAddToCartBtn').click();
+      await page.locator('#sizeSelector [data-product-action="select-size"]').first().click();
+      await expect(page.locator('#stickyAddToCartBtn')).toHaveText('Add to Cart');
+    } else {
+      await expect(stickyBar).toBeHidden();
+    }
+  });
 });
