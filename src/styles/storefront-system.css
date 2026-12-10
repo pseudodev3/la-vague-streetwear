@@ -371,15 +371,11 @@ body .hero {
 }
 
 body .hero-bg {
-  background:
-    radial-gradient(circle at 50% 24%, rgba(227,38,46,.1), transparent 27rem),
-    var(--lv-bg);
+  background: var(--lv-bg);
 }
 
 body .hero-gradient {
-  background:
-    radial-gradient(ellipse at 18% 55%, rgba(227,38,46,.06), transparent 38%),
-    radial-gradient(ellipse at 82% 40%, rgba(255,255,255,.025), transparent 34%);
+  background: none;
 }
 
 body .hero-title {
@@ -3658,7 +3654,22 @@ body .paystack-modal-actions .paystack-modal-btn {
   to { transform: rotate(360deg); }
 }
 
-/* Track Order — Order Items List & Thumbnail */
+/* Track Order — Order Info Grid & Items List */
+body .order-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem 1.5rem;
+}
+
+body .order-info-item--address {
+  grid-column: 1 / -1;
+}
+
+body .order-info-item dd {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
 body .order-items {
   margin-top: 1.5rem;
   padding-top: 1.25rem;

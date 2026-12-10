@@ -367,7 +367,7 @@ button {
 .hero-gradient {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 30% 50%, rgba(227, 38, 46, 0.08) 0%, transparent 50%);
+    background: none;
 }
 
 .hero-content {

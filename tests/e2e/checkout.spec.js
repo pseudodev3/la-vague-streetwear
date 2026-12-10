@@ -186,9 +186,13 @@ test.describe('Checkout', () => {
             payment_status: 'paid',
             order_status: 'processing',
             total: 155000,
-            shipping_city: 'Lagos',
-            shipping_state: 'LA',
-            shipping_country: 'Nigeria',
+            shippingAddress: {
+              address: '14 Admiralty Way',
+              apartment: 'Suite 4',
+              city: 'Lekki',
+              state: 'LA',
+              zip: '100001'
+            },
             created_at: '2026-12-10T15:00:00Z',
             items: [{ name: 'Classic Oversized Hoodie', color: 'Black', size: 'L', quantity: 1, price: 145000, image: '/assets/hoodie.jpg' }]
           }
@@ -244,6 +248,11 @@ test.describe('Checkout', () => {
     await expect(page.locator('#email')).toHaveValue('buyer@example.com');
     await expect(page.locator('#orderResult')).toHaveClass(/\bactive\b/);
     await expect(page.locator('#resultOrderId')).toHaveText('Order #LV-DONE77');
+    await expect(page.locator('#resultItems')).toHaveText('1 item');
+    await expect(page.locator('#resultShipping')).toHaveText(
+      '14 Admiralty Way, Suite 4, Lekki, Lagos, 100001, Nigeria'
+    );
+    await expect(page.locator('#resultTracking')).toHaveCount(0);
 
     const thumbBox = await page.locator('#orderItems .order-item-image').first().evaluate(el => {
       const rect = el.getBoundingClientRect();
