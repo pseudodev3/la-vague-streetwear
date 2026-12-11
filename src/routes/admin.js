@@ -636,6 +636,24 @@ export default function (productService, inventoryService) {
                 applicable_categories,
                 applicable_products
             } = req.body;
+            const normalizedCode = String(code || '').trim().toUpperCase();
+            if (!normalizedCode || !/^[A-Z0-9_-]{2,50}$/.test(normalizedCode)) {
+                throw new APIError('Coupon code must be 2–50 letters, numbers, hyphens, or underscores', 400, 'VALIDATION_ERROR');
+            }
+            if (!['percentage', 'fixed', 'free_shipping'].includes(type)) {
+                throw new APIError('Invalid coupon discount type', 400, 'VALIDATION_ERROR');
+            }
+            const numericValue = type === 'free_shipping' ? 0 : Number(value);
+            if (type === 'percentage' && (!Number.isFinite(numericValue) || numericValue <= 0 || numericValue > 100)) {
+                throw new APIError('Percentage discount must be between 1 and 100', 400, 'VALIDATION_ERROR');
+            }
+            if (type === 'fixed' && (!Number.isFinite(numericValue) || numericValue <= 0)) {
+                throw new APIError('Fixed discount amount must be greater than 0', 400, 'VALIDATION_ERROR');
+            }
+            const safeMaxDiscount =
+                type === 'percentage' && Number(max_discount_amount) > 0
+                    ? Math.round(Number(max_discount_amount))
+                    : null;
             const id = `cpn-${Date.now()}`;
             const isActive = USE_POSTGRES ? true : 1;
             await query(
@@ -645,13 +663,13 @@ export default function (productService, inventoryService) {
         `,
                 [
                     id,
-                    code.toUpperCase(),
+                    normalizedCode,
                     type,
-                    value,
-                    min_order_amount || 0,
-                    max_discount_amount || null,
-                    usage_limit || null,
-                    per_customer_limit || 1,
+                    Math.round(numericValue),
+                    Math.max(0, Number(min_order_amount) || 0),
+                    safeMaxDiscount,
+                    usage_limit ? Math.max(1, Number.parseInt(usage_limit, 10)) : null,
+                    per_customer_limit ? Math.max(1, Number.parseInt(per_customer_limit, 10)) : 1,
                     start_date || null,
                     end_date || null,
                     JSON.stringify(applicable_categories || []),
@@ -659,8 +677,8 @@ export default function (productService, inventoryService) {
                     isActive
                 ]
             );
-            await logAudit('CREATE_COUPON', 'coupon', id, null, { code, type, value }, req);
-            res.json({ success: true, coupon: { id, code: code.toUpperCase() } });
+            await logAudit('CREATE_COUPON', 'coupon', id, null, { code: normalizedCode, type, value: numericValue }, req);
+            res.json({ success: true, coupon: { id, code: normalizedCode } });
         })
     );
 

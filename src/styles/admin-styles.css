@@ -1472,6 +1472,65 @@ input[type="number"] {
   display: none;
 }
 
+/* Coupon Management Panel */
+.coupon-panel {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  background: var(--admin-surface-raised);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-r-md);
+}
+
+.coupon-panel-heading {
+  margin: 0 0 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--admin-text);
+}
+
+.coupon-list-wrap {
+  margin-bottom: 1.25rem;
+}
+
+.coupon-panel-divider {
+  margin: 1.25rem 0;
+  border: none;
+  border-top: 1px solid var(--admin-border);
+}
+
+.coupon-panel .form-group[hidden],
+.coupon-type-note[hidden] {
+  display: none !important;
+}
+
+.coupon-type-note {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--admin-r-sm);
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  color: var(--admin-text-soft);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.coupon-type-note strong {
+  color: var(--admin-text);
+}
+
+.coupon-preview-box {
+  margin: 0.25rem 0 1rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: var(--admin-r-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--admin-border-strong);
+  color: var(--admin-text);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
 /* ==========================================================================
    MOBILE-FIRST ADMIN UPGRADE (BOTTOM NAV, CARD TABLES & INLINE VARIANTS)
    ========================================================================== */

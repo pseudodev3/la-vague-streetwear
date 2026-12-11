@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     
-    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.2">
+    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.3">
 </head>
 <body>
     <!-- Login Screen -->
@@ -656,56 +656,66 @@
                                     <div class="form-group">
                                         <button type="button" id="manageCouponsBtn" class="btn btn-secondary">Manage Coupons</button>
                                     </div>
-                                    <div id="couponManagementPanel" style="display: none; margin-top: 1.5rem; padding: 1.5rem; background: var(--color-bg-secondary); border-radius: 8px;">
-                                        <h5 style="margin-bottom: 1rem;">Active Coupons</h5>
-                                        <div id="couponsList" style="margin-bottom: 1.5rem;">
+                                    <div id="couponManagementPanel" class="coupon-panel" style="display: none;">
+                                        <h5 class="coupon-panel-heading">Active Coupons</h5>
+                                        <div id="couponsList" class="coupon-list-wrap">
                                             <p class="text-muted">Loading coupons...</p>
                                         </div>
-                                        <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--color-border);">
-                                        <h5 style="margin-bottom: 1rem;">Create New Coupon</h5>
+                                        <hr class="coupon-panel-divider">
+                                        <h5 class="coupon-panel-heading">Create New Coupon</h5>
                                         <div class="form-row">
                                             <div class="form-group">
-                                                <label>Coupon Code *</label>
-                                                <input type="text" id="couponCode" class="input" placeholder="e.g., SUMMER20" style="text-transform: uppercase;">
+                                                <label for="couponCode">Coupon Code *</label>
+                                                <input type="text" id="couponCode" class="input" placeholder="e.g., DROP20" style="text-transform: uppercase;">
                                             </div>
                                             <div class="form-group">
-                                                <label>Discount Type *</label>
+                                                <label for="couponType">Discount Type *</label>
                                                 <select id="couponType" class="input">
-                                                    <option value="percentage">Percentage (%)</option>
-                                                    <option value="fixed">Fixed Amount (₦)</option>
+                                                    <option value="percentage">Percentage Off (%)</option>
+                                                    <option value="fixed">Fixed Amount Off (₦)</option>
                                                     <option value="free_shipping">Free Shipping</option>
                                                 </select>
                                             </div>
                                         </div>
+                                        <div id="couponFreeShippingNote" class="coupon-type-note" hidden>
+                                            Customers will get <strong>₦0 shipping</strong> automatically at checkout. No discount amount needed.
+                                        </div>
                                         <div class="form-row">
-                                            <div class="form-group">
-                                                <label>Discount Value *</label>
-                                                <input type="number" id="couponValue" class="input" placeholder="20" min="0">
+                                            <div class="form-group" id="couponValueGroup">
+                                                <label for="couponValue" id="couponValueLabel">Discount Percentage (%) *</label>
+                                                <input type="number" id="couponValue" class="input" inputmode="numeric" placeholder="e.g., 15" min="1" max="100">
+                                                <small class="form-hint" id="couponValueHint">Percentage taken off the order subtotal (1–100%).</small>
                                             </div>
-                                            <div class="form-group">
-                                                <label>Min Order Amount (₦)</label>
-                                                <input type="number" id="couponMinOrder" class="input" placeholder="0" min="0">
+                                            <div class="form-group" id="couponMaxDiscountGroup">
+                                                <label for="couponMaxDiscount">Max Discount Cap (₦)</label>
+                                                <input type="number" id="couponMaxDiscount" class="input" inputmode="numeric" placeholder="Optional (e.g., 15000)" min="0">
+                                                <small class="form-hint">Optional ceiling for big orders (e.g. 20% off, capped at ₦15,000).</small>
                                             </div>
                                         </div>
                                         <div class="form-row">
                                             <div class="form-group">
-                                                <label>Max Discount (₦)</label>
-                                                <input type="number" id="couponMaxDiscount" class="input" placeholder="No limit" min="0">
+                                                <label for="couponMinOrder">Min Order Amount (₦)</label>
+                                                <input type="number" id="couponMinOrder" class="input" inputmode="numeric" placeholder="No minimum" min="0">
+                                                <small class="form-hint">Minimum subtotal required to use this code.</small>
                                             </div>
                                             <div class="form-group">
-                                                <label>Usage Limit</label>
-                                                <input type="number" id="couponUsageLimit" class="input" placeholder="Unlimited" min="1">
+                                                <label for="couponUsageLimit">Total Usage Limit</label>
+                                                <input type="number" id="couponUsageLimit" class="input" inputmode="numeric" placeholder="Unlimited" min="1">
+                                                <small class="form-hint">Max total uses across all customers (leave empty for unlimited).</small>
                                             </div>
                                         </div>
                                         <div class="form-row">
                                             <div class="form-group">
-                                                <label>Start Date</label>
+                                                <label for="couponStartDate">Start Date</label>
                                                 <input type="date" id="couponStartDate" class="input">
                                             </div>
                                             <div class="form-group">
-                                                <label>End Date</label>
+                                                <label for="couponEndDate">End Date</label>
                                                 <input type="date" id="couponEndDate" class="input">
                                             </div>
+                                        </div>
+                                        <div id="couponLivePreview" class="coupon-preview-box" aria-live="polite">
+                                            Enter a code and discount to preview how this coupon works.
                                         </div>
                                         <button type="button" id="createCouponBtn" class="btn btn-primary">Create Coupon</button>
                                     </div>
@@ -1021,6 +1031,6 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <script defer src="src/scripts/admin.js?v=10.3"></script>
+    <script defer src="src/scripts/admin.js?v=10.4"></script>
 </body>
 </html>
