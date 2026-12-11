@@ -334,6 +334,25 @@ function showDashboard() {
 // ==========================================
 // NAVIGATION
 // ==========================================
+function formatNaira(amount) {
+    const num = Number(amount) || 0;
+    return `₦${num.toLocaleString()}`;
+}
+
+function syncMobileBottomNav(section) {
+    const mobileTabs = document.querySelectorAll('#mobileBottomNav [data-mobile-section]');
+    const moreBtn = document.getElementById('mobileMoreBtn');
+    let matched = false;
+    mobileTabs.forEach(tab => {
+        const isActive = tab.dataset.mobileSection === section;
+        tab.classList.toggle('active', isActive);
+        if (isActive) matched = true;
+    });
+    if (moreBtn) {
+        moreBtn.classList.toggle('active', !matched);
+    }
+}
+
 function navigateTo(section) {
     state.currentSection = section;
     
@@ -341,6 +360,7 @@ function navigateTo(section) {
     elements.navItems.forEach(item => {
         item.classList.toggle('active', item.dataset.section === section);
     });
+    syncMobileBottomNav(section);
     
     // Update sections
     elements.sections.forEach(sec => {
@@ -359,6 +379,7 @@ function navigateTo(section) {
         settings: 'Settings'
     };
     elements.pageTitle.textContent = titles[section] || 'Dashboard';
+    window.scrollTo({ top: 0, behavior: 'instant' });
     
     // Load section data
     if (section === 'orders') loadOrders();
@@ -486,6 +507,12 @@ async function loadStats() {
         elements.statProducts.textContent = (state.stats.totalProducts || 0).toLocaleString();
         elements.statPending.textContent = (state.stats.pendingOrders || 0).toLocaleString();
         elements.ordersCount.textContent = (state.stats.pendingOrders || 0).toString();
+        const mobileOrdersBadge = document.getElementById('mobileOrdersCount');
+        if (mobileOrdersBadge) {
+            const pendingCount = Number(state.stats.pendingOrders) || 0;
+            mobileOrdersBadge.textContent = pendingCount > 99 ? '99+' : String(pendingCount);
+            mobileOrdersBadge.hidden = pendingCount <= 0;
+        }
     } catch (error) {
     }
 }
@@ -514,18 +541,18 @@ async function loadRecentOrders() {
                 onclick: () => viewOrder(order.id)
             });
             
-            const tdId = createElement('td', {}, 
+            const tdId = createElement('td', { 'data-label': 'Order', className: 'cell-primary' }, 
                 createElement('strong', {}, order.id)
             );
             
-            const tdCustomer = createElement('td', {}, 
+            const tdCustomer = createElement('td', { 'data-label': 'Customer' }, 
                 order.customer_name || order.customerName || ''
             );
             
-            const tdTotal = createElement('td', {}, `₦${order.total || 0}`);
+            const tdTotal = createElement('td', { 'data-label': 'Total', className: 'cell-total' }, formatNaira(order.total));
             
             const status = order.order_status || order.status || 'pending';
-            const tdStatus = createElement('td', {}, 
+            const tdStatus = createElement('td', { 'data-label': 'Status', className: 'cell-status' }, 
                 createElement('span', { className: `status-badge ${status}` }, status)
             );
             
@@ -551,6 +578,11 @@ async function loadLowStock() {
         
         elements.lowStockCount.textContent = lowStock.length;
         elements.lowStockCount.style.display = lowStock.length > 0 ? 'inline-flex' : 'none';
+        const mobileLowStockBadge = document.getElementById('mobileLowStockCount');
+        if (mobileLowStockBadge) {
+            mobileLowStockBadge.textContent = lowStock.length > 99 ? '99+' : String(lowStock.length);
+            mobileLowStockBadge.hidden = lowStock.length <= 0;
+        }
         
         elements.lowStockTable.innerHTML = '';
         
@@ -564,10 +596,10 @@ async function loadLowStock() {
         
         lowStock.slice(0, 5).forEach(item => {
             const tr = createElement('tr');
-            const tdProduct = createElement('td', {}, item.productName);
-            const tdVariant = createElement('td', {}, `${item.color} / ${item.size}`);
+            const tdProduct = createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, item.productName);
+            const tdVariant = createElement('td', { 'data-label': 'Variant' }, `${item.color} / ${item.size}`);
             const badgeClass = item.quantity <= 5 ? 'critical' : 'warning';
-            const tdStock = createElement('td', {}, 
+            const tdStock = createElement('td', { 'data-label': 'Stock', className: 'cell-status' }, 
                 createElement('span', { className: `stock-badge ${badgeClass}` }, String(item.quantity))
             );
             
@@ -658,26 +690,26 @@ function renderOrdersTable(orders) {
         const tr = createElement('tr');
         
         // Order ID
-        tr.appendChild(createElement('td', {}, createElement('strong', {}, order.id)));
+        tr.appendChild(createElement('td', { 'data-label': 'Order ID', className: 'cell-primary' }, createElement('strong', {}, order.id)));
         
         // Customer name
         const customerName = order.customer_name || (order.firstName && order.lastName ? `${order.firstName} ${order.lastName}` : '');
-        tr.appendChild(createElement('td', {}, customerName));
+        tr.appendChild(createElement('td', { 'data-label': 'Customer' }, customerName));
         
         // Email
-        tr.appendChild(createElement('td', {}, order.customer_email || order.email || ''));
+        tr.appendChild(createElement('td', { 'data-label': 'Email', className: 'cell-email' }, order.customer_email || order.email || ''));
         
         // Date
-        tr.appendChild(createElement('td', {}, formatDate(order.created_at || order.date)));
+        tr.appendChild(createElement('td', { 'data-label': 'Date' }, formatDate(order.created_at || order.date)));
         
         // Items count
-        tr.appendChild(createElement('td', {}, String(items.length)));
+        tr.appendChild(createElement('td', { 'data-label': 'Items' }, `${items.length} ${items.length === 1 ? 'item' : 'items'}`));
         
         // Total
-        tr.appendChild(createElement('td', {}, `₦${order.total || 0}`));
+        tr.appendChild(createElement('td', { 'data-label': 'Total', className: 'cell-total' }, formatNaira(order.total)));
         
         // Status select
-        const tdStatus = createElement('td');
+        const tdStatus = createElement('td', { 'data-label': 'Status', className: 'cell-status-control' });
         const select = createElement('select', { 
             className: 'input input-sm status-select',
             id: `status-${order.id}`,
@@ -693,16 +725,15 @@ function renderOrdersTable(orders) {
         tr.appendChild(tdStatus);
         
         // Actions
-        const tdActions = createElement('td');
+        const tdActions = createElement('td', { className: 'cell-actions' });
         const viewBtn = createElement('button', { 
             className: 'btn btn-sm btn-secondary',
             onclick: () => viewOrder(order.id)
         }, 'View');
         const saveBtn = createElement('button', { 
             className: 'btn btn-sm btn-primary',
-            style: 'margin-left: 0.5rem;',
             onclick: () => saveOrderStatus(order.id)
-        }, 'Save');
+        }, 'Save Status');
         tdActions.appendChild(viewBtn);
         tdActions.appendChild(saveBtn);
         tr.appendChild(tdActions);
@@ -754,43 +785,44 @@ function renderProductsTable(products) {
         const tr = createElement('tr');
         
         // Image
-        const tdImage = createElement('td');
+        const tdImage = createElement('td', { className: 'cell-thumb' });
         const img = createElement('img', { 
             src: imageUrl, 
             alt: '',
-            className: 'product-thumb' 
+            className: 'product-thumb',
+            loading: 'lazy',
+            decoding: 'async'
         });
         tdImage.appendChild(img);
         tr.appendChild(tdImage);
         
         // Name
-        tr.appendChild(createElement('td', {}, createElement('strong', {}, product.name)));
+        tr.appendChild(createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, createElement('strong', {}, product.name)));
         
         // Category
-        tr.appendChild(createElement('td', {}, product.category));
+        tr.appendChild(createElement('td', { 'data-label': 'Category' }, product.category));
         
         // Price
-        tr.appendChild(createElement('td', {}, `₦${product.price}`));
+        tr.appendChild(createElement('td', { 'data-label': 'Price', className: 'cell-total' }, formatNaira(product.price)));
         
         // Variants
-        tr.appendChild(createElement('td', {}, `${variantCount} variants`));
+        tr.appendChild(createElement('td', { 'data-label': 'Variants' }, `${variantCount} variants`));
         
         // Status
         const badgeClass = product.badge ? 'active' : 'draft';
         const badgeText = product.badge || 'Active';
-        tr.appendChild(createElement('td', {}, 
+        tr.appendChild(createElement('td', { 'data-label': 'Status', className: 'cell-status' }, 
             createElement('span', { className: `status-badge ${badgeClass}` }, badgeText)
         ));
         
         // Actions
-        const tdActions = createElement('td');
+        const tdActions = createElement('td', { className: 'cell-actions' });
         const editBtn = createElement('button', { 
             className: 'btn btn-sm btn-secondary',
             onclick: () => editProduct(product.id)
         }, 'Edit');
         const deleteBtn = createElement('button', { 
             className: 'btn btn-sm btn-danger',
-            style: 'margin-left: 0.5rem;',
             onclick: () => deleteProduct(product.id)
         }, 'Delete');
         tdActions.appendChild(editBtn);
@@ -849,21 +881,21 @@ function renderInventoryTable(inventory) {
     
     filtered.forEach(item => {
         const tr = createElement('tr');
-        tr.appendChild(createElement('td', {}, item.productName));
-        tr.appendChild(createElement('td', {}, `${item.color} / ${item.size}`));
-        tr.appendChild(createElement('td', {}, String(item.total)));
-        tr.appendChild(createElement('td', {}, String(item.reserved)));
+        tr.appendChild(createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, item.productName));
+        tr.appendChild(createElement('td', { 'data-label': 'Variant' }, `${item.color} / ${item.size}`));
+        tr.appendChild(createElement('td', { 'data-label': 'Total Stock' }, String(item.total)));
+        tr.appendChild(createElement('td', { 'data-label': 'Reserved' }, String(item.reserved)));
         
         const badgeClass = item.available <= 5 ? 'critical' : item.available <= 10 ? 'warning' : 'good';
-        tr.appendChild(createElement('td', {}, 
+        tr.appendChild(createElement('td', { 'data-label': 'Available', className: 'cell-status' }, 
             createElement('span', { className: `stock-badge ${badgeClass}` }, String(item.available))
         ));
         
-        const tdActions = createElement('td');
+        const tdActions = createElement('td', { className: 'cell-actions' });
         const editBtn = createElement('button', { 
             className: 'btn btn-sm btn-secondary',
             onclick: () => editInventory(item.productId, item.color, item.size, item.total)
-        }, 'Edit');
+        }, 'Edit Stock');
         tdActions.appendChild(editBtn);
         tr.appendChild(tdActions);
         
@@ -931,6 +963,45 @@ window.viewOrder = async function(orderId) {
     elements.orderModalBody.innerHTML = '';
     
     const container = createElement('div', { className: 'order-details' });
+
+    // Quick Order Status Bar inside Modal (one-tap fulfillment on mobile)
+    const statusSection = createElement('div', { className: 'order-section order-status-bar' });
+    statusSection.appendChild(createElement('h4', {}, 'Order Status'));
+    const statusRow = createElement('div', { className: 'order-status-controls' });
+    const modalStatusSelect = createElement('select', {
+        id: `modal-status-${orderId}`,
+        className: 'input'
+    });
+    ['pending', 'processing', 'shipped', 'delivered', 'cancelled'].forEach(s => {
+        const opt = createElement('option', { value: s }, s.charAt(0).toUpperCase() + s.slice(1));
+        if (s === normalizedOrder.order_status) opt.selected = true;
+        modalStatusSelect.appendChild(opt);
+    });
+    const modalSaveStatusBtn = createElement('button', {
+        type: 'button',
+        className: 'btn btn-primary',
+        onclick: async () => {
+            const nextStatus = modalStatusSelect.value;
+            try {
+                await fetchAPI(`/admin/orders/${orderId}/status`, {
+                    method: 'POST',
+                    body: { status: nextStatus }
+                });
+                showToast(`Order ${orderId} updated to ${nextStatus}`, 'success');
+                const rowSelect = document.getElementById(`status-${orderId}`);
+                if (rowSelect) rowSelect.value = nextStatus;
+                order.order_status = nextStatus;
+                loadRecentOrders();
+                loadStats();
+            } catch (error) {
+                showToast(`Failed to update order: ${error.message}`, 'error');
+            }
+        }
+    }, 'Update Status');
+    statusRow.appendChild(modalStatusSelect);
+    statusRow.appendChild(modalSaveStatusBtn);
+    statusSection.appendChild(statusRow);
+    container.appendChild(statusSection);
     
     // Customer Information
     const customerSection = createElement('div', { className: 'order-section' });
@@ -949,13 +1020,21 @@ window.viewOrder = async function(orderId) {
     // Email
     const emailP = createElement('p', {});
     emailP.appendChild(createElement('strong', {}, 'Email: '));
-    emailP.appendChild(document.createTextNode(customerEmail));
+    if (customerEmail && customerEmail !== 'N/A') {
+        emailP.appendChild(createElement('a', { href: `mailto:${customerEmail}`, className: 'link' }, customerEmail));
+    } else {
+        emailP.appendChild(document.createTextNode('N/A'));
+    }
     customerSection.appendChild(emailP);
     
     // Phone
     const phoneP = createElement('p', {});
     phoneP.appendChild(createElement('strong', {}, 'Phone: '));
-    phoneP.appendChild(document.createTextNode(customerPhone));
+    if (customerPhone && customerPhone !== 'N/A') {
+        phoneP.appendChild(createElement('a', { href: `tel:${customerPhone.replace(/\s+/g, '')}`, className: 'link' }, customerPhone));
+    } else {
+        phoneP.appendChild(document.createTextNode('N/A'));
+    }
     customerSection.appendChild(phoneP);
     
     container.appendChild(customerSection);
@@ -987,7 +1066,7 @@ window.viewOrder = async function(orderId) {
     if (items.length === 0) {
         itemsSection.appendChild(createElement('p', { className: 'text-muted' }, 'No items in this order'));
     } else {
-        const itemsTable = createElement('table', { className: 'table table-sm' });
+        const itemsTable = createElement('table', { className: 'table table-sm table-compact' });
         const thead = createElement('thead');
         const headerRow = createElement('tr');
         ['Item', 'Variant', 'Qty', 'Price'].forEach(text => {
@@ -1002,7 +1081,7 @@ window.viewOrder = async function(orderId) {
             tr.appendChild(createElement('td', {}, item.name || 'Unknown'));
             tr.appendChild(createElement('td', {}, `${item.color || 'N/A'} / ${item.size || 'N/A'}`));
             tr.appendChild(createElement('td', {}, String(item.quantity || 0)));
-            tr.appendChild(createElement('td', {}, `₦${item.price || 0}`));
+            tr.appendChild(createElement('td', {}, formatNaira(item.price)));
             tbody.appendChild(tr);
         });
         itemsTable.appendChild(tbody);
@@ -1069,7 +1148,7 @@ window.viewOrder = async function(orderId) {
         notesSection.appendChild(createElement('p', { className: 'text-muted' }, 'No notes yet'));
     } else {
         notes.forEach(note => {
-            const noteDiv = createElement('div', { className: 'order-note', style: 'margin-bottom: 0.5rem; padding: 0.5rem; background: #f3f4f6; border-radius: 4px;' });
+            const noteDiv = createElement('div', { className: 'order-note' });
             noteDiv.appendChild(createElement('p', { style: 'margin: 0;' }, note.note));
             const dateSmall = createElement('small', { className: 'text-muted' }, formatDate(note.created_at));
             noteDiv.appendChild(dateSmall);
@@ -1168,10 +1247,11 @@ window.editProduct = async function(productId) {
     elements.productModal.style.display = 'flex';
 };
 
-elements.addProductBtn.addEventListener('click', () => {
+function openNewProductModal() {
     elements.productModalTitle.textContent = 'Add Product';
     elements.productForm.reset();
     elements.productId.value = '';
+    setProductFormError('');
     
     state.productForm = {
         images: [],
@@ -1184,7 +1264,10 @@ elements.addProductBtn.addEventListener('click', () => {
     renderVariantInputs();
     
     elements.productModal.style.display = 'flex';
-});
+}
+
+elements.addProductBtn.addEventListener('click', openNewProductModal);
+document.getElementById('mobileQuickAddBtn')?.addEventListener('click', openNewProductModal);
 
 window.closeProductModal = function() {
     state.productForm.images.forEach(img => {
@@ -1478,25 +1561,65 @@ window.removeImage = function(index) {
 // ==========================================
 // VARIANT MANAGEMENT
 // ==========================================
+function togglePresetColor(colorName, colorValue) {
+    const existingIdx = state.productForm.colors.findIndex(
+        c => (c.name || '').toLowerCase() === colorName.toLowerCase()
+    );
+    if (existingIdx >= 0) {
+        state.productForm.colors.splice(existingIdx, 1);
+    } else {
+        state.productForm.colors.push({ name: colorName, value: colorValue || '#111111' });
+    }
+    renderVariantInputs();
+}
+
+function togglePresetSize(sizeValue) {
+    const existingIdx = state.productForm.sizes.findIndex(
+        s => String(s).toLowerCase() === String(sizeValue).toLowerCase()
+    );
+    if (existingIdx >= 0) {
+        state.productForm.sizes.splice(existingIdx, 1);
+    } else {
+        state.productForm.sizes.push(sizeValue);
+    }
+    renderVariantInputs();
+}
+
 window.addColorInput = function() {
-    const colorName = prompt('Enter color name:');
-    if (!colorName) return;
-    
-    const colorValue = prompt('Enter color hex code (e.g., #000000):') || '#000000';
-    
-    state.productForm.colors.push({
-        name: colorName,
-        value: colorValue
-    });
-    
+    const nameInput = document.getElementById('customColorName');
+    const colorInput = document.getElementById('customColorValue');
+    const colorName = (nameInput?.value || '').trim();
+    if (!colorName) {
+        nameInput?.focus();
+        showToast('Enter a color name first', 'error');
+        return;
+    }
+    const colorValue = colorInput?.value || '#111111';
+    const exists = state.productForm.colors.some(
+        c => (c.name || '').toLowerCase() === colorName.toLowerCase()
+    );
+    if (!exists) {
+        state.productForm.colors.push({ name: colorName, value: colorValue });
+    }
+    if (nameInput) nameInput.value = '';
     renderVariantInputs();
 };
 
 window.addSizeInput = function() {
-    const size = prompt('Enter size:');
-    if (!size) return;
-    
-    state.productForm.sizes.push(size);
+    const sizeInput = document.getElementById('customSizeName');
+    const size = (sizeInput?.value || '').trim().toUpperCase();
+    if (!size) {
+        sizeInput?.focus();
+        showToast('Enter a size first', 'error');
+        return;
+    }
+    const exists = state.productForm.sizes.some(
+        s => String(s).toLowerCase() === size.toLowerCase()
+    );
+    if (!exists) {
+        state.productForm.sizes.push(size);
+    }
+    if (sizeInput) sizeInput.value = '';
     renderVariantInputs();
 };
 
@@ -1511,6 +1634,24 @@ window.removeSize = function(index) {
 };
 
 function renderVariantInputs() {
+    // Sync quick color preset toggle states
+    document.querySelectorAll('#colorPresets [data-preset-color]').forEach(btn => {
+        const active = state.productForm.colors.some(
+            c => (c.name || '').toLowerCase() === btn.dataset.presetColor.toLowerCase()
+        );
+        btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-pressed', String(active));
+    });
+
+    // Sync quick size preset toggle states
+    document.querySelectorAll('#sizePresets [data-preset-size]').forEach(btn => {
+        const active = state.productForm.sizes.some(
+            s => String(s).toLowerCase() === btn.dataset.presetSize.toLowerCase()
+        );
+        btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-pressed', String(active));
+    });
+
     // Render colors
     elements.colorsContainer.innerHTML = '';
     state.productForm.colors.forEach((color, index) => {
@@ -1522,6 +1663,7 @@ function renderVariantInputs() {
         const name = createElement('span', {}, color.name);
         const removeBtn = createElement('button', { 
             type: 'button',
+            'aria-label': `Remove ${color.name}`,
             onclick: () => removeColor(index)
         }, '×');
         
@@ -1538,6 +1680,7 @@ function renderVariantInputs() {
         const sizeText = createElement('span', {}, size);
         const removeBtn = createElement('button', { 
             type: 'button',
+            'aria-label': `Remove size ${size}`,
             onclick: () => removeSize(index)
         }, '×');
         
@@ -1563,7 +1706,7 @@ function renderInventoryGrid() {
         return;
     }
     
-    const table = createElement('table', { className: 'table table-sm' });
+    const table = createElement('table', { className: 'table table-sm table-compact' });
     const thead = createElement('thead');
     const headerRow = createElement('tr');
     headerRow.appendChild(createElement('th', {}, 'Variant'));
@@ -1591,10 +1734,10 @@ function renderInventoryGrid() {
             const tdStock = createElement('td');
             const input = createElement('input', {
                 type: 'number',
+                inputmode: 'numeric',
                 min: 0,
                 value: stock,
-                className: 'input input-sm',
-                style: 'width: 80px;'
+                className: 'input input-sm variant-stock-input'
             });
             input.addEventListener('change', (e) => updateInventoryValue(variantKey, e.target.value));
             tdStock.appendChild(input);
@@ -1780,13 +1923,13 @@ function renderCustomersTable(customers) {
     filtered.forEach(customer => {
         const tr = createElement('tr');
         
-        tr.appendChild(createElement('td', {}, customer.customer_name || 'N/A'));
-        tr.appendChild(createElement('td', {}, customer.customer_email));
-        tr.appendChild(createElement('td', {}, String(customer.order_count || 0)));
-        tr.appendChild(createElement('td', {}, `₦${Number(customer.lifetime_value || 0).toLocaleString()}`));
-        tr.appendChild(createElement('td', {}, formatDate(customer.last_order_date)));
+        tr.appendChild(createElement('td', { 'data-label': 'Customer', className: 'cell-primary' }, customer.customer_name || 'N/A'));
+        tr.appendChild(createElement('td', { 'data-label': 'Email', className: 'cell-email' }, customer.customer_email));
+        tr.appendChild(createElement('td', { 'data-label': 'Orders' }, String(customer.order_count || 0)));
+        tr.appendChild(createElement('td', { 'data-label': 'Lifetime Value', className: 'cell-total' }, `₦${Number(customer.lifetime_value || 0).toLocaleString()}`));
+        tr.appendChild(createElement('td', { 'data-label': 'Last Order' }, formatDate(customer.last_order_date)));
         
-        const tdActions = createElement('td');
+        const tdActions = createElement('td', { className: 'cell-actions' });
         const viewBtn = createElement('button', {
             className: 'btn btn-sm btn-secondary',
             onclick: () => viewCustomer(customer.customer_email)
@@ -1930,22 +2073,22 @@ function renderReviewsTable(reviews) {
         const tr = createElement('tr');
         
         // Product
-        tr.appendChild(createElement('td', {}, review.product_name || review.productId));
+        tr.appendChild(createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, review.product_name || review.productId));
         
         // Customer
-        tr.appendChild(createElement('td', {}, review.customer_name || review.customerName || 'Anonymous'));
+        tr.appendChild(createElement('td', { 'data-label': 'Customer' }, review.customer_name || review.customerName || 'Anonymous'));
         
         // Rating
         const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
-        tr.appendChild(createElement('td', {}, 
+        tr.appendChild(createElement('td', { 'data-label': 'Rating' }, 
             createElement('span', { style: 'color: #f59e0b;' }, stars)
         ));
         
         // Title
-        tr.appendChild(createElement('td', {}, review.title || '-'));
+        tr.appendChild(createElement('td', { 'data-label': 'Title' }, review.title || '-'));
         
         // Date
-        tr.appendChild(createElement('td', {}, formatDate(review.created_at)));
+        tr.appendChild(createElement('td', { 'data-label': 'Date' }, formatDate(review.created_at)));
         
         // Verified
         const verifiedToggle = createElement('input', {
@@ -1953,21 +2096,20 @@ function renderReviewsTable(reviews) {
             checked: review.verified_purchase || review.verifiedPurchase,
             onchange: (e) => toggleReviewVerified(review.id, e.target.checked)
         });
-        tr.appendChild(createElement('td', { className: 'text-center' }, verifiedToggle));
+        tr.appendChild(createElement('td', { 'data-label': 'Verified', className: 'text-center' }, verifiedToggle));
         
         // Status
         const statusBadge = createElement('span', { 
             className: `status-badge ${review.status}` 
         }, review.status);
-        tr.appendChild(createElement('td', {}, statusBadge));
+        tr.appendChild(createElement('td', { 'data-label': 'Status', className: 'cell-status' }, statusBadge));
         
         // Actions
-        const tdActions = createElement('td');
+        const tdActions = createElement('td', { className: 'cell-actions' });
         
         if (review.status === 'pending') {
             const approveBtn = createElement('button', {
                 className: 'btn btn-sm btn-success',
-                style: 'margin-right: 0.5rem;',
                 onclick: () => updateReviewStatus(review.id, 'approved')
             }, 'Approve');
             const rejectBtn = createElement('button', {
@@ -2381,6 +2523,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (sidebarOverlay) {
         sidebarOverlay.addEventListener('click', closeMobileMenu);
     }
+
+    // Mobile bottom tab navigation
+    document.querySelectorAll('#mobileBottomNav [data-mobile-section]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const section = btn.dataset.mobileSection;
+            if (section) {
+                navigateTo(section);
+                closeMobileMenu();
+            }
+        });
+    });
+    document.getElementById('mobileMoreBtn')?.addEventListener('click', () => {
+        if (sidebar?.classList.contains('active')) {
+            closeMobileMenu();
+        } else {
+            openMobileMenu();
+        }
+    });
     
     // Close mobile menu on window resize if moving to desktop
     window.addEventListener('resize', () => {
@@ -2426,9 +2586,31 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('closeInventoryModalBtn')?.addEventListener('click', window.closeInventoryModal);
     document.getElementById('cancelInventoryBtn')?.addEventListener('click', window.closeInventoryModal);
     
-    // Variant buttons
+    // Variant buttons & one-tap presets
     document.getElementById('addColorBtn')?.addEventListener('click', window.addColorInput);
     document.getElementById('addSizeBtn')?.addEventListener('click', window.addSizeInput);
+    document.getElementById('customColorName')?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            window.addColorInput();
+        }
+    });
+    document.getElementById('customSizeName')?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            window.addSizeInput();
+        }
+    });
+    document.getElementById('colorPresets')?.addEventListener('click', e => {
+        const chip = e.target.closest('[data-preset-color]');
+        if (!chip) return;
+        togglePresetColor(chip.dataset.presetColor, chip.dataset.presetHex);
+    });
+    document.getElementById('sizePresets')?.addEventListener('click', e => {
+        const chip = e.target.closest('[data-preset-size]');
+        if (!chip) return;
+        togglePresetSize(chip.dataset.presetSize);
+    });
     
     // Reviews filter
     const reviewFilter = document.getElementById('reviewFilter');
