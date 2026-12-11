@@ -20,11 +20,17 @@ const ProductDetailAPI = {
     },
     
     async getAllProducts() {
+        const cached = window.StorefrontCache?.getProducts();
+        if (Array.isArray(cached) && cached.length > 0) {
+            return cached;
+        }
         try {
             const API_URL = '/api';
             const response = await fetch(`${API_URL}/products`);
             const data = await response.json();
-            return data.products || [];
+            const products = data.products || [];
+            window.StorefrontCache?.setProducts(products);
+            return products;
         } catch (error) {
             return [];
         }
@@ -576,7 +582,10 @@ function updateStockStatus() {
 
 function renderGallery() {
     const images = state.product.images || [];
-    const fallbackImage = { src: '/la-vague-red-wordmark.png', alt: state.product.name };
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+    const fallbackImage = { src: fallbackLogo, alt: state.product.name };
+    const optimizeImg = (url, width) =>
+        window.BrowserMedia?.optimizeImageURL(url, { width }) || url;
 
     if (images.length === 0) {
         elements.mainImage.src = fallbackImage.src;
@@ -586,14 +595,16 @@ function renderGallery() {
     }
 
     const currentImage = images[state.currentImageIndex] || images[0] || fallbackImage;
-    elements.mainImage.src = productSafeURL(currentImage.src, { allowDataImage: true }) || fallbackImage.src;
+    const validatedMain = productSafeURL(currentImage.src, { allowDataImage: true }) || fallbackImage.src;
+    elements.mainImage.src = optimizeImg(validatedMain, 1000);
     elements.mainImage.alt = currentImage.alt || state.product.name;
     elements.galleryThumbs.innerHTML = images.map((image, index) => {
-        const src = productEscapeHTML(productSafeURL(image.src, { allowDataImage: true }) || fallbackImage.src);
+        const validatedThumb = productSafeURL(image.src, { allowDataImage: true }) || fallbackImage.src;
+        const src = productEscapeHTML(optimizeImg(validatedThumb, 200));
         const alt = productEscapeHTML(image.alt || state.product.name);
         return `
             <button type="button" class="gallery-thumb-button" data-product-action="set-image" data-index="${index}" aria-label="View image ${index + 1}">
-                <img src="${src}" alt="${alt}" class="gallery-thumb ${index === state.currentImageIndex ? 'active' : ''}">
+                <img src="${src}" alt="${alt}" class="gallery-thumb ${index === state.currentImageIndex ? 'active' : ''}" loading="lazy" decoding="async">
             </button>
         `;
     }).join('');
@@ -606,13 +617,18 @@ async function renderRelatedProducts() {
         .slice(0, 4);
     if (!elements.relatedGrid) return;
 
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+    const optimizeCardImg = url =>
+        window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
+
     elements.relatedGrid.innerHTML = related.map(product => {
         const slug = encodeURIComponent(String(product.slug || product.id || ''));
-        const image = productEscapeHTML(productSafeURL(product.images?.[0]?.src, { allowDataImage: true }) || '/la-vague-red-wordmark.png');
+        const validated = productSafeURL(product.images?.[0]?.src, { allowDataImage: true }) || fallbackLogo;
+        const image = productEscapeHTML(optimizeCardImg(validated));
         const name = productEscapeHTML(product.name);
         return `
             <a class="product-card" href="/product.html?slug=${slug}">
-                <img src="${image}" alt="${name}">
+                <img src="${image}" alt="${name}" loading="lazy" decoding="async">
                 <div class="product-info"><h3>${name}</h3><p>${CurrencyConfig.formatPrice(Number(product.price) || 0)}</p></div>
             </a>
         `;

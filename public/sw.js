@@ -3,13 +3,13 @@
  * Keep navigations fresh while caching immutable/static assets safely.
  */
 
-const STATIC_CACHE = 'la-vague-static-v7';
-const IMAGE_CACHE = 'la-vague-images-v7';
+const STATIC_CACHE = 'la-vague-static-v8';
+const IMAGE_CACHE = 'la-vague-images-v8';
 
 const APP_SHELL = [
     '/',
     '/index.html',
-    '/la-vague-red-wordmark.png',
+    '/assets/logo-wordmark.webp',
     '/favicon.png',
     '/site.webmanifest'
 ];
@@ -144,6 +144,24 @@ self.addEventListener('fetch', event => {
 
                 const response = await fetch(request);
                 return cacheIfOk(STATIC_CACHE, request, response);
+            })
+        );
+        return;
+    }
+
+    const isVersionedScript = url.pathname.startsWith('/src/scripts/') && url.search.includes('v=');
+    if (isVersionedScript) {
+        event.respondWith(
+            caches.open(STATIC_CACHE).then(async cache => {
+                const cached = await cache.match(request);
+                const networkPromise = fetch(request)
+                    .then(response => cacheIfOk(STATIC_CACHE, request, response))
+                    .catch(() => cached);
+                if (cached) {
+                    event.waitUntil(networkPromise);
+                    return cached;
+                }
+                return networkPromise;
             })
         );
         return;

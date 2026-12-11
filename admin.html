@@ -15,9 +15,9 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="src/styles/fonts.css?v=9.0">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     
-    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.1">
+    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.2">
 </head>
 <body>
     <!-- Login Screen -->
@@ -144,6 +144,7 @@
                 <div class="top-bar-actions">
                     <span id="currentDate"></span>
                 </div>
+                <button type="button" class="btn btn-primary btn-sm mobile-quick-add" id="mobileQuickAddBtn" aria-label="Add new product">+ Product</button>
             </header>
 
             <!-- Content Sections -->
@@ -210,7 +211,7 @@
                                 <a href="#orders" class="link" data-section="orders">View All</a>
                             </div>
                             <div class="table-responsive">
-                                <table class="table">
+                                <table class="table mobile-card-table mobile-card-table--compact">
                                     <thead>
                                         <tr>
                                             <th>Order ID</th>
@@ -232,7 +233,7 @@
                                 <a href="#inventory" class="link" data-section="inventory">View All</a>
                             </div>
                             <div class="table-responsive">
-                                <table class="table">
+                                <table class="table mobile-card-table mobile-card-table--compact">
                                     <thead>
                                         <tr>
                                             <th>Product</th>
@@ -266,7 +267,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table">
+                            <table class="table mobile-card-table mobile-card-table--orders">
                                 <thead>
                                     <tr>
                                         <th>Order ID</th>
@@ -298,7 +299,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table">
+                            <table class="table mobile-card-table mobile-card-table--products">
                                 <thead>
                                     <tr>
                                         <th>Image</th>
@@ -331,7 +332,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table">
+                            <table class="table mobile-card-table">
                                 <thead>
                                     <tr>
                                         <th>Product</th>
@@ -361,7 +362,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table">
+                            <table class="table mobile-card-table">
                                 <thead>
                                     <tr>
                                         <th>Name</th>
@@ -396,7 +397,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table">
+                            <table class="table mobile-card-table">
                                 <thead>
                                     <tr>
                                         <th>Product</th>
@@ -750,6 +751,55 @@
                 </section>
             </div>
         </main>
+
+        <!-- Mobile Bottom Tab Navigation -->
+        <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Primary mobile navigation">
+            <button type="button" class="mobile-tab active" data-mobile-section="overview">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                <span>Overview</span>
+            </button>
+            <button type="button" class="mobile-tab" data-mobile-section="orders">
+                <span class="mobile-tab-icon-wrap">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 6h15l-1.5 9h-12z"></path>
+                        <circle cx="9" cy="20" r="1"></circle>
+                        <circle cx="18" cy="20" r="1"></circle>
+                    </svg>
+                    <span class="mobile-tab-badge" id="mobileOrdersCount" hidden>0</span>
+                </span>
+                <span>Orders</span>
+            </button>
+            <button type="button" class="mobile-tab" data-mobile-section="products">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <span>Products</span>
+            </button>
+            <button type="button" class="mobile-tab" data-mobile-section="inventory">
+                <span class="mobile-tab-icon-wrap">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                    </svg>
+                    <span class="mobile-tab-badge mobile-tab-badge--warn" id="mobileLowStockCount" hidden>0</span>
+                </span>
+                <span>Stock</span>
+            </button>
+            <button type="button" class="mobile-tab" id="mobileMoreBtn" aria-label="Open full navigation menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+                <span>More</span>
+            </button>
+        </nav>
     </div>
 
     <!-- Order Detail Modal -->
@@ -798,12 +848,12 @@
                         
                         <div class="form-row">
                             <div class="form-group">
-                                <label>Price (₦) *</label>
-                                <input type="number" id="productPrice" class="input" required min="0" placeholder="145">
+                                <label for="productPrice">Price (₦) *</label>
+                                <input type="number" id="productPrice" class="input" inputmode="numeric" required min="0" placeholder="45000">
                             </div>
                             <div class="form-group">
-                                <label>Compare at Price (₦)</label>
-                                <input type="number" id="productComparePrice" class="input" min="0" placeholder="165">
+                                <label for="productComparePrice">Compare at Price (₦)</label>
+                                <input type="number" id="productComparePrice" class="input" inputmode="numeric" min="0" placeholder="55000">
                             </div>
                             <div class="form-group">
                                 <label>Badge</label>
@@ -840,7 +890,7 @@
                                     <polyline points="17 8 12 3 7 8"></polyline>
                                     <line x1="12" y1="3" x2="12" y2="15"></line>
                                 </svg>
-                                <p>Drag & drop images here or click to browse</p>
+                                <p>Tap to pick photos from your device or drag &amp; drop</p>
                                 <span class="text-muted">Max 5 images (auto-optimized, up to 10MB each)</span>
                             </div>
                         </div>
@@ -854,19 +904,50 @@
                         <!-- Colors -->
                         <div class="form-group">
                             <label>Colors</label>
-                            <div id="colorsContainer" class="variants-container">
-                                <!-- Color inputs added here -->
+                            <div class="variant-presets" id="colorPresets" role="group" aria-label="Quick color presets">
+                                <button type="button" class="variant-preset-chip" data-preset-color="Black" data-preset-hex="#111111"><span class="color-dot" style="background:#111111"></span>Black</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="White" data-preset-hex="#f5f5f5"><span class="color-dot" style="background:#f5f5f5"></span>White</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="Red" data-preset-hex="#e3262e"><span class="color-dot" style="background:#e3262e"></span>Red</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="Olive" data-preset-hex="#4b5320"><span class="color-dot" style="background:#4b5320"></span>Olive</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="Grey" data-preset-hex="#6b7280"><span class="color-dot" style="background:#6b7280"></span>Grey</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="Navy" data-preset-hex="#1e3a5f"><span class="color-dot" style="background:#1e3a5f"></span>Navy</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="Cream" data-preset-hex="#ede6d6"><span class="color-dot" style="background:#ede6d6"></span>Cream</button>
+                                <button type="button" class="variant-preset-chip" data-preset-color="Brown" data-preset-hex="#5c4033"><span class="color-dot" style="background:#5c4033"></span>Brown</button>
                             </div>
-                            <button type="button" class="btn btn-secondary btn-sm" id="addColorBtn">+ Add Color</button>
+                            <div id="colorsContainer" class="variants-container">
+                                <!-- Selected color chips rendered here -->
+                            </div>
+                            <div class="variant-inline-add">
+                                <input type="color" id="customColorValue" class="variant-color-picker" value="#111111" aria-label="Pick custom color">
+                                <input type="text" id="customColorName" class="input input-sm" placeholder="Custom color name...">
+                                <button type="button" class="btn btn-secondary btn-sm" id="addColorBtn">+ Add</button>
+                            </div>
                         </div>
                         
                         <!-- Sizes -->
                         <div class="form-group">
                             <label>Sizes</label>
-                            <div id="sizesContainer" class="variants-container">
-                                <!-- Size inputs added here -->
+                            <div class="variant-presets" id="sizePresets" role="group" aria-label="Quick size toggles">
+                                <button type="button" class="variant-preset-chip" data-preset-size="XS">XS</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="S">S</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="M">M</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="L">L</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="XL">XL</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="XXL">XXL</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="OS">OS</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="28">28</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="30">30</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="32">32</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="34">34</button>
+                                <button type="button" class="variant-preset-chip" data-preset-size="36">36</button>
                             </div>
-                            <button type="button" class="btn btn-secondary btn-sm" id="addSizeBtn">+ Add Size</button>
+                            <div id="sizesContainer" class="variants-container">
+                                <!-- Selected size chips rendered here -->
+                            </div>
+                            <div class="variant-inline-add">
+                                <input type="text" id="customSizeName" class="input input-sm" placeholder="Custom size (e.g., 38)...">
+                                <button type="button" class="btn btn-secondary btn-sm" id="addSizeBtn">+ Add</button>
+                            </div>
                         </div>
                         
                         <!-- Inventory -->
@@ -921,7 +1002,7 @@
                 </div>
                 <div class="form-group">
                     <label>New Stock Quantity</label>
-                    <input type="number" id="inventoryNewStock" class="input" min="0" required>
+                    <input type="number" id="inventoryNewStock" class="input" inputmode="numeric" min="0" required>
                 </div>
             </div>
             <div class="modal-footer">
@@ -939,6 +1020,6 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <script src="src/scripts/admin.js?v=10.2"></script>
+    <script defer src="src/scripts/admin.js?v=10.3"></script>
 </body>
 </html>

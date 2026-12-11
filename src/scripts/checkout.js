@@ -63,12 +63,17 @@ async function initCheckout() {
 function render() {
     if (!elements.summaryItems) return;
 
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
     elements.summaryItems.innerHTML = state.cart
-        .map(
-            item => `
+        .map(item => {
+            const validatedImg = checkoutSafeURL(item.image, { allowDataImage: true }) || fallbackLogo;
+            const thumbImg = checkoutEscapeHTML(
+                window.BrowserMedia?.optimizeImageURL(validatedImg, { width: 200 }) || validatedImg
+            );
+            return `
         <div class="summary-item">
             <div class="summary-item-image">
-                <img src="${checkoutEscapeHTML(checkoutSafeURL(item.image, { allowDataImage: true }) || '/la-vague-red-wordmark.png')}" alt="${checkoutEscapeHTML(item.name)}">
+                <img src="${thumbImg}" alt="${checkoutEscapeHTML(item.name)}" loading="lazy" decoding="async">
                 <span class="summary-item-qty">${Number(item.quantity) || 0}</span>
             </div>
             <div class="summary-item-details">
@@ -77,8 +82,8 @@ function render() {
             </div>
             <span class="summary-item-price">${CurrencyConfig.formatPrice(Number(item.price) * Number(item.quantity))}</span>
         </div>
-    `
-        )
+    `;
+        })
         .join('');
 
     const subtotal = state.cart.reduce(
@@ -132,9 +137,15 @@ function updateShippingState() {
 
 async function loadSettings() {
     try {
-        const response = await fetch(`${API_URL}/config/settings`);
-        const data = await response.json();
-        if (!response.ok || !data.success || !data.settings) return;
+        let data = null;
+        if (window.GlobalSettings && typeof window.GlobalSettings.fetchSettingsData === 'function') {
+            data = await window.GlobalSettings.fetchSettingsData();
+        } else {
+            const response = await fetch(`${API_URL}/config/settings`);
+            if (!response.ok) return;
+            data = await response.json();
+        }
+        if (!data || !data.success || !data.settings) return;
 
         state.settings.shippingRate = Number(data.settings.shippingRate) || 10000;
         state.settings.expressShippingRate = Number(data.settings.expressShippingRate) || 25000;

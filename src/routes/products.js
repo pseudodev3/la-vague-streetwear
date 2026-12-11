@@ -24,8 +24,17 @@ const safeParseJSON = (val, defaultValue = null) => {
     try { return JSON.parse(val); } catch (e) { return defaultValue; }
 };
 
+function setCatalogCacheHeaders(res) {
+    if (res.locals.prelaunchLocked) {
+        res.set('Cache-Control', 'private, no-store');
+    } else {
+        res.set('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    }
+}
+
 // Get all products
 router.get('/', asyncHandler(async (req, res) => {
+    setCatalogCacheHeaders(res);
     const cacheKey = 'products_all';
     const cachedProducts = cacheService.get(cacheKey);
 
@@ -52,6 +61,7 @@ router.get('/', asyncHandler(async (req, res) => {
 
 // Get product by slug
 router.get('/:slug', asyncHandler(async (req, res) => {
+    setCatalogCacheHeaders(res);
     const cacheKey = `product_${req.params.slug}`;
     const cachedProduct = cacheService.get(cacheKey);
 

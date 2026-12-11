@@ -304,7 +304,10 @@ const CartState = {
 
         cartItems.innerHTML = cartWithStock.map((item, index) => {
             const isAtMaxStock = item.quantity >= item.stock;
-            const safeImage = cartEscapeHTML(cartSafeURL(item.image, { allowDataImage: true }));
+            const validatedImg = cartSafeURL(item.image, { allowDataImage: true });
+            const safeImage = cartEscapeHTML(
+                window.BrowserMedia?.optimizeImageURL(validatedImg, { width: 200 }) || validatedImg
+            );
             const safeName = cartEscapeHTML(item.name);
             const safeColor = cartEscapeHTML(item.color);
             const safeSize = cartEscapeHTML(item.size);
@@ -313,7 +316,7 @@ const CartState = {
             return `
                 <div class="cart-item ${isInitialLoad ? 'wishlist-item-fade' : ''}" style="animation-delay: ${index * 0.1}s">
                     <div class="cart-item-image">
-                        <img src="${safeImage}" alt="${safeName}">
+                        <img src="${safeImage}" alt="${safeName}" loading="lazy" decoding="async">
                     </div>
                     <div class="cart-item-details">
                         <h4 class="cart-item-name">${safeName}</h4>
@@ -419,7 +422,10 @@ const CartState = {
             const isSoldOut = product.stock <= 0;
             const wishlistIndex = this.wishlist.indexOf(product.id);
             const rawImage = product.images?.[0]?.src || product.images?.[0] || '';
-            const safeImage = cartEscapeHTML(cartSafeURL(rawImage, { allowDataImage: true }));
+            const validatedWishImg = cartSafeURL(rawImage, { allowDataImage: true });
+            const safeImage = cartEscapeHTML(
+                window.BrowserMedia?.optimizeImageURL(validatedWishImg, { width: 200 }) || validatedWishImg
+            );
             const safeName = cartEscapeHTML(product.name);
             const safeCategory = cartEscapeHTML(product.category);
             const safeColor = cartEscapeHTML(product.color);
@@ -430,7 +436,7 @@ const CartState = {
             return `
                 <div class="cart-item ${isInitialLoad ? 'wishlist-item-fade' : ''}" style="animation-delay: ${index * 0.1}s">
                     <a href="/product.html?slug=${safeSlug}" class="cart-item-image">
-                        <img src="${safeImage}" alt="${safeName}">
+                        <img src="${safeImage}" alt="${safeName}" loading="lazy" decoding="async">
                     </a>
                     <div class="cart-item-details">
                         <h4 class="cart-item-name"><a href="/product.html?slug=${safeSlug}">${safeName}</a></h4>
@@ -520,7 +526,7 @@ const CartState = {
         const originalTitle = document.title;
         window.addEventListener('blur', () => {
             if (this.cart.length > 0) {
-                document.title = 'LA VAGUE — Items in your bag';
+                document.title = 'LA VAGUE | Items in your bag';
             }
         });
         
