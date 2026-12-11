@@ -13,6 +13,7 @@ const DEFAULT_API_URL = 'https://la-vague-api.onrender.com';
 const FETCH_TIMEOUT_MS = 2500;
 
 const CATEGORY_MAP = {
+    tracksuits: { name: 'Tracksuits', path: '/tracksuits' },
     tees: { name: 'T-Shirts', path: '/t-shirts' },
     hoodies: { name: 'Hoodies', path: '/hoodies' },
     bottoms: { name: 'Bottoms', path: '/bottoms' },

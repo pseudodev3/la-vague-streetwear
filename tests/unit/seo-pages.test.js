@@ -23,6 +23,12 @@ const stripTags = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').tri
 describe('SEO landing pages, metadata, sitemaps, and structured data', () => {
   const categoryPages = [
     {
+      file: 'tracksuits.html',
+      slug: '/tracksuits',
+      defaultCategory: 'tracksuits',
+      expectedTitle: 'LA VAGUE Tracksuits'
+    },
+    {
       file: 't-shirts.html',
       slug: '/t-shirts',
       defaultCategory: 'tees',

@@ -5,6 +5,7 @@
 
 const CATEGORIES = [
     { id: 'all', name: 'All Products', slug: 'all' },
+    { id: 'tracksuits', name: 'Tracksuits', slug: 'tracksuits' },
     { id: 'hoodies', name: 'Hoodies', slug: 'hoodies' },
     { id: 'tees', name: 'T-Shirts', slug: 'tees' },
     { id: 'bottoms', name: 'Bottoms', slug: 'bottoms' },

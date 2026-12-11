@@ -57,8 +57,42 @@ beforeAll(async () => {
         CREATE TABLE orders (
             id TEXT PRIMARY KEY,
             customer_email TEXT NOT NULL,
+            payment_method TEXT DEFAULT 'paystack',
             payment_status TEXT DEFAULT 'pending',
-            items TEXT NOT NULL
+            items TEXT NOT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE coupons (
+            id TEXT PRIMARY KEY,
+            code TEXT UNIQUE NOT NULL,
+            type TEXT NOT NULL,
+            value INTEGER NOT NULL,
+            min_order_amount INTEGER DEFAULT 0,
+            max_discount_amount INTEGER,
+            usage_limit INTEGER,
+            usage_count INTEGER DEFAULT 0,
+            per_customer_limit INTEGER DEFAULT 1,
+            start_date TEXT,
+            end_date TEXT,
+            applicable_categories TEXT,
+            applicable_products TEXT,
+            is_active INTEGER DEFAULT 1
+        );
+        CREATE TABLE coupon_usage (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            coupon_id TEXT NOT NULL,
+            order_id TEXT NOT NULL,
+            customer_email TEXT NOT NULL,
+            discount_amount INTEGER NOT NULL
+        );
+        CREATE TABLE waitlist (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id TEXT NOT NULL,
+            customer_email TEXT NOT NULL,
+            customer_name TEXT,
+            variant_key TEXT,
+            status TEXT DEFAULT 'waiting',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE reviews (
             id TEXT PRIMARY KEY,
@@ -295,5 +329,127 @@ describe('Security hardening', () => {
             body: JSON.stringify({ ...baseOrder, paymentMethod: 'paystack' })
         });
         expect(okRes.status).toBe(200);
+    });
+
+    it('POST /:id/waitlist validates email, checks product existence, and accepts valid requests', async () => {
+        const badEmail = await fetch(`${base}/api/products/prod-1/waitlist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'not-an-email', name: 'A', variantKey: 'Black-L' })
+        });
+        expect(badEmail.status).toBe(400);
+
+        const missingProduct = await fetch(`${base}/api/products/does-not-exist/waitlist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'waiter@example.com', name: 'Ada', variantKey: 'Black-L' })
+        });
+        expect(missingProduct.status).toBe(404);
+
+        const valid = await fetch(`${base}/api/products/prod-1/waitlist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'waiter@example.com', name: 'Ada', variantKey: 'Black-L' })
+        });
+        expect(valid.status).toBe(200);
+        const rows = db.prepare('SELECT * FROM waitlist WHERE customer_email = ?').all('waiter@example.com');
+        expect(rows).toHaveLength(1);
+    });
+
+    it('getValidCoupon counts active pending checkouts against usage_limit and frees expired ones', async () => {
+        const { getValidCoupon } = await import('../../src/services/orderService.js');
+
+        db.prepare(`
+            INSERT INTO coupons (id, code, type, value, usage_limit, per_customer_limit, applicable_categories, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+        `).run('cpn-3uses', 'DROP3', 'percentage', 10, 3, 2, JSON.stringify(['tracksuits']));
+
+        // Wrong category is rejected
+        await expect(
+            getValidCoupon('DROP3', 100000, 'u1@example.com', [{ id: 'p1', category: 'hoodies' }])
+        ).rejects.toThrow(/does not apply/i);
+
+        // Seed 3 active pending orders within the 10-minute checkout window
+        for (let i = 1; i <= 3; i++) {
+            db.prepare(
+                `INSERT INTO orders (id, customer_email, payment_method, payment_status, items, created_at)
+                 VALUES (?, ?, 'paystack', 'pending', '[]', datetime('now'))`
+            ).run(`ORD-CPN-${i}`, `buyer${i}@example.com`);
+            db.prepare(
+                `INSERT INTO coupon_usage (coupon_id, order_id, customer_email, discount_amount)
+                 VALUES (?, ?, ?, ?)`
+            ).run('cpn-3uses', `ORD-CPN-${i}`, `buyer${i}@example.com`, 10000);
+        }
+
+        // 4th concurrent customer must be rejected while 3 pending orders are active
+        await expect(
+            getValidCoupon('DROP3', 100000, 'buyer4@example.com', [{ id: 'p1', category: 'tracksuits' }])
+        ).rejects.toThrow(/usage limit has been reached/i);
+
+        // Expire one abandoned pending order (> 10 min old) -> 4th customer can now claim the freed slot
+        db.prepare(
+            `UPDATE orders SET created_at = datetime('now', '-20 minutes') WHERE id = 'ORD-CPN-1'`
+        ).run();
+
+        const coupon = await getValidCoupon('DROP3', 100000, 'buyer4@example.com', [
+            { id: 'p1', category: 'tracksuits' }
+        ]);
+        expect(coupon.code).toBe('DROP3');
+    });
+
+    it('escapeCsvCell neutralizes spreadsheet formula prefixes and quotes special characters', async () => {
+        const { escapeCsvCell } = await import('../../src/routes/admin.js');
+
+        expect(escapeCsvCell('=1+1')).toBe("'=1+1");
+        expect(escapeCsvCell('+SUM(A1:A2)')).toBe("'+SUM(A1:A2)");
+        expect(escapeCsvCell('-2+3')).toBe("'-2+3");
+        expect(escapeCsvCell('@cmd')).toBe("'@cmd");
+        expect(escapeCsvCell('Doe, "Jane"')).toBe('"Doe, ""Jane"""');
+        expect(escapeCsvCell('Tunde Bakare')).toBe('Tunde Bakare');
+    });
+
+    it('hasValidImageSignature accepts real image headers and rejects spoofed non-images', async () => {
+        const { hasValidImageSignature } = await import('../../src/middleware/upload.js');
+
+        expect(hasValidImageSignature(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(true); // JPEG
+        expect(hasValidImageSignature(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true); // PNG
+        expect(hasValidImageSignature(Buffer.from('GIF89a'))).toBe(true); // GIF
+        expect(hasValidImageSignature(Buffer.from('RIFF1234WEBP'))).toBe(true); // WebP
+        expect(hasValidImageSignature(Buffer.from('0000ftypavif'))).toBe(true); // AVIF
+        expect(hasValidImageSignature(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBe(false);
+        expect(hasValidImageSignature(Buffer.from('<html><body>not an image</body></html>'))).toBe(false);
+        expect(hasValidImageSignature(Buffer.from('plain text'))).toBe(false);
+    });
+
+    it('globalErrorHandler masks non-operational 500 error messages in production', async () => {
+        const { globalErrorHandler, APIError } = await import('../../src/middleware/errorHandler.js');
+        vi.stubEnv('NODE_ENV', 'production');
+        try {
+            const makeRes = () => {
+                const res = { statusCode: null, payload: null };
+                res.status = code => {
+                    res.statusCode = code;
+                    return res;
+                };
+                res.json = body => {
+                    res.payload = body;
+                    return res;
+                };
+                return res;
+            };
+            const req = { method: 'GET', path: '/api/test', ip: '127.0.0.1', headers: {} };
+
+            const internalRes = makeRes();
+            globalErrorHandler(new Error('SQLITE_ERROR: table secrets exposed'), req, internalRes, () => {});
+            expect(internalRes.statusCode).toBe(500);
+            expect(internalRes.payload.error).toBe('Internal server error');
+
+            const opRes = makeRes();
+            globalErrorHandler(new APIError('Invalid coupon code.', 400, 'INVALID_COUPON'), req, opRes, () => {});
+            expect(opRes.statusCode).toBe(400);
+            expect(opRes.payload.error).toBe('Invalid coupon code.');
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 });

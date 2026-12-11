@@ -3,8 +3,8 @@
  * Keep navigations fresh while caching immutable/static assets safely.
  */
 
-const STATIC_CACHE = 'la-vague-static-v8';
-const IMAGE_CACHE = 'la-vague-images-v8';
+const STATIC_CACHE = 'la-vague-static-v9';
+const IMAGE_CACHE = 'la-vague-images-v9';
 
 const APP_SHELL = [
     '/',

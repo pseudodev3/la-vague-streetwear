@@ -65,7 +65,7 @@ body .featured-products .featured-grid .product-card {
 }
 
 body .featured-products .featured-grid .product-card.is-lead-rank .product-image-wrapper {
-    border-color: rgba(227, 38, 46, 0.38);
+    border-color: var(--lv-border, rgba(255, 255, 255, 0.1));
 }
 
 body .featured-products .featured-grid .product-image-wrapper {
@@ -147,22 +147,24 @@ body .featured-products .featured-grid .product-card img {
 
 .featured-grid-ranked .product-rank-flag {
     position: absolute;
-    top: 0.85rem;
-    right: 0.85rem;
-    z-index: 3;
+    top: 0.75rem;
+    left: 0.75rem;
+    right: auto;
+    z-index: 5;
     display: inline-flex;
     align-items: center;
-    padding: 0.34rem 0.68rem;
-    border-radius: 8px;
-    background: rgba(12, 12, 14, 0.88);
-    border: 1px solid rgba(227, 38, 46, 0.45);
-    color: var(--lv-text, #f5f3ef);
+    padding: 0.42rem 0.72rem;
+    border-radius: 999px;
+    background: var(--lv-red, #e3262e);
+    border: 0;
+    color: #fff;
     font-family: var(--font-body);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+    font-size: 0.64rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: 0 7px 20px rgba(0, 0, 0, 0.28);
 }
 
 /* The lead tile carries the "Most Wanted" flag; a product badge would
@@ -174,26 +176,48 @@ body .featured-products .featured-grid .product-card img {
 .product-quick-bar {
     position: absolute;
     right: 0.85rem;
-    bottom: 0.75rem;
-    z-index: 2;
+    bottom: 0.85rem;
+    z-index: 3;
     display: inline-flex;
     align-items: center;
-    padding: 0.36rem 0.72rem;
-    border-radius: 8px;
-    background: rgba(14, 14, 16, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #f5f3ef;
-    font-family: var(--font-body);
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
+    gap: 0.38rem;
+    padding: 0.48rem 0.92rem;
+    border-radius: 999px;
+    background: #f5f3ef;
+    border: 0;
+    color: #09090b;
+    font-family: var(--font-heading);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
     opacity: 0;
     transform: translateY(6px);
+    pointer-events: none;
     transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
                 transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
-                border-color 200ms cubic-bezier(0.23, 1, 0.32, 1),
-                background-color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+                background-color 180ms ease;
+}
+
+.product-quick-bar::after {
+    content: "→";
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+body .featured-products .featured-grid .product-card.sold-out .product-quick-bar {
+    background: rgba(14, 14, 16, 0.88);
+    color: rgba(245, 243, 239, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body .featured-products .featured-grid .product-card.sold-out .product-quick-bar::after {
+    content: none;
 }
 
 body .featured-products .featured-grid .product-info {
@@ -258,23 +282,30 @@ body .featured-products .featured-grid .product-rating {
 
 @media (hover: hover) and (pointer: fine) {
     body .featured-products .featured-grid .product-card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(255, 255, 255, 0.24);
-        box-shadow: 0 26px 58px rgba(0, 0, 0, 0.42);
+        transform: translateY(-3px);
     }
 
-    body .featured-products .featured-grid .product-card.is-lead-rank:hover {
-        border-color: rgba(227, 38, 46, 0.62);
+    body .featured-products .featured-grid .product-card:hover .product-image-wrapper {
+        border-color: rgba(255, 255, 255, 0.22);
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
     }
 
     body .featured-products .featured-grid .product-card:hover .product-image {
-        transform: scale(1.05);
+        transform: scale(1.045);
     }
 
     body .featured-products .featured-grid .product-card:hover .product-quick-bar {
         opacity: 1;
         transform: translateY(0);
-        border-color: rgba(227, 38, 46, 0.5);
+        background: #ffffff;
+    }
+
+    body .featured-products .featured-grid .product-card:hover .product-quick-bar::after {
+        transform: translateX(2px);
+    }
+
+    body .featured-products .featured-grid .product-card.sold-out:hover .product-quick-bar {
+        background: rgba(14, 14, 16, 0.92);
     }
 
     .featured-grid-ranked .product-card:not(:first-child):hover .product-rank {
@@ -333,8 +364,17 @@ body .collections .collection-card:nth-child(3) {
     grid-row: 1;
 }
 
-body .collections .collection-card.collection-card-wide,
 body .collections .collection-card:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+body .collections .collection-card:nth-child(5) {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+body .collections .collection-card.collection-card-wide {
     grid-column: 2 / span 2;
     grid-row: 2;
 }
@@ -412,15 +452,21 @@ body .collections .collection-card .collection-info {
     flex: 1 1 auto;
 }
 
+body .collections .collection-card:not(.featured) .collection-info {
+    gap: 0.75rem;
+    padding: clamp(1.25rem, 2vw, 1.65rem) clamp(1.25rem, 2vw, 1.6rem);
+}
+
 body .collections .collection-card .collection-info h3 {
     margin: 0 0 0.32rem;
     color: #fff;
     font-family: var(--font-heading);
-    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+    font-size: clamp(1.15rem, 1.55vw, 1.48rem);
     font-weight: 700;
     line-height: 1.08;
     letter-spacing: -0.01em;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
 body .collections .collection-card.featured .collection-info h3 {
@@ -430,8 +476,8 @@ body .collections .collection-card.featured .collection-info h3 {
 body .collections .collection-card .collection-info p {
     margin: 0;
     color: rgba(245, 243, 239, 0.76);
-    font-size: 0.88rem;
-    line-height: 1.48;
+    font-size: 0.86rem;
+    line-height: 1.45;
 }
 
 body .collections .collection-card .collection-link {
@@ -453,6 +499,19 @@ body .collections .collection-card .collection-link {
     text-transform: uppercase;
     white-space: nowrap;
     transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+body .collections .collection-card:not(.featured) .collection-link {
+    padding: 0.48rem 0.85rem;
+    font-size: 0.66rem;
+}
+
+@media (max-width: 1240px) {
+    body .collections .collection-card:not(.featured) .collection-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.7rem;
+    }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -506,15 +565,20 @@ body .collections .collection-card .collection-link {
         min-height: 320px;
     }
 
+    body .collections .collection-card.featured .collection-image img {
+        object-position: center 24%;
+    }
+
     body .collections .collection-card:nth-child(2),
-    body .collections .collection-card:nth-child(3) {
+    body .collections .collection-card:nth-child(3),
+    body .collections .collection-card:nth-child(4),
+    body .collections .collection-card:nth-child(5) {
         grid-column: auto;
         grid-row: auto;
         min-height: 265px;
     }
 
-    body .collections .collection-card.collection-card-wide,
-    body .collections .collection-card:nth-child(4) {
+    body .collections .collection-card.collection-card-wide {
         grid-column: 1 / -1;
         grid-row: auto;
         min-height: 265px;
@@ -566,10 +630,11 @@ body .collections .collection-card .collection-link {
     }
 
     .featured-grid-ranked .product-rank-flag {
-        top: 0.55rem;
-        right: 0.6rem;
-        padding: 0.26rem 0.54rem;
-        font-size: 0.52rem;
+        top: 0.6rem;
+        left: 0.6rem;
+        right: auto;
+        padding: 0.34rem 0.6rem;
+        font-size: 0.56rem;
     }
 
     .product-quick-bar {
@@ -598,12 +663,13 @@ body .collections .collection-card .collection-link {
     }
 
     body .collections .collection-card:nth-child(2),
-    body .collections .collection-card:nth-child(3) {
+    body .collections .collection-card:nth-child(3),
+    body .collections .collection-card:nth-child(4),
+    body .collections .collection-card:nth-child(5) {
         min-height: 230px;
     }
 
-    body .collections .collection-card.collection-card-wide,
-    body .collections .collection-card:nth-child(4) {
+    body .collections .collection-card.collection-card-wide {
         min-height: 230px;
     }
 

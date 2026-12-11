@@ -96,7 +96,7 @@ function getPreferredColor(product) {
 }
 
 function getSizeGuideForCategory(category) {
-    const guides = { hoodies: 'oversized', tees: 'regular', bottoms: 'pants', accessories: 'none' };
+    const guides = { tracksuits: 'oversized', hoodies: 'oversized', tees: 'regular', bottoms: 'pants', accessories: 'none' };
     return guides[category] || 'regular';
 }
 

@@ -3,13 +3,13 @@ import rateLimit from 'express-rate-limit';
 import { asyncHandler, APIError } from '../middleware/errorHandler.js';
 import { csrfProtection } from '../middleware/csrf.js';
 import { validateCreateOrder } from '../middleware/validation.js';
-import { createOrder, lookupOrder } from '../services/orderService.js';
+import { createOrder, lookupOrder, getValidCoupon } from '../services/orderService.js';
 import {
     markOrderPaid,
     verifyTransaction,
     transactionMatchesOrder
 } from '../services/paymentService.js';
-import { query, USE_POSTGRES } from '../config/db.js';
+import { query } from '../config/db.js';
 import { sendOrderConfirmation, isEmailConfigured } from '../../email-templates/index.js';
 
 const router = express.Router();
@@ -81,44 +81,20 @@ export default function orderRoutes(productService, inventoryService) {
         orderLimiter,
         csrfProtection,
         asyncHandler(async (req, res) => {
-            const { code, cartTotal } = req.body;
-            if (!code || !Number.isFinite(Number(cartTotal))) {
-                throw new APIError('Coupon code and cart total are required', 400);
-            }
-
-            const isActive = USE_POSTGRES ? true : 1;
-            const result = await query(
-                'SELECT * FROM coupons WHERE code = $1 AND is_active = $2',
-                [String(code).trim().toUpperCase(), isActive]
-            );
-
-            if (result.rows.length === 0) {
-                return res.status(400).json({ valid: false, error: 'Invalid coupon code' });
-            }
-
-            const coupon = result.rows[0];
+            const { code, cartTotal, customerEmail = null } = req.body;
             const numericCartTotal = Number(cartTotal);
-
-            if (coupon.usage_limit && Number(coupon.usage_count) >= Number(coupon.usage_limit)) {
-                return res.status(400).json({
-                    valid: false,
-                    error: 'Coupon usage limit has been reached'
-                });
+            if (!code || !Number.isFinite(numericCartTotal) || numericCartTotal < 0) {
+                throw new APIError('Coupon code and valid cart total are required', 400);
             }
 
-            const now = new Date();
-            if (coupon.start_date && new Date(coupon.start_date) > now) {
-                return res.status(400).json({ valid: false, error: 'Coupon is not yet active' });
-            }
-            if (coupon.end_date && new Date(coupon.end_date) < now) {
-                return res.status(400).json({ valid: false, error: 'Coupon has expired' });
-            }
-
-            if (numericCartTotal < Number(coupon.min_order_amount || 0)) {
-                return res.status(400).json({
-                    valid: false,
-                    error: `Minimum order amount is ₦${Number(coupon.min_order_amount).toLocaleString()}`
-                });
+            let coupon;
+            try {
+                coupon = await getValidCoupon(code, numericCartTotal, customerEmail);
+            } catch (error) {
+                if (error instanceof APIError) {
+                    return res.status(400).json({ valid: false, error: error.message });
+                }
+                throw error;
             }
 
             let discount = 0;
@@ -138,7 +114,7 @@ export default function orderRoutes(productService, inventoryService) {
                     id: coupon.id,
                     code: coupon.code,
                     type: coupon.type,
-                    discount: Math.max(0, discount)
+                    discount: Math.max(0, Math.min(discount, numericCartTotal))
                 }
             });
         })

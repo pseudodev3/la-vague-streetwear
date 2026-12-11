@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         main: page('index.html'),
         shop: page('shop.html'),
+        tracksuits: page('tracksuits.html'),
         tShirts: page('t-shirts.html'),
         hoodies: page('hoodies.html'),
         bottoms: page('bottoms.html'),

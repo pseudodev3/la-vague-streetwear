@@ -2714,6 +2714,89 @@ document.addEventListener('DOMContentLoaded', () => {
     const manageCouponsBtn = document.getElementById('manageCouponsBtn');
     const couponManagementPanel = document.getElementById('couponManagementPanel');
     const createCouponBtn = document.getElementById('createCouponBtn');
+    const couponTypeSelect = document.getElementById('couponType');
+    const couponCodeInput = document.getElementById('couponCode');
+    const couponValueInput = document.getElementById('couponValue');
+    const couponValueGroup = document.getElementById('couponValueGroup');
+    const couponValueLabel = document.getElementById('couponValueLabel');
+    const couponValueHint = document.getElementById('couponValueHint');
+    const couponMaxDiscountGroup = document.getElementById('couponMaxDiscountGroup');
+    const couponMaxDiscountInput = document.getElementById('couponMaxDiscount');
+    const couponMinOrderInput = document.getElementById('couponMinOrder');
+    const couponUsageLimitInput = document.getElementById('couponUsageLimit');
+    const couponFreeShippingNote = document.getElementById('couponFreeShippingNote');
+    const couponLivePreview = document.getElementById('couponLivePreview');
+
+    function updateCouponPreview() {
+        if (!couponLivePreview || !couponTypeSelect) return;
+        const code = (couponCodeInput?.value || '').trim().toUpperCase() || 'YOURCODE';
+        const type = couponTypeSelect.value;
+        const value = parseFloat(couponValueInput?.value) || 0;
+        const maxDiscount = parseFloat(couponMaxDiscountInput?.value) || 0;
+        const minOrder = parseFloat(couponMinOrderInput?.value) || 0;
+        const usageLimit = parseInt(couponUsageLimitInput?.value, 10) || 0;
+
+        let benefit;
+        if (type === 'free_shipping') {
+            benefit = 'waives shipping fees (₦0 shipping)';
+        } else if (type === 'fixed') {
+            benefit = value > 0
+                ? `takes ${formatNaira(value)} off the subtotal`
+                : 'takes a fixed ₦ amount off the subtotal';
+        } else {
+            const pctText = value > 0 ? `${Math.min(value, 100)}% off` : 'a percentage off';
+            benefit = maxDiscount > 0
+                ? `gives ${pctText} (capped at ${formatNaira(maxDiscount)})`
+                : `gives ${pctText} the subtotal`;
+        }
+
+        const conditions = [];
+        if (minOrder > 0) conditions.push(`on orders ${formatNaira(minOrder)}+`);
+        if (usageLimit > 0) conditions.push(`limited to ${usageLimit} total ${usageLimit === 1 ? 'use' : 'uses'}`);
+        const suffix = conditions.length ? ` ${conditions.join(', ')}` : ' with no minimum spend';
+
+        couponLivePreview.textContent = `Preview: ${code} ${benefit}${suffix}.`;
+    }
+
+    function syncCouponFormFields() {
+        if (!couponTypeSelect) return;
+        const type = couponTypeSelect.value;
+        const isFreeShipping = type === 'free_shipping';
+        const isPercentage = type === 'percentage';
+
+        if (couponValueGroup) couponValueGroup.hidden = isFreeShipping;
+        if (couponFreeShippingNote) couponFreeShippingNote.hidden = !isFreeShipping;
+        if (couponMaxDiscountGroup) couponMaxDiscountGroup.hidden = !isPercentage;
+
+        if (couponValueInput) {
+            couponValueInput.disabled = isFreeShipping;
+            if (isPercentage) {
+                if (couponValueLabel) couponValueLabel.textContent = 'Discount Percentage (%) *';
+                if (couponValueHint) couponValueHint.textContent = 'Percentage taken off the order subtotal (1–100%).';
+                couponValueInput.placeholder = 'e.g., 15';
+                couponValueInput.max = '100';
+            } else if (type === 'fixed') {
+                if (couponValueLabel) couponValueLabel.textContent = 'Discount Amount (₦) *';
+                if (couponValueHint) couponValueHint.textContent = 'Flat Naira amount deducted from the order subtotal.';
+                couponValueInput.placeholder = 'e.g., 10000';
+                couponValueInput.removeAttribute('max');
+            }
+        }
+
+        if (!isPercentage && couponMaxDiscountInput) {
+            couponMaxDiscountInput.value = '';
+        }
+
+        updateCouponPreview();
+    }
+
+    if (couponTypeSelect) {
+        couponTypeSelect.addEventListener('change', syncCouponFormFields);
+        [couponCodeInput, couponValueInput, couponMaxDiscountInput, couponMinOrderInput, couponUsageLimitInput]
+            .filter(Boolean)
+            .forEach(input => input.addEventListener('input', updateCouponPreview));
+        syncCouponFormFields();
+    }
     
     if (manageCouponsBtn && couponManagementPanel) {
         manageCouponsBtn.addEventListener('click', () => {
@@ -2721,6 +2804,7 @@ document.addEventListener('DOMContentLoaded', () => {
             couponManagementPanel.style.display = isVisible ? 'none' : 'block';
             manageCouponsBtn.textContent = isVisible ? 'Manage Coupons' : 'Hide Coupons';
             if (!isVisible) {
+                syncCouponFormFields();
                 loadCoupons();
             }
         });
@@ -2732,8 +2816,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const type = document.getElementById('couponType').value;
             const value = parseFloat(document.getElementById('couponValue').value) || 0;
             const minOrder = parseFloat(document.getElementById('couponMinOrder').value) || 0;
-            const maxDiscount = parseFloat(document.getElementById('couponMaxDiscount').value) || null;
-            const usageLimit = parseInt(document.getElementById('couponUsageLimit').value) || null;
+            const maxDiscount = type === 'percentage'
+                ? (parseFloat(document.getElementById('couponMaxDiscount').value) || null)
+                : null;
+            const usageLimit = parseInt(document.getElementById('couponUsageLimit').value, 10) || null;
             const startDate = document.getElementById('couponStartDate').value || null;
             const endDate = document.getElementById('couponEndDate').value || null;
             
@@ -2742,7 +2828,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (type !== 'free_shipping' && value <= 0) {
-                showToast('Discount value is required', 'error');
+                showToast(
+                    type === 'percentage' ? 'Enter a discount percentage between 1 and 100' : 'Enter a discount amount in ₦',
+                    'error'
+                );
+                return;
+            }
+            if (type === 'percentage' && value > 100) {
+                showToast('Percentage discount cannot exceed 100%', 'error');
                 return;
             }
             
@@ -2774,6 +2867,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('couponUsageLimit').value = '';
                 document.getElementById('couponStartDate').value = '';
                 document.getElementById('couponEndDate').value = '';
+                syncCouponFormFields();
                 
                 // Reload coupons list
                 loadCoupons();
@@ -2814,10 +2908,11 @@ async function loadCoupons() {
         }
         
         couponsList.innerHTML = '';
-        const table = createElement('table', { className: 'table table-sm' });
+        const tableWrap = createElement('div', { className: 'table-responsive' });
+        const table = createElement('table', { className: 'table table-sm mobile-card-table' });
         const thead = createElement('thead');
         const headerRow = createElement('tr');
-        ['Code', 'Type', 'Value', 'Usage', 'Expiry', 'Status', 'Actions'].forEach(text => {
+        ['Code', 'Type', 'Discount', 'Usage', 'Expiry', 'Status', 'Actions'].forEach(text => {
             headerRow.appendChild(createElement('th', {}, text));
         });
         thead.appendChild(headerRow);
@@ -2828,26 +2923,32 @@ async function loadCoupons() {
             const tr = createElement('tr');
             
             // Code
-            tr.appendChild(createElement('td', {}, createElement('strong', {}, coupon.code)));
+            tr.appendChild(createElement('td', { 'data-label': 'Code', className: 'cell-primary' }, createElement('strong', {}, coupon.code)));
             
             // Type
             const typeLabels = { percentage: 'Percentage (%)', fixed: 'Fixed (₦)', free_shipping: 'Free Shipping' };
-            tr.appendChild(createElement('td', {}, typeLabels[coupon.type] || coupon.type));
+            tr.appendChild(createElement('td', { 'data-label': 'Type' }, typeLabels[coupon.type] || coupon.type));
             
-            // Value
+            // Discount summary
             let valueText = '-';
-            if (coupon.type === 'percentage') valueText = `${coupon.value}%`;
-            else if (coupon.type === 'fixed') valueText = `₦${coupon.value.toLocaleString()}`;
-            else if (coupon.type === 'free_shipping') valueText = 'Free';
-            tr.appendChild(createElement('td', {}, valueText));
+            if (coupon.type === 'percentage') {
+                valueText = coupon.max_discount_amount
+                    ? `${coupon.value}% (max ${formatNaira(coupon.max_discount_amount)})`
+                    : `${coupon.value}%`;
+            } else if (coupon.type === 'fixed') {
+                valueText = formatNaira(coupon.value);
+            } else if (coupon.type === 'free_shipping') {
+                valueText = '₦0 Shipping';
+            }
+            tr.appendChild(createElement('td', { 'data-label': 'Discount' }, valueText));
             
-            // Usage - fixed field names
+            // Usage
             const usageCount = coupon.usage_count || 0;
             const usageLimit = coupon.usage_limit;
             const usageText = usageLimit 
                 ? `${usageCount} / ${usageLimit}` 
                 : `${usageCount} / ∞`;
-            tr.appendChild(createElement('td', {}, usageText));
+            tr.appendChild(createElement('td', { 'data-label': 'Usage' }, usageText));
             
             // Expiry
             let expiryText = 'No expiry';
@@ -2858,7 +2959,7 @@ async function loadCoupons() {
                     ? `Expired ${formatDate(coupon.end_date)}` 
                     : `Until ${formatDate(coupon.end_date)}`;
             }
-            tr.appendChild(createElement('td', {}, expiryText));
+            tr.appendChild(createElement('td', { 'data-label': 'Expiry' }, expiryText));
             
             // Status
             const now = new Date();
@@ -2868,10 +2969,10 @@ async function loadCoupons() {
             const statusBadge = createElement('span', { 
                 className: `status-badge ${isActive ? 'active' : 'inactive'}` 
             }, isActive ? 'Active' : 'Inactive');
-            tr.appendChild(createElement('td', {}, statusBadge));
+            tr.appendChild(createElement('td', { 'data-label': 'Status', className: 'cell-status' }, statusBadge));
             
             // Actions
-            const tdActions = createElement('td');
+            const tdActions = createElement('td', { className: 'cell-actions' });
             const deleteBtn = createElement('button', {
                 className: 'btn btn-sm btn-danger',
                 onclick: () => deleteCoupon(coupon.id)
@@ -2882,7 +2983,8 @@ async function loadCoupons() {
             tbody.appendChild(tr);
         });
         table.appendChild(tbody);
-        couponsList.appendChild(table);
+        tableWrap.appendChild(table);
+        couponsList.appendChild(tableWrap);
     } catch (error) {
         couponsList.innerHTML = '<p class="text-muted">Failed to load coupons</p>';
     }

@@ -230,3 +230,28 @@ export const validateReview = [
         .withMessage('Invalid photo URL'),
     handleValidationErrors
 ];
+
+export const validateWaitlist = [
+    param('id')
+        .trim()
+        .matches(/^[\w-]{1,100}$/)
+        .withMessage('Invalid product ID format'),
+    body('email')
+        .trim()
+        .isEmail()
+        .normalizeEmail({ gmail_remove_dots: false, gmail_remove_plus_address: false })
+        .withMessage('Valid email is required'),
+    body('name')
+        .optional({ values: 'falsy' })
+        .trim()
+        .isLength({ max: 100 })
+        .escape()
+        .withMessage('Name must be less than 100 characters'),
+    body('variantKey')
+        .optional({ values: 'falsy' })
+        .trim()
+        .isLength({ max: 120 })
+        .escape()
+        .withMessage('Variant must be less than 120 characters'),
+    handleValidationErrors
+];
