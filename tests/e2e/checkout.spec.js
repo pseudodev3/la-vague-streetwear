@@ -365,4 +365,64 @@ test.describe('Checkout', () => {
     await expect(footerSections.nth(1)).toHaveClass(/is-open/);
     await expect(footerSections.nth(0)).not.toHaveClass(/is-open/);
   });
+
+  test('computes percentage coupon discount on subtotal only so checkout total matches backend', async ({ page }) => {
+    let couponValidationPayload = null;
+    let submittedOrderPayload = null;
+
+    await page.route('**/api/orders/validate-coupon', async route => {
+      couponValidationPayload = route.request().postDataJSON();
+      const discount = Math.round(Number(couponValidationPayload.cartTotal) * 0.1);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          valid: true,
+          coupon: { id: 'cpn-10', code: 'SAVE10', type: 'percentage', discount }
+        })
+      });
+    });
+
+    await page.route('**/api/orders', async route => {
+      submittedOrderPayload = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          orderId: 'LV-COUPON10',
+          totals: { subtotal: 145000, shipping: 10000, discount: 14500, total: 140500 }
+        })
+      });
+    });
+
+    await expect(page.locator('#summarySubtotal')).toHaveText('₦145,000');
+    await expect(page.locator('#summaryShipping')).toHaveText('₦10,000');
+
+    await page.locator('#discountCode').fill('SAVE10');
+    await page.locator('#applyDiscount').click();
+
+    // Discount must be calculated on subtotal (145000), not subtotal + shipping (155000)
+    await expect(page.locator('#summaryDiscount')).toHaveText('-₦14,500');
+    await expect(page.locator('#summaryTotal')).toHaveText('₦140,500');
+    expect(couponValidationPayload.cartTotal).toBe(145000);
+
+    await page.locator('#email').fill('buyer@example.com');
+    await page.locator('#firstName').fill('Tunde');
+    await page.locator('#lastName').fill('Adeyemi');
+    await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
+    await page.locator('#city').fill('Lagos');
+    await page.locator('#state').selectOption('LA');
+    await page.locator('#zip').fill('100001');
+    await page.locator('#phone').fill('08012345678');
+
+    await page.locator('#placeOrderBtn').click();
+
+    await expect.poll(() => submittedOrderPayload).not.toBeNull();
+    expect(submittedOrderPayload.discountCode).toBe('SAVE10');
+    expect(submittedOrderPayload.subtotal).toBe(145000);
+    expect(submittedOrderPayload.shippingCost).toBe(10000);
+    expect(submittedOrderPayload.discount).toBe(14500);
+    expect(submittedOrderPayload.total).toBe(140500);
+  });
 });

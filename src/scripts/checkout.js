@@ -90,7 +90,7 @@ function render() {
         (sum, item) => sum + Number(item.price) * Number(item.quantity),
         0
     );
-    const total = subtotal + state.shipping - state.discount;
+    const total = Math.max(0, subtotal + state.shipping - state.discount);
 
     elements.summarySubtotal.textContent = CurrencyConfig.formatPrice(subtotal);
     elements.summaryShipping.textContent =
@@ -147,10 +147,16 @@ async function loadSettings() {
         }
         if (!data || !data.success || !data.settings) return;
 
-        state.settings.shippingRate = Number(data.settings.shippingRate) || 10000;
-        state.settings.expressShippingRate = Number(data.settings.expressShippingRate) || 25000;
-        state.settings.freeShippingThreshold =
-            Number(data.settings.freeShippingThreshold) || 150000;
+        const parseAmount = (value, fallback) => {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+        };
+        state.settings.shippingRate = parseAmount(data.settings.shippingRate, 10000);
+        state.settings.expressShippingRate = parseAmount(data.settings.expressShippingRate, 25000);
+        state.settings.freeShippingThreshold = parseAmount(
+            data.settings.freeShippingThreshold,
+            150000
+        );
     } catch (error) {
         console.error('[CHECKOUT] Failed to load settings:', error);
     }
@@ -207,7 +213,10 @@ async function applyDiscountCode() {
         (sum, item) => sum + Number(item.price) * Number(item.quantity),
         0
     );
-    const cartTotal = subtotal + state.shipping;
+    // Percentage and min-order coupons apply to the items subtotal (matching backend orderService),
+    // never to shipping fees.
+    const cartTotal = subtotal;
+    const customerEmail = document.getElementById('email')?.value?.trim() || null;
 
     try {
         const csrfToken = await getCsrfToken();
@@ -218,7 +227,7 @@ async function applyDiscountCode() {
                 'Content-Type': 'application/json',
                 'X-CSRF-Token': csrfToken
             },
-            body: JSON.stringify({ code, cartTotal })
+            body: JSON.stringify({ code, cartTotal, customerEmail })
         });
         const data = await response.json();
 
@@ -450,7 +459,7 @@ async function handlePlaceOrder(event) {
         subtotal,
         discount: state.discount,
         discountCode: state.discountCode,
-        total: subtotal + state.shipping - state.discount,
+        total: Math.max(0, subtotal + state.shipping - state.discount),
         items: state.cart,
         paymentMethod: selectedPayment
     };
