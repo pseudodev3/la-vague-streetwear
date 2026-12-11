@@ -30,7 +30,7 @@ test.describe('Product browsing', () => {
     await expect(page.locator('#filterSidebar')).not.toHaveClass(/active/);
   });
 
-  for (const category of ['hoodies', 'tees', 'bottoms', 'accessories']) {
+  for (const category of ['tracksuits', 'hoodies', 'tees', 'bottoms', 'accessories']) {
     test(`filters the catalog to ${category}`, async ({ page }) => {
       const expected = mockStoreProducts.filter(product => product.category === category);
       expect(expected.length).toBeGreaterThan(0);
@@ -138,6 +138,15 @@ test.describe('Product browsing', () => {
     await expect(page.locator('#productsGrid .product-name')).toHaveText(productNames(expectedTees));
     await expect(page.locator('.shop-title')).toHaveText('LA VAGUE T-Shirts');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://la-vague.store/t-shirts');
+    await expect(page.locator('.category-editorial')).toBeVisible();
+  });
+
+  test('renders dedicated static category page pre-filtered to tracksuits', async ({ page }) => {
+    const expectedTracksuits = mockStoreProducts.filter(product => product.category === 'tracksuits');
+    await page.goto('/tracksuits.html');
+    await expect(page.locator('#productsGrid .product-name')).toHaveText(productNames(expectedTracksuits));
+    await expect(page.locator('.shop-title')).toHaveText('LA VAGUE Tracksuits');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://la-vague.store/tracksuits');
     await expect(page.locator('.category-editorial')).toBeVisible();
   });
 });

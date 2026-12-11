@@ -71,6 +71,7 @@ function transformProduct(dbProduct) {
 
 function getSizeGuideForCategory(category) {
     const guides = {
+        tracksuits: 'oversized',
         hoodies: 'oversized',
         tees: 'regular',
         bottoms: 'pants',
@@ -366,10 +367,17 @@ function filterProducts() {
 const CATEGORY_SEO = {
     all: {
         title: 'Shop LA VAGUE | Official Nigerian Streetwear & Limited Drops',
-        description: 'Shop official LA VAGUE streetwear crafted in Nigeria: 100% organic cotton graphic tees, heavyweight hoodies, bottoms, accessories, and limited drops.',
+        description: 'Shop official LA VAGUE streetwear crafted in Nigeria: tracksuits, 100% organic cotton graphic tees, heavyweight hoodies, bottoms, accessories, and limited drops.',
         canonical: 'https://la-vague.store/shop',
         heading: 'Shop All',
         subtitle: 'Premium streetwear crafted in Nigeria'
+    },
+    tracksuits: {
+        title: 'LA VAGUE Tracksuits | Streetwear Track Sets Crafted in Nigeria',
+        description: 'Shop official LA VAGUE streetwear tracksuits and matching track sets designed in Lagos, Nigeria. Contrast piping, relaxed wide-leg silhouettes, and limited drops.',
+        canonical: 'https://la-vague.store/tracksuits',
+        heading: 'LA VAGUE Tracksuits',
+        subtitle: 'Matching streetwear track jackets and wide-leg track pants designed in Lagos'
     },
     tees: {
         title: 'LA VAGUE T-Shirts | Graphic Tees & Oversized Streetwear Shirts',

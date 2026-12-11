@@ -75,6 +75,7 @@ window.Components = {
                     <span class="mobile-nav-heading">Shop</span>
                     <ul class="mobile-nav-list">
                         <li><a href="/shop">Shop All</a></li>
+                        <li><a href="/tracksuits">Tracksuits</a></li>
                         <li><a href="/t-shirts">T-Shirts</a></li>
                         <li><a href="/hoodies">Hoodies</a></li>
                         <li><a href="/bottoms">Bottoms</a></li>
@@ -123,6 +124,7 @@ window.Components = {
                     <h4>Shop</h4>
                     <ul>
                         <li><a href="/shop">All Products</a></li>
+                        <li><a href="/tracksuits">Tracksuits</a></li>
                         <li><a href="/hoodies">Hoodies</a></li>
                         <li><a href="/t-shirts">T-Shirts</a></li>
                         <li><a href="/bottoms">Bottoms</a></li>

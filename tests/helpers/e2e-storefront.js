@@ -67,6 +67,17 @@ export const mockStoreProducts = [
     sizes: ['OS'],
     inventory: { 'Black-OS': 10, 'White-OS': 5 },
     badge: null
+  },
+  {
+    ...mockStoreProduct,
+    id: 'lv-tracksuit-001',
+    name: 'Lagos Piped Tracksuit',
+    slug: 'lagos-piped-tracksuit',
+    category: 'tracksuits',
+    price: 155000,
+    images: [{ src: '/assets/hero-tracksuit.jpg', alt: 'Lagos Piped Tracksuit' }],
+    tags: ['new'],
+    badge: 'New'
   }
 ];
 

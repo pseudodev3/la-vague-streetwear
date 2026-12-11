@@ -191,6 +191,7 @@ app.get('/api/sitemap.xml', async (req, res, next) => {
     const staticPaths = [
         '/',
         '/shop',
+        '/tracksuits',
         '/t-shirts',
         '/hoodies',
         '/bottoms',
@@ -258,6 +259,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
     };
 
     const googleCategories = {
+        tracksuits: 'Apparel & Accessories > Clothing > Activewear > Tracksuits',
         tees: 'Apparel & Accessories > Clothing > Shirts & Tops > T-Shirts',
         hoodies: 'Apparel & Accessories > Clothing > Shirts & Tops > Sweatshirts',
         bottoms: 'Apparel & Accessories > Clothing > Pants',
@@ -265,6 +267,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
     };
 
     const productTypes = {
+        tracksuits: 'Nigerian Streetwear > Tracksuits',
         tees: 'Nigerian Streetwear > T-Shirts',
         hoodies: 'Nigerian Streetwear > Hoodies',
         bottoms: 'Nigerian Streetwear > Bottoms',
@@ -359,7 +362,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
             '  <channel>',
             '    <title>LA VAGUE Official Streetwear Catalog</title>',
             `    <link>${escapeXml(baseUrl)}</link>`,
-            '    <description>Official LA VAGUE streetwear catalog — graphic tees, heavyweight hoodies, bottoms, and accessories crafted in Nigeria.</description>',
+            '    <description>Official LA VAGUE streetwear catalog: tracksuits, graphic tees, heavyweight hoodies, bottoms, and accessories crafted in Nigeria.</description>',
             ...itemsXml,
             '  </channel>',
             '</rss>'
