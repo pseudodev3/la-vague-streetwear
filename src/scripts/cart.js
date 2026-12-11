@@ -526,7 +526,7 @@ const CartState = {
         const originalTitle = document.title;
         window.addEventListener('blur', () => {
             if (this.cart.length > 0) {
-                document.title = 'LA VAGUE — Items in your bag';
+                document.title = 'LA VAGUE | Items in your bag';
             }
         });
         
