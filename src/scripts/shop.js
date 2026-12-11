@@ -16,7 +16,9 @@ const ShopAPI = {
             const response = await fetch(`${API_URL}/products`);
             if (!response.ok) throw new Error('Failed to fetch products');
             const data = await response.json();
-            return data.products || [];
+            const products = data.products || [];
+            window.StorefrontCache?.setProducts(products);
+            return products;
         } catch (error) {
             console.warn('API unavailable; live products cannot be loaded');
             return null;
@@ -155,36 +157,49 @@ async function initShop() {
         navLinks: document.getElementById('navLinks')
     };
 
-    // Initialize UI
-    showLoading();
-    
-    // Try to load from API first
-    const apiProducts = await ShopAPI.getProducts();
-    
-    if (Array.isArray(apiProducts)) {
-        state.products = apiProducts.map(transformProduct);
-    } else {
-        state.products = [];
-        if (elements.emptyState) {
-            elements.emptyState.innerHTML = '<h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p>';
-        }
-    }
-    
-    state.filteredProducts = [...state.products];
-
-    hideLoading();
     if (typeof CartState !== 'undefined') {
         CartState.updateCartCount();
         CartState.updateWishlistCount();
     }
 
     bindEvents();
+
     const urlParams = new URLSearchParams(window.location.search);
     const requestedCategory = urlParams.get('category') || document.body.dataset.defaultCategory;
-    // Sanitize input: only allow categories that actually exist
-    if (requestedCategory && typeof CATEGORIES !== 'undefined' && CATEGORIES.find(c => c.id === requestedCategory)) {
-        setCategory(requestedCategory);
+    const applyRequestedCategory = () => {
+        if (requestedCategory && typeof CATEGORIES !== 'undefined' && CATEGORIES.find(c => c.id === requestedCategory)) {
+            setCategory(requestedCategory);
+        } else {
+            renderProducts();
+        }
+    };
+
+    // Paint immediately from warm session cache when navigating across pages
+    const cachedProducts = window.StorefrontCache?.getProducts();
+    const hadWarmCache = Array.isArray(cachedProducts) && cachedProducts.length > 0;
+    if (hadWarmCache) {
+        state.products = cachedProducts.map(transformProduct);
+        state.filteredProducts = [...state.products];
+        hideLoading();
+        applyRequestedCategory();
     } else {
+        showLoading();
+    }
+
+    // Always revalidate live catalog & stock from the API
+    const apiProducts = await ShopAPI.getProducts();
+    if (Array.isArray(apiProducts)) {
+        state.products = apiProducts.map(transformProduct);
+        state.filteredProducts = [...state.products];
+        hideLoading();
+        applyRequestedCategory();
+    } else if (!hadWarmCache) {
+        state.products = [];
+        state.filteredProducts = [];
+        if (elements.emptyState) {
+            elements.emptyState.innerHTML = '<h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p>';
+        }
+        hideLoading();
         renderProducts();
     }
 }
@@ -218,8 +233,12 @@ function renderProducts() {
     elements.emptyState.style.display = 'none';
     elements.resultsCount.textContent = `${state.filteredProducts.length} product${state.filteredProducts.length !== 1 ? 's' : ''}`;
 
+    const optimizeGridImg = url =>
+        window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+
     elements.productsGrid.innerHTML = state.filteredProducts.map(product => {
-        const firstImage = product.images?.[0] || { src: '/la-vague-red-wordmark.png', alt: product.name };
+        const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
         const secondImage = product.images?.[1] || null;
         const inventory = typeof product.inventory === 'string'
             ? JSON.parse(product.inventory || '{}')
@@ -235,11 +254,13 @@ function renderProducts() {
         const safeName = shopEscapeHTML(product.name);
         const categoryName = CATEGORIES.find(category => category.id === product.category)?.name || product.category;
         const safeCategory = shopEscapeHTML(categoryName);
-        const firstSrc = shopEscapeHTML(shopSafeURL(firstImage.src, { allowDataImage: true }) || '/la-vague-red-wordmark.png');
+        const validatedFirst = shopSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
+        const firstSrc = shopEscapeHTML(optimizeGridImg(validatedFirst));
         const firstAlt = shopEscapeHTML(firstImage.alt || product.name);
-        const secondSrc = secondImage
-            ? shopEscapeHTML(shopSafeURL(secondImage.src, { allowDataImage: true }))
+        const validatedSecond = secondImage
+            ? shopSafeURL(secondImage.src, { allowDataImage: true })
             : '';
+        const secondSrc = validatedSecond ? shopEscapeHTML(optimizeGridImg(validatedSecond)) : '';
         const secondAlt = secondImage ? shopEscapeHTML(secondImage.alt || product.name) : '';
         const badge = String(product.badge || '').trim();
         const safeBadge = shopEscapeHTML(badge);
@@ -257,8 +278,8 @@ function renderProducts() {
         <article class="product-card reveal-up ${isSoldOut ? 'sold-out' : ''}" data-product-id="${safeId}" data-shop-action="open-product" data-slug="${safeSlug}" role="link" tabindex="0">
             <div class="product-image-wrapper" data-shop-action="open-product" data-slug="${safeSlug}">
                 ${badgeHtml}
-                <img src="${firstSrc}" alt="${firstAlt}" class="product-image" loading="lazy">
-                ${secondSrc ? `<img src="${secondSrc}" alt="${secondAlt}" class="product-image-hover" loading="lazy">` : ''}
+                <img src="${firstSrc}" alt="${firstAlt}" class="product-image" loading="lazy" decoding="async">
+                ${secondSrc ? `<img src="${secondSrc}" alt="${secondAlt}" class="product-image-hover" loading="lazy" decoding="async">` : ''}
                 <div class="product-actions">
                     <button type="button" class="product-btn" data-shop-action="add-to-cart" data-product-id="${safeId}" ${isSoldOut ? 'disabled' : ''}>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -467,7 +488,8 @@ function renderQuickView() {
     const product = state.quickViewProduct;
     if (!product || !elements.quickViewContent) return;
 
-    const firstImage = product.images?.[0] || { src: '/la-vague-red-wordmark.png', alt: product.name };
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+    const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
     const variantKey = `${state.selectedColor}-${state.selectedSize}`;
     const stock = Number(product.inventory?.[variantKey] || 0);
     const selectedColorStock = getQuickViewColorStock(product, state.selectedColor);
@@ -481,7 +503,10 @@ function renderQuickView() {
         state.selectedQuantity = 1;
     }
 
-    const safeImage = shopEscapeHTML(shopSafeURL(firstImage.src, { allowDataImage: true }) || '/la-vague-red-wordmark.png');
+    const validatedQv = shopSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
+    const safeImage = shopEscapeHTML(
+        window.BrowserMedia?.optimizeImageURL(validatedQv, { width: 900 }) || validatedQv
+    );
     const safeAlt = shopEscapeHTML(firstImage.alt || product.name);
     const categoryName = CATEGORIES.find(category => category.id === product.category)?.name || product.category;
     const safeCategory = shopEscapeHTML(categoryName);

@@ -52,6 +52,74 @@ const BrowserSecurity = Object.freeze({
 
 window.BrowserSecurity = BrowserSecurity;
 
+const BrowserMedia = Object.freeze({
+    FALLBACK_LOGO: '/assets/logo-wordmark.webp',
+
+    optimizeImageURL(value, { width = 800, quality = 'auto:good' } = {}) {
+        const raw = String(value ?? '').trim();
+        if (!raw) return '';
+        const marker = '/image/upload/';
+        if (!/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(raw)) {
+            return raw;
+        }
+        const idx = raw.indexOf(marker);
+        const prefix = raw.slice(0, idx + marker.length);
+        const rest = raw.slice(idx + marker.length);
+        const firstSegment = rest.split('/')[0] || '';
+        if (/(?:^|,)(?:w_|c_|f_auto)/.test(firstSegment)) {
+            return raw;
+        }
+        const safeWidth = Math.max(80, Math.min(2000, Number.parseInt(width, 10) || 800));
+        return `${prefix}f_auto,q_${quality},c_limit,w_${safeWidth}/${rest}`;
+    }
+});
+
+window.BrowserMedia = BrowserMedia;
+
+const StorefrontCache = Object.freeze({
+    PRODUCTS_KEY: 'lv_catalog_swr_v1',
+    TTL_MS: 3 * 60 * 1000,
+
+    getProducts() {
+        try {
+            const raw = sessionStorage.getItem(this.PRODUCTS_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || !Array.isArray(parsed.products) || !Number.isFinite(parsed.ts)) {
+                return null;
+            }
+            if (Date.now() - parsed.ts > this.TTL_MS) {
+                return null;
+            }
+            return parsed.products;
+        } catch {
+            return null;
+        }
+    },
+
+    setProducts(products) {
+        if (!Array.isArray(products)) return;
+        try {
+            sessionStorage.setItem(
+                this.PRODUCTS_KEY,
+                JSON.stringify({ ts: Date.now(), products })
+            );
+        } catch {
+            // Ignore storage quota or private-mode restrictions.
+        }
+    },
+
+    clearProducts() {
+        try {
+            sessionStorage.removeItem(this.PRODUCTS_KEY);
+        } catch {
+            // Ignore storage restrictions.
+        }
+    }
+});
+
+window.StorefrontCache = StorefrontCache;
+
 const InputMasks = {
     creditCard(input) {
         input.addEventListener('input', e => {
@@ -277,17 +345,43 @@ const GlobalSettings = {
         }, 60000);
     },
 
+    async fetchSettingsData({ force = false } = {}) {
+        const now = Date.now();
+        if (!force && this.lastPayload && now - (this.lastFetchedAt || 0) < 5000) {
+            return this.lastPayload;
+        }
+        if (this.pendingFetch) {
+            return this.pendingFetch;
+        }
+        this.pendingFetch = (async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/config/settings`, {
+                    cache: 'no-store',
+                    credentials: 'include'
+                });
+                if (!response.ok) return null;
+                const data = await response.json();
+                if (data && data.success && data.settings) {
+                    this.lastPayload = data;
+                    this.lastFetchedAt = Date.now();
+                    return data;
+                }
+                return null;
+            } finally {
+                this.pendingFetch = null;
+            }
+        })();
+        return this.pendingFetch;
+    },
+
     async refreshSettings() {
         if (this.refreshing) return;
         this.refreshing = true;
         try {
-            const response = await fetch(`${API_BASE_URL}/config/settings`);
-            if (response.ok) {
-                const data = await response.json();
-                if (data.success && data.settings) {
-                    this.settings = { ...this.settings, ...data.settings };
-                    localStorage.setItem(this.cacheKey, JSON.stringify(this.settings));
-                }
+            const data = await this.fetchSettingsData({ force: true });
+            if (data && data.success && data.settings) {
+                this.settings = { ...this.settings, ...data.settings };
+                localStorage.setItem(this.cacheKey, JSON.stringify(this.settings));
             }
         } catch (error) {
             console.error('[SETTINGS] Failed to load global settings:', error);
@@ -449,6 +543,9 @@ window.CSRFProtection = CSRFProtection;
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
+        BrowserSecurity,
+        BrowserMedia,
+        StorefrontCache,
         InputMasks,
         debounce,
         ButtonState,

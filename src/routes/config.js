@@ -7,8 +7,34 @@ import { query } from '../config/db.js';
 import { validateContactForm } from '../middleware/validation.js';
 import { sendContactNotification } from '../../email-templates/index.js';
 import { getActiveAnnouncement } from '../utils/announcements.js';
+import { cacheService } from '../utils/cache.js';
 
 const router = express.Router();
+
+const SETTINGS_CACHE_KEY = 'store_settings_all';
+const SETTINGS_CACHE_TTL_MS = 60 * 1000;
+
+export function invalidateSettingsCache() {
+    cacheService.del(SETTINGS_CACHE_KEY);
+}
+
+export async function getSettingsMap({ useCache = !process.env.VITEST } = {}) {
+    if (useCache) {
+        const cached = cacheService.get(SETTINGS_CACHE_KEY);
+        if (cached) return cached;
+    }
+
+    const result = await query('SELECT * FROM settings');
+    const settings = {};
+    result.rows.forEach(row => {
+        settings[row.key] = row.value;
+    });
+
+    if (useCache) {
+        cacheService.set(SETTINGS_CACHE_KEY, settings, SETTINGS_CACHE_TTL_MS);
+    }
+    return settings;
+}
 
 const PRELAUNCH_COOKIE = 'la_vague_prelaunch_access';
 const DEFAULT_LAUNCH_TARGET = '2026-12-01T12:00:00+01:00';
@@ -93,11 +119,7 @@ router.get('/paystack', (req, res) => {
 router.get(
     '/settings',
     asyncHandler(async (req, res) => {
-        const result = await query('SELECT * FROM settings');
-        const settings = {};
-        result.rows.forEach(row => {
-            settings[row.key] = row.value;
-        });
+        const settings = await getSettingsMap();
 
         const amount = (value, fallback) => {
             const parsed = Number.parseInt(value, 10);
@@ -130,17 +152,11 @@ router.get(
 
 export async function requirePrelaunchUnlocked(req, res, next) {
     try {
-        const result = await query('SELECT key, value FROM settings WHERE key IN ($1, $2, $3)', [
-            'prelaunchLockEnabled',
-            'prelaunchTarget',
-            'prelaunch_password_version'
-        ]);
-        const settings = {};
-        result.rows.forEach(row => {
-            settings[row.key] = row.value;
-        });
+        const settings = await getSettingsMap();
+        const locked = isPrelaunchLocked(settings);
+        res.locals.prelaunchLocked = locked;
 
-        if (!isPrelaunchLocked(settings) || hasValidPrelaunchCookie(req, settings)) {
+        if (!locked || hasValidPrelaunchCookie(req, settings)) {
             return next();
         }
 
@@ -160,11 +176,7 @@ router.post(
     prelaunchLimiter,
     asyncHandler(async (req, res) => {
         const { password } = req.body || {};
-        const result = await query('SELECT * FROM settings');
-        const settings = {};
-        result.rows.forEach(row => {
-            settings[row.key] = row.value;
-        });
+        const settings = await getSettingsMap();
 
         if (!isPrelaunchLocked(settings)) {
             return res.json({ success: true, unlocked: true });

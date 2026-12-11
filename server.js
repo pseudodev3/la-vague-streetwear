@@ -291,7 +291,10 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                     .filter(Boolean)
                     .map(src => {
                         try {
-                            return new URL(src, baseUrl).href;
+                            const parsed = new URL(src, baseUrl);
+                            return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+                                ? parsed.href
+                                : null;
                         } catch {
                             return null;
                         }

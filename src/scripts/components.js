@@ -9,7 +9,10 @@ window.Components = {
         nav: `
         <div class="nav-container">
             <a href="/" class="nav-logo" aria-label="LA VAGUE home">
-                <img src="/la-vague-red-wordmark.png" alt="LA VAGUE" class="nav-logo-img" width="70" height="60">
+                <picture>
+                    <source srcset="/assets/logo-wordmark.webp" type="image/webp">
+                    <img src="/assets/logo-wordmark.png" alt="LA VAGUE" class="nav-logo-img" width="70" height="60" decoding="async">
+                </picture>
             </a>
             <ul class="nav-links" id="navLinks">
                 <li><a href="/shop" class="nav-link">Shop</a></li>
@@ -55,7 +58,10 @@ window.Components = {
         <aside class="mobile-nav-drawer" id="mobileNavDrawer" role="dialog" aria-modal="true" aria-label="Site navigation" aria-hidden="true">
             <div class="mobile-nav-header">
                 <a href="/" class="mobile-nav-logo" aria-label="LA VAGUE home">
-                    <img src="/la-vague-red-wordmark.png" alt="LA VAGUE" width="56" height="48">
+                    <picture>
+                        <source srcset="/assets/logo-wordmark.webp" type="image/webp">
+                        <img src="/assets/logo-wordmark.png" alt="LA VAGUE" width="56" height="48" loading="lazy" decoding="async">
+                    </picture>
                 </a>
                 <button type="button" class="mobile-nav-close" id="mobileNavClose" aria-label="Close navigation menu">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -93,7 +99,10 @@ window.Components = {
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-brand">
-                    <img src="/la-vague-red-wordmark.png" alt="LA VAGUE" class="footer-logo-img" width="60" height="51">
+                    <picture>
+                        <source srcset="/assets/logo-wordmark.webp" type="image/webp">
+                        <img src="/assets/logo-wordmark.png" alt="LA VAGUE" class="footer-logo-img" width="60" height="51" loading="lazy" decoding="async">
+                    </picture>
                     <p class="footer-tagline">Ride the wave. Timeless streetwear for the modern individual.</p>
                     <div class="social-links">
                         <a href="https://www.instagram.com/lavague_ng/" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="Instagram">
@@ -308,9 +317,14 @@ window.Components = {
 
 async function initPrelaunchGate() {
     try {
-        const res = await fetch('/api/config/settings', { cache: 'no-store', credentials: 'include' });
-        if (!res.ok) return;
-        const data = await res.json();
+        let data = null;
+        if (window.GlobalSettings && typeof window.GlobalSettings.fetchSettingsData === 'function') {
+            data = await window.GlobalSettings.fetchSettingsData();
+        } else {
+            const res = await fetch('/api/config/settings', { cache: 'no-store', credentials: 'include' });
+            if (!res.ok) return;
+            data = await res.json();
+        }
         const gateConfig = data?.settings?.prelaunchGate;
         if (!gateConfig || !gateConfig.lockEnabled || gateConfig.unlocked) return;
         if (document.getElementById('prelaunchGate')) return;

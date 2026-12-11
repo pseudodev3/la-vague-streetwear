@@ -573,6 +573,7 @@ export default function (productService, inventoryService) {
                     );
                 }
             }
+            cacheService.del('store_settings_all');
             res.json({ success: true, message: 'Settings updated' });
         })
     );

@@ -63,9 +63,9 @@ function replaceMetaTag(html, attrName, attrValue, newContent) {
     );
     const replacement = `<meta ${attrName}="${attrValue}" content="${escapeHtml(newContent)}">`;
     if (pattern.test(html)) {
-        return html.replace(pattern, replacement);
+        return html.replace(pattern, () => replacement);
     }
-    return html.replace('</head>', `    ${replacement}\n</head>`);
+    return html.replace('</head>', () => `    ${replacement}\n</head>`);
 }
 
 export function buildProductStructuredData(product, options = {}) {
@@ -209,7 +209,7 @@ export function injectProductSEO(html, product, options = {}) {
     const structuredData = buildProductStructuredData(product, options);
 
     let updated = html;
-    updated = updated.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+    updated = updated.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`);
     updated = replaceMetaTag(updated, 'name', 'description', plainDescription);
     updated = replaceMetaTag(updated, 'property', 'og:title', title);
     updated = replaceMetaTag(updated, 'property', 'og:description', plainDescription);
@@ -225,29 +225,29 @@ export function injectProductSEO(html, product, options = {}) {
 
     const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`;
     if (/<link\s+rel=["']canonical["'][^>]*>/i.test(updated)) {
-        updated = updated.replace(/<link\s+rel=["']canonical["'][^>]*>/i, canonicalTag);
+        updated = updated.replace(/<link\s+rel=["']canonical["'][^>]*>/i, () => canonicalTag);
     } else {
-        updated = updated.replace('</head>', `    ${canonicalTag}\n</head>`);
+        updated = updated.replace('</head>', () => `    ${canonicalTag}\n</head>`);
     }
 
     const schemaScript = `<script id="productStructuredData" type="application/ld+json">${safeJsonLd(structuredData)}</script>`;
     if (/<script\s+id=["']productStructuredData["'][^>]*>[\s\S]*?<\/script>/i.test(updated)) {
         updated = updated.replace(
             /<script\s+id=["']productStructuredData["'][^>]*>[\s\S]*?<\/script>/i,
-            schemaScript
+            () => schemaScript
         );
     } else {
-        updated = updated.replace('</head>', `    ${schemaScript}\n</head>`);
+        updated = updated.replace('</head>', () => `    ${schemaScript}\n</head>`);
     }
 
     // Hydrate initial visible semantic headings for crawlers
     updated = updated.replace(
         /<h1\s+class="product-title"\s+id="productTitle">[^<]*<\/h1>/i,
-        `<h1 class="product-title" id="productTitle">${escapeHtml(product.name)}</h1>`
+        () => `<h1 class="product-title" id="productTitle">${escapeHtml(product.name)}</h1>`
     );
     updated = updated.replace(
         /<span\s+id="breadcrumbProduct">[^<]*<\/span>/i,
-        `<span id="breadcrumbProduct">${escapeHtml(product.name)}</span>`
+        () => `<span id="breadcrumbProduct">${escapeHtml(product.name)}</span>`
     );
 
     return updated;

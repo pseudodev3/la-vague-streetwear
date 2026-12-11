@@ -216,9 +216,14 @@ async function initLaunchCountdown() {
     if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
 
     try {
-        const response = await fetch(`${API_URL}/config/settings`, { cache: 'no-store' });
-        if (!response.ok) return;
-        const data = await response.json();
+        let data = null;
+        if (window.GlobalSettings && typeof window.GlobalSettings.fetchSettingsData === 'function') {
+            data = await window.GlobalSettings.fetchSettingsData();
+        } else {
+            const response = await fetch(`${API_URL}/config/settings`, { cache: 'no-store' });
+            if (!response.ok) return;
+            data = await response.json();
+        }
         const countdown = data?.settings?.launchCountdown;
         if (!countdown || !countdown.enabled || !countdown.targetDate) {
             container.hidden = true;
@@ -276,7 +281,9 @@ const HomeAPI = {
             const response = await fetch(`${API_URL}/products`);
             if (!response.ok) throw new Error('Failed to fetch products');
             const data = await response.json();
-            return data.products || [];
+            const products = data.products || [];
+            window.StorefrontCache?.setProducts(products);
+            return products;
         } catch (error) {
             console.warn('API unavailable; live products cannot be loaded');
             return null;
@@ -318,20 +325,18 @@ function renderStarRating(rating) {
     return html;
 }
 
-async function renderFeaturedProducts() {
+function renderFeaturedGrid(apiProducts) {
     if (!elements.featuredProducts) return;
 
     elements.featuredProducts.classList.remove('featured-grid-ranked', 'featured-grid-single');
     elements.featuredProducts.style.removeProperty('--featured-rank-count');
     let featured = [];
-    
-    // Try to get from API first
-    const apiProducts = await HomeAPI.getProducts();
+
     if (apiProducts && apiProducts.length > 0) {
         const products = apiProducts.map(transformProduct);
         featured = products.filter(p => p.tags.includes('bestseller')).slice(0, 4);
     }
-    
+
     if (apiProducts === null) {
         elements.featuredProducts.innerHTML = '<div class="store-unavailable-state"><h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p></div>';
         return;
@@ -346,12 +351,16 @@ async function renderFeaturedProducts() {
         elements.featuredProducts.innerHTML = '<div class="store-unavailable-state"><p>No products are available right now.</p></div>';
         return;
     }
-    
+
     elements.featuredProducts.classList.toggle('featured-grid-ranked', featured.length > 1);
     elements.featuredProducts.classList.toggle('featured-grid-single', featured.length === 1);
     if (featured.length > 1) {
         elements.featuredProducts.style.setProperty('--featured-rank-count', String(Math.min(featured.length, 4)));
     }
+
+    const optimizeImg = url =>
+        window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
 
     elements.featuredProducts.innerHTML = featured.map((product, index) => {
         const inventory = typeof product.inventory === 'string'
@@ -373,13 +382,15 @@ async function renderFeaturedProducts() {
         }
 
         const categoryName = CATEGORIES.find(category => category.id === product.category)?.name || product.category;
-        const firstImage = product.images?.[0] || { src: '/la-vague-red-wordmark.png', alt: product.name };
+        const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
         const secondImage = product.images?.[1] || null;
-        const firstSrc = homeEscapeHTML(homeSafeURL(firstImage.src, { allowDataImage: true }) || '/la-vague-red-wordmark.png');
+        const validatedFirst = homeSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
+        const firstSrc = homeEscapeHTML(optimizeImg(validatedFirst));
         const firstAlt = homeEscapeHTML(firstImage.alt || product.name);
-        const secondSrc = secondImage
-            ? homeEscapeHTML(homeSafeURL(secondImage.src, { allowDataImage: true }))
+        const validatedSecond = secondImage
+            ? homeSafeURL(secondImage.src, { allowDataImage: true })
             : '';
+        const secondSrc = validatedSecond ? homeEscapeHTML(optimizeImg(validatedSecond)) : '';
         const secondAlt = secondImage ? homeEscapeHTML(secondImage.alt || product.name) : '';
         const safeSlug = homeEscapeHTML(product.slug || product.id || '');
         const reviewCount = Math.max(0, Number.parseInt(product.review_count, 10) || 0);
@@ -390,8 +401,8 @@ async function renderFeaturedProducts() {
                 ${badgeHtml}
                 <span class="product-rank" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
                 ${index === 0 ? '<span class="product-rank-flag">Most Wanted</span>' : ''}
-                <img src="${firstSrc}" alt="${firstAlt}" class="product-image" loading="lazy">
-                ${secondSrc ? `<img src="${secondSrc}" alt="${secondAlt}" class="product-image-hover" loading="lazy">` : ''}
+                <img src="${firstSrc}" alt="${firstAlt}" class="product-image" loading="lazy" decoding="async">
+                ${secondSrc ? `<img src="${secondSrc}" alt="${secondAlt}" class="product-image-hover" loading="lazy" decoding="async">` : ''}
                 <div class="product-quick-bar" aria-hidden="true">
                     <span>${isSoldOut ? 'Sold Out' : 'View Piece'}</span>
                 </div>
@@ -414,6 +425,22 @@ async function renderFeaturedProducts() {
         </article>
     `;
     }).join('');
+}
+
+async function renderFeaturedProducts() {
+    if (!elements.featuredProducts) return;
+
+    const cachedProducts = window.StorefrontCache?.getProducts();
+    if (cachedProducts && cachedProducts.length > 0) {
+        renderFeaturedGrid(cachedProducts);
+        initRevealAnimations();
+    }
+
+    const apiProducts = await HomeAPI.getProducts();
+    if (apiProducts === null && cachedProducts && cachedProducts.length > 0) {
+        return;
+    }
+    renderFeaturedGrid(apiProducts);
 }
 
 // ==========================================

@@ -142,8 +142,10 @@
         }
 
         container.innerHTML = items.map(item => {
+            const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+            const validated = safeURL(item.image, { allowDataImage: true }) || fallbackLogo;
             const image = escapeHTML(
-                safeURL(item.image, { allowDataImage: true }) || '/la-vague-red-wordmark.png'
+                window.BrowserMedia?.optimizeImageURL(validated, { width: 200 }) || validated
             );
             const name = escapeHTML(item.name);
             const color = escapeHTML(item.color || '');
@@ -153,7 +155,7 @@
 
             return `
                 <div class="order-item">
-                    <img src="${image}" alt="${name}" class="order-item-image">
+                    <img src="${image}" alt="${name}" class="order-item-image" loading="lazy" decoding="async">
                     <div class="order-item-details">
                         <div class="order-item-name">${name}</div>
                         <div class="order-item-variant">${color} / ${size} × ${quantity}</div>
