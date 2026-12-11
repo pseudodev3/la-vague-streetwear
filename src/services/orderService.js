@@ -1,8 +1,9 @@
 import crypto from 'crypto';
-import { query, USE_POSTGRES } from '../config/db.js';
+import { db, query, USE_POSTGRES } from '../config/db.js';
 import { APIError } from '../middleware/errorHandler.js';
 import { initializeTransaction } from './paymentService.js';
 import { normalizeEmail, legacyGmailDotStripped } from '../utils/sanitization.js';
+import { RESERVATION_TTL_MINUTES } from './inventory.js';
 
 async function getCheckoutSettings() {
     const result = await query(
@@ -17,31 +18,85 @@ async function getCheckoutSettings() {
     };
 }
 
-async function countCompletedCouponUses(couponId, customerEmail = null) {
+function parseJsonArray(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value !== 'string' || !value.trim()) return [];
+    try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+async function countActiveCouponUses(couponId, customerEmail = null, runner = query) {
+    const activePendingClause = USE_POSTGRES
+        ? `(o.payment_status = 'pending' AND o.created_at > NOW() - INTERVAL '${RESERVATION_TTL_MINUTES} minutes')`
+        : `(o.payment_status = 'pending' AND o.created_at > datetime('now', '-${RESERVATION_TTL_MINUTES} minutes'))`;
+
     let sql = `
         SELECT COUNT(*) AS count
         FROM coupon_usage cu
         JOIN orders o ON o.id = cu.order_id
         WHERE cu.coupon_id = $1
-          AND (o.payment_method <> 'paystack' OR o.payment_status = 'paid')
+          AND (
+              o.payment_method <> 'paystack'
+              OR o.payment_status = 'paid'
+              OR ${activePendingClause}
+          )
     `;
     const params = [couponId];
 
     if (customerEmail) {
-        sql += ' AND cu.customer_email = $2';
+        sql += ' AND LOWER(cu.customer_email) = LOWER($2)';
         params.push(customerEmail);
     }
 
-    const result = await query(sql, params);
+    const result = await runner(sql, params);
     return Number(result.rows[0]?.count || 0);
 }
 
-async function getValidCoupon(discountCode, subtotal, customerEmail) {
+function assertCouponApplicableToItems(coupon, validatedItems = []) {
+    if (!Array.isArray(validatedItems) || validatedItems.length === 0) return;
+
+    const allowedCategories = parseJsonArray(coupon.applicable_categories)
+        .map(c => String(c || '').trim().toLowerCase())
+        .filter(Boolean);
+    if (allowedCategories.length > 0) {
+        const matchesCategory = validatedItems.some(item =>
+            allowedCategories.includes(String(item.category || '').trim().toLowerCase())
+        );
+        if (!matchesCategory) {
+            throw new APIError('Coupon does not apply to items in your cart.', 400, 'INVALID_COUPON');
+        }
+    }
+
+    const allowedProducts = parseJsonArray(coupon.applicable_products)
+        .map(id => String(id || '').trim())
+        .filter(Boolean);
+    if (allowedProducts.length > 0) {
+        const matchesProduct = validatedItems.some(item =>
+            allowedProducts.includes(String(item.id || '').trim())
+        );
+        if (!matchesProduct) {
+            throw new APIError('Coupon does not apply to items in your cart.', 400, 'INVALID_COUPON');
+        }
+    }
+}
+
+export async function getValidCoupon(
+    discountCode,
+    subtotal,
+    customerEmail,
+    validatedItems = [],
+    { runner = query, lockRow = false } = {}
+) {
     if (!discountCode) return null;
 
     const isActive = USE_POSTGRES ? true : 1;
-    const result = await query(
-        'SELECT * FROM coupons WHERE code = $1 AND is_active = $2',
+    const lockClause = USE_POSTGRES && lockRow ? ' FOR UPDATE' : '';
+    const result = await runner(
+        `SELECT * FROM coupons WHERE code = $1 AND is_active = $2${lockClause}`,
         [String(discountCode).trim().toUpperCase(), isActive]
     );
     const coupon = result.rows[0];
@@ -58,15 +113,17 @@ async function getValidCoupon(discountCode, subtotal, customerEmail) {
         throw new APIError('Order does not meet the coupon minimum.', 400, 'INVALID_COUPON');
     }
 
+    assertCouponApplicableToItems(coupon, validatedItems);
+
     if (coupon.usage_limit) {
-        const completedUses = await countCompletedCouponUses(coupon.id);
-        if (completedUses >= Number(coupon.usage_limit)) {
+        const activeUses = await countActiveCouponUses(coupon.id, null, runner);
+        if (activeUses >= Number(coupon.usage_limit)) {
             throw new APIError('Coupon usage limit has been reached.', 400, 'INVALID_COUPON');
         }
     }
 
-    if (coupon.per_customer_limit) {
-        const customerUses = await countCompletedCouponUses(coupon.id, customerEmail);
+    if (coupon.per_customer_limit && customerEmail) {
+        const customerUses = await countActiveCouponUses(coupon.id, customerEmail, runner);
         if (customerUses >= Number(coupon.per_customer_limit)) {
             throw new APIError(
                 'Coupon usage limit reached for this customer.',
@@ -137,6 +194,7 @@ export async function createOrder(orderData, productService, inventoryService, o
         validatedItems.push({
             id: product.id,
             name: product.name,
+            category: product.category || '',
             price: Number(product.price),
             quantity,
             color: item.color,
@@ -147,7 +205,7 @@ export async function createOrder(orderData, productService, inventoryService, o
 
     const settings = await getCheckoutSettings();
     const normalizedShippingMethod = shippingMethod === 'express' ? 'express' : 'standard';
-    const coupon = await getValidCoupon(discountCode, calculatedSubtotal, customerEmail);
+    const coupon = await getValidCoupon(discountCode, calculatedSubtotal, customerEmail, validatedItems);
     const calculatedDiscount = calculateCouponDiscount(coupon, calculatedSubtotal);
 
     let calculatedShipping;
@@ -179,32 +237,78 @@ export async function createOrder(orderData, productService, inventoryService, o
     try {
         await inventoryService.reserveItems(validatedItems, orderId);
 
-        await query(
-            `INSERT INTO orders (
-                id, customer_name, customer_email, customer_phone, shipping_address,
-                items, subtotal, shipping_cost, discount, total, payment_method, notes
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-            [
-                orderId,
-                customerName,
-                customerEmail,
-                customerPhone,
-                JSON.stringify(shippingAddress),
-                JSON.stringify(validatedItems),
-                calculatedSubtotal,
-                calculatedShipping,
-                calculatedDiscount,
-                calculatedTotal,
-                paymentMethod,
-                notes || ''
-            ]
-        );
-
-        if (coupon) {
+        if (USE_POSTGRES && coupon) {
+            // Serialize concurrent checkouts claiming a limited-use coupon via FOR UPDATE
+            const client = await db.connect();
+            const txQuery = (text, params = []) => client.query(text, params);
+            try {
+                await client.query('BEGIN');
+                await getValidCoupon(discountCode, calculatedSubtotal, customerEmail, validatedItems, {
+                    runner: txQuery,
+                    lockRow: true
+                });
+                await txQuery(
+                    `INSERT INTO orders (
+                        id, customer_name, customer_email, customer_phone, shipping_address,
+                        items, subtotal, shipping_cost, discount, total, payment_method, notes
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+                    [
+                        orderId,
+                        customerName,
+                        customerEmail,
+                        customerPhone,
+                        JSON.stringify(shippingAddress),
+                        JSON.stringify(validatedItems),
+                        calculatedSubtotal,
+                        calculatedShipping,
+                        calculatedDiscount,
+                        calculatedTotal,
+                        paymentMethod,
+                        notes || ''
+                    ]
+                );
+                await txQuery(
+                    'INSERT INTO coupon_usage (coupon_id, order_id, customer_email, discount_amount) VALUES ($1, $2, $3, $4)',
+                    [coupon.id, orderId, customerEmail, calculatedDiscount]
+                );
+                await client.query('COMMIT');
+            } catch (txError) {
+                await client.query('ROLLBACK').catch(() => {});
+                throw txError;
+            } finally {
+                client.release();
+            }
+        } else {
+            if (coupon) {
+                await getValidCoupon(discountCode, calculatedSubtotal, customerEmail, validatedItems);
+            }
             await query(
-                'INSERT INTO coupon_usage (coupon_id, order_id, customer_email, discount_amount) VALUES ($1, $2, $3, $4)',
-                [coupon.id, orderId, customerEmail, calculatedDiscount]
+                `INSERT INTO orders (
+                    id, customer_name, customer_email, customer_phone, shipping_address,
+                    items, subtotal, shipping_cost, discount, total, payment_method, notes
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+                [
+                    orderId,
+                    customerName,
+                    customerEmail,
+                    customerPhone,
+                    JSON.stringify(shippingAddress),
+                    JSON.stringify(validatedItems),
+                    calculatedSubtotal,
+                    calculatedShipping,
+                    calculatedDiscount,
+                    calculatedTotal,
+                    paymentMethod,
+                    notes || ''
+                ]
             );
+
+            if (coupon) {
+                await query(
+                    'INSERT INTO coupon_usage (coupon_id, order_id, customer_email, discount_amount) VALUES ($1, $2, $3, $4)',
+                    [coupon.id, orderId, customerEmail, calculatedDiscount]
+                );
+            }
         }
 
         let paystackData = null;

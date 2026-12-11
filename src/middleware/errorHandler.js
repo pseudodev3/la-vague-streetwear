@@ -70,10 +70,15 @@ export const globalErrorHandler = (err, req, res, next) => {
         userAgent: req.headers['user-agent']
     });
 
-    // Send response
+    // Send response — hide raw internal messages for unexpected 5xx errors in production
+    const clientMessage =
+        process.env.NODE_ENV === 'production' && statusCode >= 500 && !err.isOperational
+            ? 'Internal server error'
+            : message;
+
     res.status(statusCode).json({
         success: false,
-        error: message,
+        error: clientMessage,
         code: errorCode,
         ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
     });

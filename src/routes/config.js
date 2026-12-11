@@ -52,8 +52,14 @@ const prelaunchLimiter = rateLimit({
     message: { success: false, error: 'Too many access attempts, please try again later.', code: 'RATE_LIMIT' }
 });
 
+const EPHEMERAL_PRELAUNCH_SEED = crypto.randomBytes(32).toString('hex');
+
 function getPrelaunchSecret() {
-    const seed = process.env.PRELAUNCH_COOKIE_SECRET || process.env.ADMIN_PASSWORD || process.env.DATABASE_URL || 'la-vague-prelaunch-secret';
+    const seed =
+        process.env.PRELAUNCH_COOKIE_SECRET ||
+        process.env.ADMIN_PASSWORD ||
+        process.env.DATABASE_URL ||
+        EPHEMERAL_PRELAUNCH_SEED;
     return crypto.createHash('sha256').update(`prelaunch:${seed}`).digest();
 }
 
@@ -201,6 +207,7 @@ router.post(
 
 router.post(
     '/contact',
+    csrfProtection,
     contactLimiter,
     validateContactForm,
     asyncHandler(async (req, res) => {

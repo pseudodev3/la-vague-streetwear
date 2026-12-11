@@ -105,10 +105,23 @@ app.use((req, res, next) => {
 });
 
 if (process.env.NODE_ENV === 'production') {
+    const allowedHosts = new Set(
+        [
+            'la-vague.store',
+            'www.la-vague.store',
+            'la-vague-api.onrender.com',
+            process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).host : null,
+            process.env.RENDER_EXTERNAL_HOSTNAME || null
+        ].filter(Boolean)
+    );
+    const fallbackHost = process.env.RENDER_EXTERNAL_HOSTNAME || 'la-vague-api.onrender.com';
+
     app.use((req, res, next) => {
         const protocol = req.headers['x-forwarded-proto'] || req.protocol;
         if (protocol !== 'https') {
-            return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+            const incomingHost = String(req.headers.host || '').trim().toLowerCase();
+            const safeHost = allowedHosts.has(incomingHost) ? incomingHost : fallbackHost;
+            return res.redirect(301, `https://${safeHost}${req.originalUrl}`);
         }
         next();
     });

@@ -43,8 +43,7 @@ function getTransporter() {
                 pass: process.env.BREVO_PASS || process.env.SMTP_PASS
             },
             tls: {
-                // Essential for many cloud environments to prevent handshake hangs
-                rejectUnauthorized: false,
+                rejectUnauthorized: true,
                 minVersion: 'TLSv1.2'
             },
             connectionTimeout: 20000, // 20 seconds

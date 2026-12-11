@@ -8,7 +8,7 @@ import { query, USE_POSTGRES } from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
 import { cacheService } from '../utils/cache.js';
 import { validateUpdateOrderStatus, validateAdminLogin, validateAdminPasswordChange } from '../middleware/validation.js';
-import { upload } from '../middleware/upload.js';
+import { upload, validateUploadedImages } from '../middleware/upload.js';
 import { campaignKeys, validateAnnouncementSettings } from '../utils/announcements.js';
 import {
     sendOrderConfirmation,
@@ -34,6 +34,25 @@ const authLimiter = rateLimit({
     skipSuccessfulRequests: true,
     message: { success: false, error: 'Too many login attempts.', code: 'RATE_LIMIT' }
 });
+
+const ALLOWED_REVIEW_STATUSES = new Set(['pending', 'approved', 'rejected']);
+
+function clampInt(raw, fallback, min, max) {
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, parsed));
+}
+
+export function escapeCsvCell(value) {
+    let text = value === null || value === undefined ? '' : String(value);
+    if (/^[=+\-@\t\r]/.test(text)) {
+        text = `'${text}`;
+    }
+    if (/[",\r\n]/.test(text)) {
+        return `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+}
 
 const safeParseJSON = (str, defaultValue = null) => {
     if (!str || str === 'null' || str === 'undefined') return defaultValue;
@@ -328,7 +347,7 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { period = '30d' } = req.query;
-            const days = parseInt(period) || 30;
+            const days = clampInt(period, 30, 1, 365);
             const dateFormat = USE_POSTGRES ? 'DATE(created_at)' : 'date(created_at)';
             const interval = USE_POSTGRES ? `NOW() - INTERVAL '${days} days'` : `datetime('now', '-${days} days')`;
 
@@ -363,7 +382,7 @@ export default function (productService, inventoryService) {
             });
             const topProducts = Object.values(productSales)
                 .sort((a, b) => b.totalQty - a.totalQty)
-                .slice(0, parseInt(limit));
+                .slice(0, clampInt(limit, 10, 1, 100));
             res.json({ success: true, products: topProducts });
         })
     );
@@ -392,7 +411,12 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { category, search, limit, offset } = req.query;
-            const products = await productService.getAll({ category, search, limit, offset });
+            const products = await productService.getAll({
+                category,
+                search,
+                limit: clampInt(limit, 100, 1, 200),
+                offset: clampInt(offset, 0, 0, 100000)
+            });
             res.json({ success: true, products });
         })
     );
@@ -434,6 +458,7 @@ export default function (productService, inventoryService) {
         '/products',
         verifyAdminSession,
         upload.array('images', 5),
+        validateUploadedImages,
         asyncHandler(async (req, res) => {
             const product = await productService.create(req.body, req.files);
             cacheService.del('products_all');
@@ -445,6 +470,7 @@ export default function (productService, inventoryService) {
         '/products/:id',
         verifyAdminSession,
         upload.array('images', 5),
+        validateUploadedImages,
         asyncHandler(async (req, res) => {
             const product = await productService.update(req.params.id, req.body, req.files);
             cacheService.del('products_all');
@@ -498,7 +524,7 @@ export default function (productService, inventoryService) {
                 params.push(productId);
             }
             sql += ` ORDER BY created_at DESC LIMIT ${USE_POSTGRES ? `$${params.length + 1}` : '?'} OFFSET ${USE_POSTGRES ? `$${params.length + 2}` : '?'}`;
-            params.push(parseInt(limit), parseInt(offset));
+            params.push(clampInt(limit, 50, 1, 200), clampInt(offset, 0, 0, 100000));
             const result = await query(sql, params);
             res.json({ success: true, movements: result.rows });
         })
@@ -681,7 +707,10 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { id } = req.params;
-            const { status } = req.body;
+            const status = String(req.body?.status || '').trim().toLowerCase();
+            if (!ALLOWED_REVIEW_STATUSES.has(status)) {
+                throw new APIError('Invalid review status', 400, 'VALIDATION_ERROR');
+            }
 
             // Get the review to find the product_id
             const reviewResult = await query('SELECT product_id FROM reviews WHERE id = $1', [id]);
@@ -828,7 +857,7 @@ export default function (productService, inventoryService) {
                 params.push(`%${search}%`);
             }
             sql += ` GROUP BY customer_email ORDER BY last_order_date DESC LIMIT ${USE_POSTGRES ? `$${params.length + 1}` : '?'} OFFSET ${USE_POSTGRES ? `$${params.length + 2}` : '?'}`;
-            params.push(parseInt(limit), parseInt(offset));
+            params.push(clampInt(limit, 50, 1, 200), clampInt(offset, 0, 0, 100000));
             const result = await query(sql, params);
             res.json({ success: true, customers: result.rows });
         })
@@ -872,8 +901,10 @@ export default function (productService, inventoryService) {
                 params.push(endDate);
             }
             const result = await query(sql, params);
-            // Simplified CSV generation
-            const csv = `Order ID,Customer,Total,Status,Date\n${result.rows.map(o => `${o.id},${o.customer_name},${o.total},${o.order_status},${o.created_at}`).join('\n')}`;
+            const csvRows = result.rows.map(o =>
+                [o.id, o.customer_name, o.total, o.order_status, o.created_at].map(escapeCsvCell).join(',')
+            );
+            const csv = `Order ID,Customer,Total,Status,Date\n${csvRows.join('\n')}`;
             res.setHeader('Content-Type', 'text/csv');
             res.setHeader('Content-Disposition', 'attachment; filename=orders.csv');
             res.send(csv);
@@ -960,7 +991,7 @@ export default function (productService, inventoryService) {
             });
             const products = Object.values(productSales)
                 .sort((a, b) => b.revenue - a.revenue)
-                .slice(0, parseInt(limit));
+                .slice(0, clampInt(limit, 10, 1, 100));
             res.json({ success: true, products });
         })
     );
@@ -1020,7 +1051,7 @@ export default function (productService, inventoryService) {
                 params.push(action);
             }
             sql += ` ORDER BY created_at DESC LIMIT ${USE_POSTGRES ? `$${params.length + 1}` : '?'} OFFSET ${USE_POSTGRES ? `$${params.length + 2}` : '?'}`;
-            params.push(parseInt(limit), parseInt(offset));
+            params.push(clampInt(limit, 50, 1, 200), clampInt(offset, 0, 0, 100000));
             const result = await query(sql, params);
             res.json({ success: true, logs: result.rows });
         })
@@ -1083,7 +1114,10 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const result = await query('SELECT * FROM products ORDER BY name');
-            const csv = `ID,Name,Price,Inventory\n${result.rows.map(p => `${p.id},"${p.name}",${p.price},"${p.inventory}"`).join('\n')}`;
+            const csvRows = result.rows.map(p =>
+                [p.id, p.name, p.price, p.inventory].map(escapeCsvCell).join(',')
+            );
+            const csv = `ID,Name,Price,Inventory\n${csvRows.join('\n')}`;
             res.setHeader('Content-Type', 'text/csv');
             res.setHeader('Content-Disposition', 'attachment; filename=products.csv');
             res.send(csv);

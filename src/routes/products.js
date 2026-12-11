@@ -4,7 +4,7 @@ import rateLimit from 'express-rate-limit';
 import { asyncHandler, APIError } from '../middleware/errorHandler.js';
 import { query, USE_POSTGRES } from '../config/db.js';
 import { csrfProtection } from '../middleware/csrf.js';
-import { validateReview } from '../middleware/validation.js';
+import { validateReview, validateWaitlist } from '../middleware/validation.js';
 import { sendReviewConfirmationEmail, sendNewReviewNotification } from '../../email-templates/index.js';
 import { cacheService } from '../utils/cache.js';
 
@@ -14,6 +14,12 @@ const reviewLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     message: { success: false, error: 'Too many review submissions, please try again later.' }
+});
+
+const waitlistLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { success: false, error: 'Too many waitlist requests, please try again later.' }
 });
 
 const safeParseJSON = (val, defaultValue = null) => {
@@ -181,14 +187,19 @@ router.post('/:id/reviews', csrfProtection, reviewLimiter, validateReview, async
 
 
 // Join waitlist
-router.post('/:id/waitlist', csrfProtection, asyncHandler(async (req, res) => {
+router.post('/:id/waitlist', csrfProtection, waitlistLimiter, validateWaitlist, asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const { email, name, variantKey } = req.body;
+    const { email, name = '', variantKey = '' } = req.body;
+
+    const productResult = await query('SELECT id FROM products WHERE id = $1 OR slug = $1', [id]);
+    if (productResult.rows.length === 0) {
+        throw new APIError('Product not found', 404, 'NOT_FOUND');
+    }
 
     await query(`
         INSERT INTO waitlist (product_id, customer_email, customer_name, variant_key, status)
         VALUES ($1, $2, $3, $4, 'waiting')
-    `, [id, email, name, variantKey]);
+    `, [productResult.rows[0].id, email, name, variantKey]);
 
     res.json({ success: true, message: 'Added to waitlist' });
 }));
