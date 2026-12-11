@@ -11,10 +11,13 @@ async function getCheckoutSettings() {
     );
     const settings = Object.fromEntries(result.rows.map(row => [row.key, Number(row.value)]));
 
+    const parseAmount = (value, fallback) =>
+        Number.isFinite(value) && value >= 0 ? value : fallback;
+
     return {
-        standardShippingRate: settings.standardShippingRate || 10000,
-        expressShippingRate: settings.expressShippingRate || 25000,
-        freeShippingThreshold: settings.freeShippingThreshold || 150000
+        standardShippingRate: parseAmount(settings.standardShippingRate, 10000),
+        expressShippingRate: parseAmount(settings.expressShippingRate, 25000),
+        freeShippingThreshold: parseAmount(settings.freeShippingThreshold, 150000)
     };
 }
 
