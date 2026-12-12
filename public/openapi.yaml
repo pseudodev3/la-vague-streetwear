@@ -1,224 +1,223 @@
 openapi: 3.0.3
 info:
-  title: LA VAGUE API
-  description: |
-    Backend API for LA VAGUE Streetwear e-commerce platform.
-    
-    ## Authentication
-    Admin login creates a server-backed session in an HttpOnly `la_vague_admin_session` cookie. The session key is never returned to browser JavaScript.
-    
-    ## Rate Limiting
-    - General API: 100 requests per 15 minutes per IP
-    - Order creation: 5 requests per hour per IP
-    - Admin login: 5 attempts per 15 minutes per IP
-    
-    ## CSRF Protection
-    State-changing endpoints (POST, PUT, DELETE) require a CSRF token obtained from `/api/csrf-token`.
-  version: 1.2.0
-  contact:
-    name: LA VAGUE Support
-    email: support@la-vague.store
-  license:
-    name: Private
-    
-servers:
-  - url: https://la-vague-api.onrender.com/api
-    description: Production server
-  - url: http://localhost:3001/api
-    description: Local development
+    title: LA VAGUE API
+    description: |
+        Backend API for LA VAGUE Streetwear e-commerce platform.
 
+        ## Authentication
+        Admin login creates a server-backed session in an HttpOnly `la_vague_admin_session` cookie. The session key is never returned to browser JavaScript.
+
+        ## Rate Limiting
+        - General API: 100 requests per 15 minutes per IP
+        - Order creation: 5 requests per hour per IP
+        - Admin login: 5 attempts per 15 minutes per IP
+
+        ## CSRF Protection
+        State-changing endpoints (POST, PUT, DELETE) require a CSRF token obtained from `/api/csrf-token`.
+    version: 1.2.0
+    contact:
+        name: LA VAGUE Support
+        email: lavaguewears@gmail.com
+    license:
+        name: Private
+
+servers:
+    - url: https://la-vague-api.onrender.com/api
+      description: Production server
+    - url: http://localhost:3001/api
+      description: Local development
 
 tags:
-  - name: Health
-    description: Health check and status endpoints
-  - name: Products
-    description: Product catalog operations
-  - name: Orders
-    description: Order creation and tracking
-  - name: Inventory
-    description: Real-time stock management
-  - name: Reviews
-    description: Product reviews
-  - name: Coupons
-    description: Discount codes and promotions
-  - name: Analytics
-    description: Admin performance insights
-  - name: Privacy
-    description: Privacy rights requests
-  - name: Admin
-    description: Backend management operations
+    - name: Health
+      description: Health check and status endpoints
+    - name: Products
+      description: Product catalog operations
+    - name: Orders
+      description: Order creation and tracking
+    - name: Inventory
+      description: Real-time stock management
+    - name: Reviews
+      description: Product reviews
+    - name: Coupons
+      description: Discount codes and promotions
+    - name: Analytics
+      description: Admin performance insights
+    - name: Privacy
+      description: Privacy rights requests
+    - name: Admin
+      description: Backend management operations
 
 paths:
-  # Health
-  /health:
-    get:
-      tags: [Health]
-      summary: Health check
-      responses:
-        '200':
-          description: OK
+    # Health
+    /health:
+        get:
+            tags: [Health]
+            summary: Health check
+            responses:
+                '200':
+                    description: OK
 
-  # CSRF
-  /csrf-token:
-    get:
-      tags: [Security]
-      summary: Get CSRF token
-      responses:
-        '200':
-          description: Returns CSRF token
+    # CSRF
+    /csrf-token:
+        get:
+            tags: [Security]
+            summary: Get CSRF token
+            responses:
+                '200':
+                    description: Returns CSRF token
 
-  # Products
-  /products:
-    get:
-      tags: [Products]
-      summary: List all products
-      responses:
-        '200':
-          description: Array of products
+    # Products
+    /products:
+        get:
+            tags: [Products]
+            summary: List all products
+            responses:
+                '200':
+                    description: Array of products
 
-  /products/{slug}:
-    get:
-      tags: [Products]
-      summary: Get product by slug
-      parameters:
-        - name: slug
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Single product details
+    /products/{slug}:
+        get:
+            tags: [Products]
+            summary: Get product by slug
+            parameters:
+                - name: slug
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                '200':
+                    description: Single product details
 
-  # Inventory
-  /inventory/check/{productId}:
-    get:
-      tags: [Inventory]
-      summary: Check variant stock
-      description: Get real-time available stock for a specific product variant
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: color
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: size
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Stock information
+    # Inventory
+    /inventory/check/{productId}:
+        get:
+            tags: [Inventory]
+            summary: Check variant stock
+            description: Get real-time available stock for a specific product variant
+            parameters:
+                - name: productId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+                - name: color
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                - name: size
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                '200':
+                    description: Stock information
 
-  # Orders
-  /orders:
-    post:
-      tags: [Orders]
-      summary: Create order
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderRequest'
-      responses:
-        '201':
-          description: Order created
+    # Orders
+    /orders:
+        post:
+            tags: [Orders]
+            summary: Create order
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/OrderRequest'
+            responses:
+                '201':
+                    description: Order created
 
-  /orders/lookup:
-    post:
-      tags: [Orders]
-      summary: Track order
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [orderId, email]
-              properties:
-                orderId: { type: string }
-                email: { type: string }
-      responses:
-        '200':
-          description: Order tracking data
+    /orders/lookup:
+        post:
+            tags: [Orders]
+            summary: Track order
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [orderId, email]
+                            properties:
+                                orderId: { type: string }
+                                email: { type: string }
+            responses:
+                '200':
+                    description: Order tracking data
 
-  # Analytics (Admin Only)
-  /admin/analytics/sales:
-    get:
-      tags: [Analytics]
-      summary: Sales trend data
-      security:
-        - AdminSession: []
-      parameters:
-        - name: period
-          in: query
-          schema:
-            type: string
-            default: "30"
-      responses:
-        '200':
-          description: Daily sales metrics
+    # Analytics (Admin Only)
+    /admin/analytics/sales:
+        get:
+            tags: [Analytics]
+            summary: Sales trend data
+            security:
+                - AdminSession: []
+            parameters:
+                - name: period
+                  in: query
+                  schema:
+                      type: string
+                      default: '30'
+            responses:
+                '200':
+                    description: Daily sales metrics
 
-  /admin/analytics/customers:
-    get:
-      tags: [Analytics]
-      summary: Customer metrics
-      security:
-        - AdminSession: []
-      responses:
-        '200':
-          description: Total customers and lifetime value
+    /admin/analytics/customers:
+        get:
+            tags: [Analytics]
+            summary: Customer metrics
+            security:
+                - AdminSession: []
+            responses:
+                '200':
+                    description: Total customers and lifetime value
 
-  # Privacy rights requests
-  /gdpr/export:
-    post:
-      tags: [Privacy]
-      summary: Request personal-data export
-      description: Self-service export is disabled until requester identity verification is available. Contact support@la-vague.store.
-      responses:
-        '501':
-          description: Identity verification workflow required
+    # Privacy rights requests
+    /gdpr/export:
+        post:
+            tags: [Privacy]
+            summary: Request personal-data export
+            description: Self-service export is disabled until requester identity verification is available. Contact lavaguewears@gmail.com.
+            responses:
+                '501':
+                    description: Identity verification workflow required
 
-  /gdpr/delete:
-    post:
-      tags: [Privacy]
-      summary: Request personal-data deletion
-      description: Self-service deletion is disabled until requester identity verification is available. Contact support@la-vague.store.
-      responses:
-        '501':
-          description: Identity verification workflow required
+    /gdpr/delete:
+        post:
+            tags: [Privacy]
+            summary: Request personal-data deletion
+            description: Self-service deletion is disabled until requester identity verification is available. Contact lavaguewears@gmail.com.
+            responses:
+                '501':
+                    description: Identity verification workflow required
 
-  # Payment Webhooks
-  /payment/webhook:
-    post:
-      tags: [Webhooks]
-      summary: Paystack webhook
-      description: Verifies HMAC signature against rawBody
-      responses:
-        '200':
-          description: Event processed
+    # Payment Webhooks
+    /payment/webhook:
+        post:
+            tags: [Webhooks]
+            summary: Paystack webhook
+            description: Verifies HMAC signature against rawBody
+            responses:
+                '200':
+                    description: Event processed
 
 components:
-  securitySchemes:
-    AdminSession:
-      type: apiKey
-      in: cookie
-      name: la_vague_admin_session
+    securitySchemes:
+        AdminSession:
+            type: apiKey
+            in: cookie
+            name: la_vague_admin_session
 
-  schemas:
-    OrderRequest:
-      type: object
-      required: [customerName, customerEmail, shippingAddress, items, total]
-      properties:
-        customerName: { type: string }
-        customerEmail: { type: string }
-        shippingAddress: { type: object }
-        items: { type: array, items: { type: object } }
-        total: { type: integer }
+    schemas:
+        OrderRequest:
+            type: object
+            required: [customerName, customerEmail, shippingAddress, items, total]
+            properties:
+                customerName: { type: string }
+                customerEmail: { type: string }
+                shippingAddress: { type: object }
+                items: { type: array, items: { type: object } }
+                total: { type: integer }

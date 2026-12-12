@@ -476,7 +476,11 @@ async function loadSettings() {
         };
 
         if (storeName) storeName.value = settings.storeName || 'LA VAGUE';
-        if (supportEmail) supportEmail.value = settings.supportEmail || 'support@la-vague.store';
+        if (supportEmail) supportEmail.value = settings.supportEmail || 'lavaguewears@gmail.com';
+        const notifyNewOrderEl = document.getElementById('settingNewOrderEmail');
+        const notifyLowStockEl = document.getElementById('settingLowStockEmail');
+        if (notifyNewOrderEl) notifyNewOrderEl.checked = settings.notifyNewOrderEmail !== 'false';
+        if (notifyLowStockEl) notifyLowStockEl.checked = settings.notifyLowStockEmail !== 'false';
         if (freeShipping) {
             freeShipping.value =
                 settings.freeShippingThreshold !== undefined && settings.freeShippingThreshold !== ''
@@ -3093,11 +3097,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 lagos_far_outskirts: parseSettingInt('settingRateLagosFarOutskirts', 8000)
             };
 
+            const notifyNewOrderEmail = document.getElementById('settingNewOrderEmail')?.checked ?? true;
+            const notifyLowStockEmail = document.getElementById('settingLowStockEmail')?.checked ?? true;
+
             const settings = {
                 storeName: document.getElementById('settingStoreName')?.value,
-                supportEmail: document.getElementById('settingSupportEmail')?.value,
+                supportEmail: document.getElementById('settingSupportEmail')?.value?.trim() || 'lavaguewears@gmail.com',
                 freeShippingThreshold: String(parseSettingInt('settingFreeShipping', 150000)),
                 shippingRates,
+                notifyNewOrderEmail: String(notifyNewOrderEmail),
+                notifyLowStockEmail: String(notifyLowStockEmail),
                 announcementEnabled: String(announcementEnabled),
                 announcementMessage: document.getElementById('settingAnnouncementMessage').value.trim(),
                 announcementStartsAt: start ? new Date(start).toISOString() : '',

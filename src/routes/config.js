@@ -216,8 +216,24 @@ router.post(
     contactLimiter,
     validateContactForm,
     asyncHandler(async (req, res) => {
-        const { name, email, subject, message } = req.body;
-        await sendContactNotification({ name, email, subject, message });
+        const { name, email, subject, message, phone = '', orderNumber = '' } = req.body;
+        const settings = await getSettingsMap();
+        const emailResult = await sendContactNotification({
+            name,
+            email,
+            subject,
+            message,
+            phone,
+            orderNumber,
+            to: settings.supportEmail
+        });
+        if (!emailResult?.success) {
+            return res.status(503).json({
+                success: false,
+                error: 'Unable to send your message right now. Please email us directly at lavaguewears@gmail.com or message us on WhatsApp.',
+                code: 'EMAIL_UNAVAILABLE'
+            });
+        }
         res.json({ success: true, message: 'Message sent successfully' });
     })
 );

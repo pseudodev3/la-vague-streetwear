@@ -46,7 +46,8 @@ const LAGOS_ZONES = [
     }
 ];
 
-const LAGOS_ZONE_MAP = Object.fromEntries(LAGOS_ZONES.map(zone => [zone.id, zone]));
+let lagosZones = [...LAGOS_ZONES];
+let lagosZoneMap = Object.fromEntries(lagosZones.map(zone => [zone.id, zone]));
 
 const state = {
     cart: Array.isArray(window.CartState?.cart) ? window.CartState.cart : [],
@@ -206,7 +207,7 @@ function refreshLagosAreaOptions(subtotal) {
         state.settings.freeShippingThreshold === 0 ||
         subtotal >= state.settings.freeShippingThreshold;
     Array.from(elements.deliveryZone.options).forEach(option => {
-        const zone = LAGOS_ZONE_MAP[option.value];
+        const zone = lagosZoneMap[option.value];
         if (!zone) return;
         const rate = state.settings.shippingRates[zone.id] ?? DEFAULT_SHIPPING_RATES[zone.id];
         const feeText = qualifiesFree || rate === 0 ? 'FREE' : CurrencyConfig.formatPrice(rate);
@@ -236,7 +237,7 @@ function updateShippingState() {
         const zoneKey = String(elements.deliveryZone?.value || '')
             .trim()
             .toLowerCase();
-        const zone = LAGOS_ZONE_MAP[zoneKey];
+        const zone = lagosZoneMap[zoneKey];
         if (!zone) {
             state.shippingResolved = false;
             state.shipping = 0;
@@ -247,11 +248,12 @@ function updateShippingState() {
             return;
         }
         const baseRate = state.settings.shippingRates[zone.id] ?? DEFAULT_SHIPPING_RATES[zone.id];
+        const zoneEta = zone.eta || '3-5 business days';
         state.shippingResolved = true;
         state.deliveryZone = zone.id;
         state.shipping = qualifiesForFree ? 0 : baseRate;
         state.deliveryLabel = `${zone.label} Delivery`;
-        state.deliveryEta = qualifiesForFree ? '3-5 business days · Free shipping applied' : '3-5 business days';
+        state.deliveryEta = qualifiesForFree ? `${zoneEta} · Free delivery applied` : zoneEta;
         state.deliveryPendingHint = '';
         return;
     }
@@ -261,7 +263,7 @@ function updateShippingState() {
     state.deliveryZone = 'interstate';
     state.shipping = qualifiesForFree ? 0 : interstateRate;
     state.deliveryLabel = 'Interstate Delivery';
-    state.deliveryEta = qualifiesForFree ? '5-7 business days · Free shipping applied' : '5-7 business days';
+    state.deliveryEta = qualifiesForFree ? '5-7 business days · Free delivery applied' : '5-7 business days';
     state.deliveryPendingHint = '';
 }
 
@@ -283,13 +285,40 @@ async function loadSettings() {
             return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : fallback;
         };
 
+        if (Array.isArray(data.settings.shippingZones)) {
+            const serverLagosZones = data.settings.shippingZones.filter(z => z && z.group === 'lagos' && z.id);
+            if (serverLagosZones.length > 0) {
+                lagosZones = serverLagosZones;
+                lagosZoneMap = Object.fromEntries(lagosZones.map(zone => [zone.id, zone]));
+                if (elements.deliveryZone) {
+                    const currentVal = elements.deliveryZone.value;
+                    elements.deliveryZone.innerHTML = '';
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = 'Select your Lagos area';
+                    elements.deliveryZone.appendChild(placeholder);
+                    lagosZones.forEach(zone => {
+                        const opt = document.createElement('option');
+                        opt.value = zone.id;
+                        opt.textContent = `${zone.shortLabel} (${zone.areas})`;
+                        elements.deliveryZone.appendChild(opt);
+                    });
+                    if (currentVal && lagosZoneMap[currentVal]) {
+                        elements.deliveryZone.value = currentVal;
+                    }
+                }
+            }
+        }
+
         const incomingRates =
             data.settings.shippingRates && typeof data.settings.shippingRates === 'object'
                 ? data.settings.shippingRates
                 : {};
         const normalizedRates = {};
-        Object.keys(DEFAULT_SHIPPING_RATES).forEach(key => {
-            normalizedRates[key] = parseAmount(incomingRates[key], DEFAULT_SHIPPING_RATES[key]);
+        const rateKeys = new Set([...Object.keys(DEFAULT_SHIPPING_RATES), ...lagosZones.map(z => z.id), 'interstate']);
+        rateKeys.forEach(key => {
+            const fallbackRate = lagosZoneMap[key]?.defaultRate ?? DEFAULT_SHIPPING_RATES[key] ?? 5000;
+            normalizedRates[key] = parseAmount(incomingRates[key], fallbackRate);
         });
         state.settings.shippingRates = normalizedRates;
         state.settings.freeShippingThreshold = parseAmount(data.settings.freeShippingThreshold, 150000);

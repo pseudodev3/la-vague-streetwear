@@ -1,33 +1,154 @@
 import crypto from 'crypto';
 import { query } from '../config/db.js';
 import { logWebhookEvent } from '../utils/audit.js';
-import { sendOrderConfirmation, isEmailConfigured } from '../../email-templates/index.js';
+import {
+    sendOrderConfirmation,
+    sendAdminNewOrderNotification,
+    sendLowStockAlertNotification,
+    isEmailConfigured,
+    DEFAULT_SUPPORT_EMAIL
+} from '../../email-templates/index.js';
 import { captureException, captureMessage } from '../config/sentry.js';
 
 const secretKey = process.env.PAYSTACK_SECRET_KEY;
+export const LOW_STOCK_ALERT_THRESHOLD = 5;
 
-const EMAIL_ENABLED = process.env.EMAIL_TEST_MODE !== 'true' && isEmailConfigured();
-const EMAIL_TEST_MODE = process.env.EMAIL_TEST_MODE === 'true';
+async function getNotificationSettings() {
+    const defaults = {
+        supportEmail: DEFAULT_SUPPORT_EMAIL,
+        notifyNewOrderEmail: true,
+        notifyLowStockEmail: true
+    };
+    try {
+        const result = await query(
+            "SELECT key, value FROM settings WHERE key IN ('supportEmail', 'notifyNewOrderEmail', 'notifyLowStockEmail')"
+        );
+        const map = Object.fromEntries((result?.rows || []).map(row => [row.key, row.value]));
+        return {
+            supportEmail: map.supportEmail || DEFAULT_SUPPORT_EMAIL,
+            notifyNewOrderEmail: map.notifyNewOrderEmail !== 'false',
+            notifyLowStockEmail: map.notifyLowStockEmail !== 'false'
+        };
+    } catch (error) {
+        console.warn('[EMAIL] Failed to read notification settings, using defaults:', error.message);
+        return defaults;
+    }
+}
 
-async function sendOrderEmailSafely(order) {
-    if (EMAIL_TEST_MODE) {
-        console.log('[EMAIL TEST MODE] Would send email:', {
+async function collectLowStockItemsForOrder(items, inventoryService, threshold = LOW_STOCK_ALERT_THRESHOLD) {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    const seen = new Set();
+    const lowItems = [];
+
+    for (const item of items) {
+        if (!item?.id || !item?.color || !item?.size) continue;
+        const variantKey = `${item.color}-${item.size}`;
+        const dedupeKey = `${item.id}:${variantKey}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+
+        try {
+            let remaining = null;
+            if (inventoryService && typeof inventoryService.getStock === 'function') {
+                const stock = await inventoryService.getStock(item.id, item.color, item.size);
+                remaining = Number(stock?.available);
+            } else {
+                const res = await query('SELECT inventory FROM products WHERE id = $1', [item.id]);
+                const rawInv = res?.rows?.[0]?.inventory;
+                const parsed = typeof rawInv === 'string' ? JSON.parse(rawInv || '{}') : rawInv || {};
+                if (Object.hasOwn(parsed, variantKey)) {
+                    remaining = Number(parsed[variantKey]);
+                }
+            }
+
+            if (Number.isFinite(remaining) && remaining <= threshold) {
+                lowItems.push({
+                    productId: item.id,
+                    productName: item.name || item.id,
+                    color: item.color,
+                    size: item.size,
+                    variantKey,
+                    remaining: Math.max(0, remaining)
+                });
+            }
+        } catch (error) {
+            console.warn(`[EMAIL] Could not inspect stock for ${dedupeKey}:`, error.message);
+        }
+    }
+
+    return lowItems;
+}
+
+export async function notifyOrderPaid(order, inventoryService = null) {
+    const emailTestMode = process.env.EMAIL_TEST_MODE === 'true';
+    const emailEnabled = !emailTestMode && isEmailConfigured();
+    const results = {
+        customerConfirmation: { success: false },
+        adminNewOrder: { success: false, skipped: false },
+        lowStockAlert: { success: false, skipped: false, items: [] }
+    };
+
+    if (emailTestMode) {
+        console.log('[EMAIL TEST MODE] Would send order confirmation:', {
             to: order.customer_email || order.customerEmail,
-            type: 'confirmation',
             orderId: order.id
         });
-        return { success: true, testMode: true };
+        results.customerConfirmation = { success: true, testMode: true };
+    } else if (!emailEnabled) {
+        results.customerConfirmation = { success: false, reason: 'email_not_configured' };
+    } else {
+        try {
+            await sendOrderConfirmation(order);
+            results.customerConfirmation = { success: true };
+        } catch (error) {
+            console.error('[EMAIL] Failed to send customer order confirmation:', error.message);
+            results.customerConfirmation = { success: false, error: error.message };
+        }
     }
 
-    if (!EMAIL_ENABLED) return { success: false, reason: 'email_not_configured' };
+    const notifSettings = await getNotificationSettings();
 
-    try {
-        await sendOrderConfirmation(order);
-        return { success: true };
-    } catch (error) {
-        console.error('[EMAIL] Failed to send:', error.message);
-        return { success: false, error: error.message };
+    if (notifSettings.notifyNewOrderEmail) {
+        try {
+            results.adminNewOrder = await sendAdminNewOrderNotification(order, {
+                to: notifSettings.supportEmail
+            });
+        } catch (error) {
+            console.error('[EMAIL] Failed to send admin new order alert:', error.message);
+            results.adminNewOrder = { success: false, error: error.message };
+        }
+    } else {
+        results.adminNewOrder = { success: false, skipped: true, reason: 'disabled_in_settings' };
     }
+
+    if (notifSettings.notifyLowStockEmail) {
+        try {
+            const orderItems = parseOrderItems(order);
+            const lowItems = await collectLowStockItemsForOrder(
+                orderItems,
+                inventoryService,
+                LOW_STOCK_ALERT_THRESHOLD
+            );
+            if (lowItems.length > 0) {
+                const lowResult = await sendLowStockAlertNotification({
+                    items: lowItems,
+                    orderId: order.id,
+                    threshold: LOW_STOCK_ALERT_THRESHOLD,
+                    to: notifSettings.supportEmail
+                });
+                results.lowStockAlert = { ...lowResult, items: lowItems };
+            } else {
+                results.lowStockAlert = { success: false, skipped: true, reason: 'stock_above_threshold', items: [] };
+            }
+        } catch (error) {
+            console.error('[EMAIL] Failed to send low stock alert:', error.message);
+            results.lowStockAlert = { success: false, error: error.message, items: [] };
+        }
+    } else {
+        results.lowStockAlert = { success: false, skipped: true, reason: 'disabled_in_settings', items: [] };
+    }
+
+    return results;
 }
 
 function parseOrderItems(order) {
@@ -84,10 +205,7 @@ export function verifyPaystackSignature(body, signature) {
 export async function verifyTransaction(reference) {
     if (!reference) throw new Error('Payment reference is required');
 
-    const payload = await paystackRequest(
-        `/transaction/verify/${encodeURIComponent(reference)}`,
-        { method: 'GET' }
-    );
+    const payload = await paystackRequest(`/transaction/verify/${encodeURIComponent(reference)}`, { method: 'GET' });
 
     if (!payload.data) throw new Error('Paystack verification response is missing transaction data');
     return payload.data;
@@ -100,20 +218,12 @@ export function transactionMatchesOrder(transaction, order) {
     const paidAmount = Number(transaction.amount);
     const metadataOrderId = transaction.metadata?.order_id;
     const referenceMatches =
-        transaction.reference === order.payment_reference ||
-        transaction.reference === String(order.id);
-    const metadataMatches =
-        !metadataOrderId || String(metadataOrderId) === String(order.id);
+        transaction.reference === order.payment_reference || transaction.reference === String(order.id);
+    const metadataMatches = !metadataOrderId || String(metadataOrderId) === String(order.id);
     const amountMatches = Number.isFinite(expectedAmount) && paidAmount === expectedAmount;
     const currencyMatches = String(transaction.currency || '').toUpperCase() === 'NGN';
 
-    return (
-        transaction.status === 'success' &&
-        referenceMatches &&
-        metadataMatches &&
-        amountMatches &&
-        currencyMatches
-    );
+    return transaction.status === 'success' && referenceMatches && metadataMatches && amountMatches && currencyMatches;
 }
 
 export async function finalizeInventoryForPayment(order, inventoryService) {
@@ -190,10 +300,7 @@ async function findOrderForTransaction(reference, metadataOrderId) {
         if (byId.rows.length > 0) return byId.rows[0];
     }
 
-    const byReference = await query(
-        'SELECT * FROM orders WHERE payment_reference = $1',
-        [reference]
-    );
+    const byReference = await query('SELECT * FROM orders WHERE payment_reference = $1', [reference]);
     return byReference.rows[0] || null;
 }
 
@@ -228,13 +335,16 @@ async function handleChargeSuccess(data, inventoryService) {
         const result = await markOrderPaid(order, reference, inventoryService);
 
         if (result.transitioned) {
-            await sendOrderEmailSafely({
-                ...order,
-                items: result.items,
-                shipping_address: result.shippingAddress,
-                payment_status: 'paid',
-                payment_reference: reference
-            });
+            await notifyOrderPaid(
+                {
+                    ...order,
+                    items: result.items,
+                    shipping_address: result.shippingAddress,
+                    payment_status: 'paid',
+                    payment_reference: reference
+                },
+                inventoryService
+            );
             captureMessage(`Payment confirmed for order ${order.id}`, { level: 'info' });
         }
     } catch (error) {
@@ -257,10 +367,7 @@ async function handleChargeFailed(data, inventoryService) {
 
 async function handleRefundProcessed(data) {
     const { reference, transaction_reference } = data;
-    const orderResult = await query(
-        'SELECT * FROM orders WHERE payment_reference = $1',
-        [transaction_reference]
-    );
+    const orderResult = await query('SELECT * FROM orders WHERE payment_reference = $1', [transaction_reference]);
     if (orderResult.rows.length === 0) return;
     const order = orderResult.rows[0];
 
@@ -293,9 +400,7 @@ export async function initializeTransaction(orderId, email, amount, origin) {
             callback_url: `${frontendOrigin.replace(/\/$/, '')}/order-confirmation?order=${encodeURIComponent(orderId)}&status=success`,
             metadata: {
                 order_id: orderId,
-                custom_fields: [
-                    { display_name: 'Order ID', variable_name: 'order_id', value: orderId }
-                ]
+                custom_fields: [{ display_name: 'Order ID', variable_name: 'order_id', value: orderId }]
             }
         })
     });
@@ -304,10 +409,7 @@ export async function initializeTransaction(orderId, email, amount, origin) {
         throw new Error('Paystack initialization response is missing transaction data');
     }
 
-    await query('UPDATE orders SET payment_reference = $1 WHERE id = $2', [
-        payload.data.reference,
-        orderId
-    ]);
+    await query('UPDATE orders SET payment_reference = $1 WHERE id = $2', [payload.data.reference, orderId]);
 
     return {
         access_code: payload.data.access_code,

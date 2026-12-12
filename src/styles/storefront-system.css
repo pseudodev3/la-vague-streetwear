@@ -294,7 +294,6 @@ body .input:focus {
 /* Checkout selection controls */
 
 .checkbox-label input[type="checkbox"],
-.shipping-option input[type="radio"],
 .payment-method input[type="radio"] {
   appearance: none;
   -webkit-appearance: none;
@@ -312,11 +311,9 @@ body .input:focus {
 }
 
 .checkbox-label input[type="checkbox"] { border-radius: 7px; }
-.shipping-option input[type="radio"],
 .payment-method input[type="radio"] { border-radius: 50%; }
 
 .checkbox-label input[type="checkbox"]::after,
-.shipping-option input[type="radio"]::after,
 .payment-method input[type="radio"]::after {
   content: '✓';
   color: #fff;
@@ -332,7 +329,6 @@ body .input:focus {
 }
 
 .checkbox-label input[type="checkbox"]:checked,
-.shipping-option input[type="radio"]:checked,
 .payment-method input[type="radio"]:checked {
   border-color: var(--lv-red);
   background: var(--lv-red);
@@ -340,14 +336,12 @@ body .input:focus {
 }
 
 .checkbox-label input[type="checkbox"]:checked::after,
-.shipping-option input[type="radio"]:checked::after,
 .payment-method input[type="radio"]:checked::after {
   transform: scale(1);
   opacity: 1;
   filter: blur(0);
 }
 
-.shipping-option,
 .payment-method {
   border-radius: 14px;
   transition-property: border-color, background-color, box-shadow, transform;
@@ -355,7 +349,6 @@ body .input:focus {
   transition-timing-function: var(--lv-ease);
 }
 
-.shipping-option:has(input:checked),
 .payment-method:has(input:checked) {
   border-color: rgba(227,38,46,.62);
   background: rgba(227,38,46,.055);
@@ -1176,7 +1169,6 @@ body .checkout .form-group select {
   background: #0d0d0f;
 }
 
-body .checkout .shipping-option,
 body .checkout .payment-method {
   border-radius: 14px;
   background: #0d0d0f;
@@ -3317,7 +3309,6 @@ body .form-group select,
 body .form-group textarea,
 body .input,
 body .coupon-input-group input,
-body .shipping-option,
 body .payment-option,
 body .summary-item-image {
   border-radius: var(--lv-r-sm);

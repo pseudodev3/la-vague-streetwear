@@ -280,6 +280,34 @@
     resize: vertical;
 }
 
+.form-group input.error,
+.form-group select.error,
+.form-group textarea.error {
+    border-color: var(--color-accent, #dc2626);
+    box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.25);
+}
+
+.contact-form-status {
+    margin-bottom: 1rem;
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+}
+
+.contact-form-status.is-success {
+    background: rgba(22, 163, 74, 0.12);
+    border-color: rgba(22, 163, 74, 0.45);
+    color: #bbf7d0;
+}
+
+.contact-form-status.is-error {
+    background: rgba(220, 38, 38, 0.12);
+    border-color: rgba(220, 38, 38, 0.5);
+    color: #fecaca;
+}
+
 /* Error Page Styles */
 .error-page {
     min-height: 100vh;
