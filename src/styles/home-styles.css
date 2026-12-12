@@ -1580,14 +1580,6 @@ body .collections .collection-card:not(.featured) .collection-link {
     .lookbook-mobile-statement {
         display: inline-flex;
         align-items: center;
-        gap: .6rem;
-    }
-
-    .lookbook-mobile-rule {
-        width: 22px;
-        height: 1px;
-        background: var(--lv-red, #e3262e);
-        flex-shrink: 0;
     }
 
     .lookbook-mobile-statement p {
