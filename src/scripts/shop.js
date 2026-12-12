@@ -7,7 +7,13 @@
 // API CONFIGURATION
 // ==========================================
 const API_URL = '/api';
-const { escapeHTML: shopEscapeHTML, safeURL: shopSafeURL, safeClassToken: shopSafeClassToken, safeColor: shopSafeColor } = window.BrowserSecurity;
+const {
+    escapeHTML: shopEscapeHTML,
+    safeURL: shopSafeURL,
+    safeClassToken: shopSafeClassToken,
+    safeColor: shopSafeColor,
+    swatchBackground: shopSwatchBackground
+} = window.BrowserSecurity;
 
 // API Client for Shop
 const ShopAPI = {
@@ -564,9 +570,12 @@ function renderQuickView() {
                                 const isSoldOut = getQuickViewColorStock(product, color.name) <= 0;
                                 const safeColorName = shopEscapeHTML(color.name);
                                 const label = isSoldOut ? `${safeColorName} — Sold out` : safeColorName;
+                                const swatchBg = shopSwatchBackground
+                                    ? shopSwatchBackground(color)
+                                    : shopSafeColor(color.value);
                                 return `
                                 <button type="button" class="color-option ${state.selectedColor === color.name ? 'active' : ''} ${isSoldOut ? 'is-soldout' : ''}"
-                                        style="background-color: ${shopSafeColor(color.value)}"
+                                        style="background: ${swatchBg}"
                                         data-quick-action="select-color"
                                         data-value="${safeColorName}"
                                         aria-label="${label}"

@@ -1632,6 +1632,35 @@ input[type="number"] {
   cursor: pointer;
 }
 
+.variant-color-picker[hidden] {
+  display: none;
+}
+
+.variant-inline-add--color {
+  flex-wrap: wrap;
+}
+
+.variant-color-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+}
+
+.variant-inline-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.variant-twotone-toggle.is-active {
+  border-color: var(--admin-red);
+  background: rgba(227, 38, 46, 0.16);
+  color: var(--admin-text);
+}
+
 /* Order detail modal status bar & dark-mode notes */
 .order-details {
   min-width: 0;

@@ -19,14 +19,21 @@ describe('Storefront performance optimizations', () => {
         });
 
         it('is idempotent when Cloudinary width or format transforms already exist', () => {
-            const transformed = 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_400/v1/products/hoodie.webp';
+            const transformed =
+                'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_400/v1/products/hoodie.webp';
             expect(BrowserMedia.optimizeImageURL(transformed, { width: 800 })).toBe(transformed);
         });
 
         it('leaves local assets, data URIs, and non-Cloudinary URLs untouched', () => {
-            expect(BrowserMedia.optimizeImageURL('/assets/downtown.webp', { width: 600 })).toBe('/assets/downtown.webp');
-            expect(BrowserMedia.optimizeImageURL('data:image/png;base64,AAAA', { width: 200 })).toBe('data:image/png;base64,AAAA');
-            expect(BrowserMedia.optimizeImageURL('https://example.com/pic.jpg', { width: 600 })).toBe('https://example.com/pic.jpg');
+            expect(BrowserMedia.optimizeImageURL('/assets/downtown.webp', { width: 600 })).toBe(
+                '/assets/downtown.webp'
+            );
+            expect(BrowserMedia.optimizeImageURL('data:image/png;base64,AAAA', { width: 200 })).toBe(
+                'data:image/png;base64,AAAA'
+            );
+            expect(BrowserMedia.optimizeImageURL('https://example.com/pic.jpg', { width: 600 })).toBe(
+                'https://example.com/pic.jpg'
+            );
         });
     });
 
@@ -87,6 +94,50 @@ describe('Storefront performance optimizations', () => {
             });
             expect(html).toContain('Wave $$ Tee');
             expect(html).toContain('worth $&amp; and $100 in quality.');
+        });
+    });
+
+    describe('BrowserSecurity.swatchBackground (color name priority & two-tone swatches)', () => {
+        const swatchBackground = window.BrowserSecurity.swatchBackground;
+
+        it('prioritizes standard color names over mismatched picker hex values (e.g. "Pink" with black #111111)', () => {
+            expect(swatchBackground({ name: 'Pink', value: '#111111' })).toBe('#ec4899');
+            expect(swatchBackground({ name: 'Baby Pink', value: '#000000' })).toBe('#f9a8d4');
+            expect(swatchBackground({ name: 'White', value: '#111111' })).toBe('#f5f5f5');
+            expect(swatchBackground({ name: 'Black & Pink', value: '#111111', secondaryValue: '#2d6a4f' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #ec4899 50%)'
+            );
+        });
+
+        it('renders diagonal split gradient when secondaryValue is provided for custom color names', () => {
+            expect(swatchBackground({ name: 'Black & Olive', value: '#111111', secondaryValue: '#4b5320' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #4b5320 50%)'
+            );
+            expect(swatchBackground({ name: 'Custom Drop', value: '#111111', secondaryValue: '#ff5500' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #ff5500 50%)'
+            );
+        });
+
+        it('auto-detects two-tone split swatches from existing color names like "Black & green"', () => {
+            expect(swatchBackground({ name: 'Black & green', value: '#0a0a0a' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #2d6a4f 50%)'
+            );
+            expect(swatchBackground({ name: 'Black & Red', value: '#111111' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #e3262e 50%)'
+            );
+            expect(swatchBackground({ name: 'Black / White', value: '#111111' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #f5f5f5 50%)'
+            );
+            expect(swatchBackground({ name: 'Red & White', value: '#111111' })).toBe(
+                'linear-gradient(135deg, #e3262e 50%, #f5f5f5 50%)'
+            );
+        });
+
+        it('preserves explicit picker hex for custom names and sanitizes unsafe values', () => {
+            expect(swatchBackground({ name: 'Sunset Drop', value: '#e3262e' })).toBe('#e3262e');
+            expect(swatchBackground({ name: 'Bad', value: 'red; background-image: url(javascript:alert(1))' })).toBe(
+                '#111111'
+            );
         });
     });
 });

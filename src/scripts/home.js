@@ -37,7 +37,7 @@ function initHeroCampaign() {
 
     let activeIndex = 0;
 
-    const goToSlide = (nextIndex) => {
+    const goToSlide = nextIndex => {
         activeIndex = (nextIndex + slides.length) % slides.length;
         slides.forEach((slide, idx) => {
             slide.classList.toggle('is-active', idx === activeIndex);
@@ -80,7 +80,9 @@ function initMarquee() {
     const rebuild = () => {
         cancelAnimationFrame(marqueeFrame);
         marqueeFrame = requestAnimationFrame(() => {
-            track.querySelectorAll('[data-marquee-clone="true"], .marquee-group[aria-hidden="true"]').forEach(group => group.remove());
+            track
+                .querySelectorAll('[data-marquee-clone="true"], .marquee-group[aria-hidden="true"]')
+                .forEach(group => group.remove());
 
             const groupWidth = source.getBoundingClientRect().width;
             const viewportWidth = viewport.getBoundingClientRect().width;
@@ -133,7 +135,10 @@ function initLookbookMotion() {
                     const rect = item.getBoundingClientRect();
                     const speed = Number.parseFloat(item.dataset.parallax) || 0;
                     const offset = (rect.top + rect.height / 2 - viewportHeight / 2) * speed;
-                    image.style.setProperty('--lookbook-parallax-y', `${Math.max(-18, Math.min(18, -offset)).toFixed(1)}px`);
+                    image.style.setProperty(
+                        '--lookbook-parallax-y',
+                        `${Math.max(-18, Math.min(18, -offset)).toFixed(1)}px`
+                    );
                 });
                 framePending = false;
             });
@@ -194,7 +199,7 @@ async function initHome() {
     initMarquee();
     initLaunchCountdown();
     await renderFeaturedProducts();
-    
+
     updateCartCount();
     updateWishlistCount();
     bindEvents();
@@ -304,7 +309,8 @@ function transformProduct(dbProduct) {
         images: Array.isArray(dbProduct.images) ? dbProduct.images : JSON.parse(dbProduct.images || '[]'),
         colors: Array.isArray(dbProduct.colors) ? dbProduct.colors : JSON.parse(dbProduct.colors || '[]'),
         sizes: Array.isArray(dbProduct.sizes) ? dbProduct.sizes : JSON.parse(dbProduct.sizes || '[]'),
-        inventory: typeof dbProduct.inventory === 'object' ? dbProduct.inventory : JSON.parse(dbProduct.inventory || '{}'),
+        inventory:
+            typeof dbProduct.inventory === 'object' ? dbProduct.inventory : JSON.parse(dbProduct.inventory || '{}'),
         tags: Array.isArray(dbProduct.tags) ? dbProduct.tags : JSON.parse(dbProduct.tags || '[]'),
         badge: dbProduct.badge,
         average_rating: parseFloat(dbProduct.average_rating || 0),
@@ -334,11 +340,14 @@ function renderFeaturedGrid(apiProducts) {
 
     if (apiProducts && apiProducts.length > 0) {
         const products = apiProducts.map(transformProduct);
-        featured = products.filter(p => p.tags.includes('bestseller')).slice(0, 4);
+        featured = products
+            .filter(p => Array.isArray(p.tags) && p.tags.some(tag => String(tag).trim().toLowerCase() === 'bestseller'))
+            .slice(0, 4);
     }
 
     if (apiProducts === null) {
-        elements.featuredProducts.innerHTML = '<div class="store-unavailable-state"><h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p></div>';
+        elements.featuredProducts.innerHTML =
+            '<div class="store-unavailable-state"><h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p></div>';
         return;
     }
 
@@ -348,7 +357,8 @@ function renderFeaturedGrid(apiProducts) {
     }
 
     if (featured.length === 0) {
-        elements.featuredProducts.innerHTML = '<div class="store-unavailable-state"><p>No products are available right now.</p></div>';
+        elements.featuredProducts.innerHTML =
+            '<div class="store-unavailable-state"><p>No products are available right now.</p></div>';
         return;
     }
 
@@ -358,49 +368,48 @@ function renderFeaturedGrid(apiProducts) {
         elements.featuredProducts.style.setProperty('--featured-rank-count', String(Math.min(featured.length, 4)));
     }
 
-    const optimizeImg = url =>
-        window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
+    const optimizeImg = url => window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
     const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
 
-    elements.featuredProducts.innerHTML = featured.map((product, index) => {
-        const inventory = typeof product.inventory === 'string'
-            ? JSON.parse(product.inventory || '{}')
-            : (product.inventory || {});
-        const totalStock = Object.values(inventory).reduce(
-            (total, value) => total + (Number.parseInt(value, 10) || 0),
-            0
-        );
-        const isSoldOut = totalStock === 0;
+    elements.featuredProducts.innerHTML = featured
+        .map((product, index) => {
+            const inventory =
+                typeof product.inventory === 'string' ? JSON.parse(product.inventory || '{}') : product.inventory || {};
+            const totalStock = Object.values(inventory).reduce(
+                (total, value) => total + (Number.parseInt(value, 10) || 0),
+                0
+            );
+            const isSoldOut = totalStock === 0;
 
-        const badge = String(product.badge || '').trim();
-        const badgeClass = homeSafeClassToken(badge);
-        let badgeHtml = '';
-        if (isSoldOut) {
-            badgeHtml = '<span class="product-badge soldout">Sold Out</span>';
-        } else if (badge && badge.toLowerCase() !== 'null') {
-            badgeHtml = `<span class="product-badge ${badgeClass}">${homeEscapeHTML(badge)}</span>`;
-        }
+            const badge = String(product.badge || '').trim();
+            const badgeClass = homeSafeClassToken(badge);
+            let badgeHtml = '';
+            if (isSoldOut) {
+                badgeHtml = '<span class="product-badge soldout">Sold Out</span>';
+            } else if (badge && badge.toLowerCase() !== 'null') {
+                badgeHtml = `<span class="product-badge ${badgeClass}">${homeEscapeHTML(badge)}</span>`;
+            }
 
-        const categoryName = CATEGORIES.find(category => category.id === product.category)?.name || product.category;
-        const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
-        const secondImage = product.images?.[1] || null;
-        const validatedFirst = homeSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
-        const firstSrc = homeEscapeHTML(optimizeImg(validatedFirst));
-        const firstAlt = homeEscapeHTML(firstImage.alt || product.name);
-        const validatedSecond = secondImage
-            ? homeSafeURL(secondImage.src, { allowDataImage: true })
-            : '';
-        const secondSrc = validatedSecond ? homeEscapeHTML(optimizeImg(validatedSecond)) : '';
-        const secondAlt = secondImage ? homeEscapeHTML(secondImage.alt || product.name) : '';
-        const safeSlug = homeEscapeHTML(product.slug || product.id || '');
-        const reviewCount = Math.max(0, Number.parseInt(product.review_count, 10) || 0);
+            const categoryName =
+                CATEGORIES.find(category => category.id === product.category)?.name || product.category;
+            const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
+            const secondImage = product.images?.[1] || null;
+            const validatedFirst = homeSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
+            const firstSrc = homeEscapeHTML(optimizeImg(validatedFirst));
+            const firstAlt = homeEscapeHTML(firstImage.alt || product.name);
+            const validatedSecond = secondImage ? homeSafeURL(secondImage.src, { allowDataImage: true }) : '';
+            const secondSrc = validatedSecond ? homeEscapeHTML(optimizeImg(validatedSecond)) : '';
+            const secondAlt = secondImage ? homeEscapeHTML(secondImage.alt || product.name) : '';
+            const safeSlug = homeEscapeHTML(product.slug || product.id || '');
+            const reviewCount = Math.max(0, Number.parseInt(product.review_count, 10) || 0);
 
-        return `
+            const leadFlagHtml =
+                index === 0 && !isSoldOut ? '<span class="product-rank-flag">Most Wanted</span>' : badgeHtml;
+
+            return `
         <article class="product-card reveal-up ${isSoldOut ? 'sold-out' : ''} ${index === 0 ? 'is-lead-rank' : ''}" data-home-action="open-product" data-slug="${safeSlug}" role="link" tabindex="0">
             <div class="product-image-wrapper">
-                ${badgeHtml}
-                <span class="product-rank" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
-                ${index === 0 ? '<span class="product-rank-flag">Most Wanted</span>' : ''}
+                ${leadFlagHtml}
                 <img src="${firstSrc}" alt="${firstAlt}" class="product-image" loading="lazy" decoding="async">
                 ${secondSrc ? `<img src="${secondSrc}" alt="${secondAlt}" class="product-image-hover" loading="lazy" decoding="async">` : ''}
                 <div class="product-quick-bar" aria-hidden="true">
@@ -411,12 +420,16 @@ function renderFeaturedGrid(apiProducts) {
                 <div class="product-info-main">
                     <p class="product-category">${homeEscapeHTML(categoryName)}</p>
                     <h3 class="product-name">${homeEscapeHTML(product.name)}</h3>
-                    ${reviewCount > 0 ? `
+                    ${
+                        reviewCount > 0
+                            ? `
                         <div class="product-rating">
                             <span class="star-rating-small">${renderStarRating(Number(product.average_rating) || 0)}</span>
                             <span class="rating-text">(${reviewCount})</span>
                         </div>
-                    ` : ''}
+                    `
+                            : ''
+                    }
                 </div>
                 <div class="product-price">
                     <span class="current-price">${CurrencyConfig.formatPrice(Number(product.price) || 0)}</span>
@@ -424,7 +437,8 @@ function renderFeaturedGrid(apiProducts) {
             </div>
         </article>
     `;
-    }).join('');
+        })
+        .join('');
 }
 
 async function renderFeaturedProducts() {
@@ -441,6 +455,7 @@ async function renderFeaturedProducts() {
         return;
     }
     renderFeaturedGrid(apiProducts);
+    initRevealAnimations();
 }
 
 // ==========================================
@@ -497,26 +512,30 @@ async function handleSearch(query) {
 
     const products = await getLiveSearchProducts();
     if (!products) {
-        elements.searchResults.innerHTML = '<div class="search-message">Search is temporarily unavailable. Please try again shortly.</div>';
+        elements.searchResults.innerHTML =
+            '<div class="search-message">Search is temporarily unavailable. Please try again shortly.</div>';
         return;
     }
 
-    const results = products.filter(product => {
-        const tags = Array.isArray(product.tags) ? product.tags.join(' ') : '';
-        return [product.name, product.category, tags].join(' ').toLowerCase().includes(normalized);
-    }).slice(0, 8);
+    const results = products
+        .filter(product => {
+            const tags = Array.isArray(product.tags) ? product.tags.join(' ') : '';
+            return [product.name, product.category, tags].join(' ').toLowerCase().includes(normalized);
+        })
+        .slice(0, 8);
 
     if (results.length === 0) {
         elements.searchResults.innerHTML = '<div class="search-message">No products found.</div>';
         return;
     }
 
-    elements.searchResults.innerHTML = results.map(product => {
-        const image = homeEscapeHTML(homeSafeURL(product.images?.[0]?.src, { allowDataImage: true }));
-        const category = CATEGORIES.find(item => item.id === product.category)?.name || product.category || '';
-        const slug = encodeURIComponent(String(product.slug || product.id || ''));
-        const safeName = homeEscapeHTML(product.name);
-        return `
+    elements.searchResults.innerHTML = results
+        .map(product => {
+            const image = homeEscapeHTML(homeSafeURL(product.images?.[0]?.src, { allowDataImage: true }));
+            const category = CATEGORIES.find(item => item.id === product.category)?.name || product.category || '';
+            const slug = encodeURIComponent(String(product.slug || product.id || ''));
+            const safeName = homeEscapeHTML(product.name);
+            return `
             <a class="search-result-item" href="/product.html?slug=${slug}">
                 ${image ? `<img src="${image}" alt="${safeName}">` : ''}
                 <div class="search-result-info">
@@ -526,8 +545,8 @@ async function handleSearch(query) {
                 <span class="search-result-price">${CurrencyConfig.formatPrice(Number(product.price) || 0)}</span>
             </a>
         `;
-    }).join('');
-
+        })
+        .join('');
 }
 
 // ==========================================
@@ -623,24 +642,28 @@ function bindEvents() {
     });
 
     // Navigation
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            elements.nav?.classList.add('scrolled');
-        } else {
-            elements.nav?.classList.remove('scrolled');
-        }
-    }, { passive: true });
-    
+    window.addEventListener(
+        'scroll',
+        () => {
+            if (window.scrollY > 50) {
+                elements.nav?.classList.add('scrolled');
+            } else {
+                elements.nav?.classList.remove('scrolled');
+            }
+        },
+        { passive: true }
+    );
+
     // Search
     elements.searchBtn?.addEventListener('click', openSearch);
     elements.searchClose?.addEventListener('click', closeSearch);
-    
+
     let searchTimeout;
-    elements.searchInput?.addEventListener('input', (e) => {
+    elements.searchInput?.addEventListener('input', e => {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => handleSearch(e.target.value), 300);
     });
-    
+
     // Lightbox
     elements.lookbookItems.forEach((item, index) => {
         item.addEventListener('click', () => openLightbox(index));
@@ -650,45 +673,45 @@ function bindEvents() {
             openLightbox(index);
         });
     });
-    
+
     elements.lightboxClose?.addEventListener('click', closeLightbox);
     elements.lightboxOverlay?.addEventListener('click', closeLightbox);
     elements.lightboxPrev?.addEventListener('click', prevLook);
     elements.lightboxNext?.addEventListener('click', nextLook);
-    
+
     // Keyboard
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
             closeSearch();
             closeLightbox();
             window.closeCart();
             window.closeWishlist();
         }
-        
+
         if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
             e.preventDefault();
             openSearch();
         }
-        
+
         if (elements.lightbox?.classList.contains('active')) {
             if (e.key === 'ArrowLeft') prevLook();
             if (e.key === 'ArrowRight') nextLook();
         }
     });
-    
+
     // Smooth scroll for anchor links
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
+        anchor.addEventListener('click', function (e) {
             const href = this.getAttribute('href');
             if (href === '#') return;
-            
+
             e.preventDefault();
             const target = document.querySelector(href);
-            
+
             if (target) {
                 const navHeight = elements.nav?.offsetHeight || 0;
                 const targetPosition = target.getBoundingClientRect().top + window.scrollY - navHeight;
-                
+
                 window.scrollTo({
                     top: targetPosition,
                     behavior: 'smooth'

@@ -35,8 +35,7 @@ body .featured-products {
     justify-content: center;
 }
 
-/* Ranked layout: the "Most Wanted" list. Every piece gets an equal tile
-   with its rank stamped on the imagery; rank 01 carries the accent. The
+/* Multi-card layout: equal tiles for the "Most Wanted" list. The
    grid centers itself so a short list (2–3 pieces) stays a tight shelf
    instead of stretching tiles to container width. */
 .featured-grid.featured-grid-ranked {
@@ -95,10 +94,10 @@ body .featured-products .featured-grid .product-image-wrapper::after {
     inset: 0;
     background: linear-gradient(
         180deg,
-        rgba(8, 8, 10, 0.12) 0%,
-        transparent 38%,
-        transparent 62%,
-        rgba(8, 8, 10, 0.76) 100%
+        rgba(8, 8, 10, 0.1) 0%,
+        transparent 34%,
+        transparent 72%,
+        rgba(8, 8, 10, 0.28) 100%
     );
     pointer-events: none;
     z-index: 1;
@@ -126,26 +125,7 @@ body .featured-products .featured-grid .product-card img {
     opacity: 1;
 }
 
-.featured-grid-ranked .product-rank {
-    position: absolute;
-    bottom: 0.75rem;
-    left: 0.95rem;
-    z-index: 2;
-    font-family: var(--font-heading);
-    font-size: clamp(1.75rem, 2.3vw, 2.35rem);
-    font-weight: 700;
-    line-height: 0.92;
-    letter-spacing: -0.03em;
-    color: rgba(255, 255, 255, 0.95);
-    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.72);
-    transition: color 200ms ease, transform 200ms ease;
-}
-
-.featured-grid-ranked .product-card:first-child .product-rank {
-    color: var(--color-accent);
-}
-
-.featured-grid-ranked .product-rank-flag {
+.featured-grid .product-rank-flag {
     position: absolute;
     top: 0.75rem;
     left: 0.75rem;
@@ -167,9 +147,9 @@ body .featured-products .featured-grid .product-card img {
     box-shadow: 0 7px 20px rgba(0, 0, 0, 0.28);
 }
 
-/* The lead tile carries the "Most Wanted" flag; a product badge would
-   collide with it on narrow tiles and only restates the section. */
-.featured-grid-ranked .product-card:first-child .product-badge {
+/* The lead tile carries the "Most Wanted" flag; prevent any other badge
+   from colliding with it on single- or multi-card layouts. */
+.featured-grid .product-rank-flag ~ .product-badge {
     display: none;
 }
 
@@ -306,10 +286,6 @@ body .featured-products .featured-grid .product-rating {
 
     body .featured-products .featured-grid .product-card.sold-out:hover .product-quick-bar {
         background: rgba(14, 14, 16, 0.92);
-    }
-
-    .featured-grid-ranked .product-card:not(:first-child):hover .product-rank {
-        color: var(--color-accent);
     }
 }
 
@@ -549,10 +525,6 @@ body .collections .collection-card:not(.featured) .collection-link {
         gap: 1rem;
     }
 
-    .featured-grid-ranked .product-rank {
-        font-size: 1.55rem;
-    }
-
     body .collections .collections-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: auto;
@@ -623,13 +595,11 @@ body .collections .collection-card:not(.featured) .collection-link {
         gap: 0.75rem;
     }
 
-    .featured-grid-ranked .product-rank {
-        bottom: 0.55rem;
-        left: 0.68rem;
-        font-size: 1.35rem;
+    .featured-grid.featured-grid-single {
+        grid-template-columns: minmax(0, 420px);
     }
 
-    .featured-grid-ranked .product-rank-flag {
+    .featured-grid .product-rank-flag {
         top: 0.6rem;
         left: 0.6rem;
         right: auto;
