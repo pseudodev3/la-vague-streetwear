@@ -2,6 +2,7 @@ import { db, USE_POSTGRES, query } from '../config/db.js';
 import { InventoryService } from './inventory.js';
 import { ProductService } from './productService.js';
 import { ADMIN_SESSION_GENERATION } from '../config/adminSession.js';
+import { DEFAULT_SHIPPING_RATES } from '../utils/shippingZones.js';
 
 export async function initDatabase() {
     if (USE_POSTGRES) {
@@ -27,11 +28,11 @@ export async function initDatabase() {
                 review_count INTEGER DEFAULT 0
             )
         `);
-        
+
         await db.query(`CREATE INDEX IF NOT EXISTS idx_products_slug ON products(slug)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_products_created ON products(created_at DESC)`);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS orders (
                 id TEXT PRIMARY KEY,
@@ -53,11 +54,11 @@ export async function initDatabase() {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
-        
+
         await db.query(`CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(order_status)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC)`);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS admin_sessions (
                 id SERIAL PRIMARY KEY,
@@ -66,18 +67,19 @@ export async function initDatabase() {
                 expires_at TIMESTAMP NOT NULL
             )
         `);
-        
+
         // Session-generation migration: legacy sessions have NULL here and are invalidated once.
         // New sessions inherit the current generation without storing any password-derived material.
         await db.query(`ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS session_generation INTEGER`);
-        await db.query(`ALTER TABLE admin_sessions ALTER COLUMN session_generation SET DEFAULT ${ADMIN_SESSION_GENERATION}`);
         await db.query(
-            'DELETE FROM admin_sessions WHERE session_generation IS NULL OR session_generation <> $1',
-            [ADMIN_SESSION_GENERATION]
+            `ALTER TABLE admin_sessions ALTER COLUMN session_generation SET DEFAULT ${ADMIN_SESSION_GENERATION}`
         );
+        await db.query('DELETE FROM admin_sessions WHERE session_generation IS NULL OR session_generation <> $1', [
+            ADMIN_SESSION_GENERATION
+        ]);
 
         await db.query(`CREATE INDEX IF NOT EXISTS idx_sessions_expires ON admin_sessions(expires_at)`);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS inventory_reservations (
                 id SERIAL PRIMARY KEY,
@@ -91,7 +93,6 @@ export async function initDatabase() {
         `);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_reservations_order ON inventory_reservations(order_id)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_reservations_expires ON inventory_reservations(expires_at)`);
-        
     } else {
         // SQLite tables
         db.exec(`
@@ -115,10 +116,10 @@ export async function initDatabase() {
                 review_count INTEGER DEFAULT 0
             )
         `);
-        
+
         db.exec(`CREATE INDEX IF NOT EXISTS idx_products_slug ON products(slug)`);
         db.exec(`CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)`);
-        
+
         db.exec(`
             CREATE TABLE IF NOT EXISTS orders (
                 id TEXT PRIMARY KEY,
@@ -140,10 +141,10 @@ export async function initDatabase() {
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         `);
-        
+
         db.exec(`CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email)`);
         db.exec(`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(order_status)`);
-        
+
         db.exec(`
             CREATE TABLE IF NOT EXISTS admin_sessions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -152,14 +153,14 @@ export async function initDatabase() {
                 expires_at DATETIME NOT NULL
             )
         `);
-        
-        const adminSessionColumns = db.prepare("PRAGMA table_info(admin_sessions)").all();
+
+        const adminSessionColumns = db.prepare('PRAGMA table_info(admin_sessions)').all();
         if (!adminSessionColumns.some(column => column.name === 'session_generation')) {
             db.exec('ALTER TABLE admin_sessions ADD COLUMN session_generation INTEGER');
         }
-        db.prepare(
-            'DELETE FROM admin_sessions WHERE session_generation IS NULL OR session_generation <> ?'
-        ).run(ADMIN_SESSION_GENERATION);
+        db.prepare('DELETE FROM admin_sessions WHERE session_generation IS NULL OR session_generation <> ?').run(
+            ADMIN_SESSION_GENERATION
+        );
         db.exec('DROP TRIGGER IF EXISTS set_admin_session_generation');
         db.exec(`
             CREATE TRIGGER set_admin_session_generation
@@ -174,23 +175,26 @@ export async function initDatabase() {
 
         db.exec(`CREATE INDEX IF NOT EXISTS idx_sessions_expires ON admin_sessions(expires_at)`);
     }
-    
+
     await seedProducts();
     await initAuditTables();
     await seedSettings();
-    
+
     const inventoryService = new InventoryService(db, USE_POSTGRES);
     const productService = new ProductService(db, USE_POSTGRES);
-    
+
     // Keep expired reservations tidy without allowing a transient DB failure
     // to become an unhandled background rejection.
-    const cleanupTimer = setInterval(() => {
-        void inventoryService.cleanupExpiredReservations().catch(error => {
-            console.error('[INVENTORY] Failed to clean expired reservations:', error.message);
-        });
-    }, 5 * 60 * 1000);
+    const cleanupTimer = setInterval(
+        () => {
+            void inventoryService.cleanupExpiredReservations().catch(error => {
+                console.error('[INVENTORY] Failed to clean expired reservations:', error.message);
+            });
+        },
+        5 * 60 * 1000
+    );
     cleanupTimer.unref();
-    
+
     console.log('✅ Database initialized');
     return { inventoryService, productService };
 }
@@ -213,7 +217,7 @@ async function initAuditTables() {
         `);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC)`);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS inventory_movements (
                 id SERIAL PRIMARY KEY,
@@ -230,8 +234,10 @@ async function initAuditTables() {
             )
         `);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_inventory_movements_product ON inventory_movements(product_id)`);
-        await db.query(`CREATE INDEX IF NOT EXISTS idx_inventory_movements_created ON inventory_movements(created_at DESC)`);
-        
+        await db.query(
+            `CREATE INDEX IF NOT EXISTS idx_inventory_movements_created ON inventory_movements(created_at DESC)`
+        );
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS order_notes (
                 id SERIAL PRIMARY KEY,
@@ -242,7 +248,7 @@ async function initAuditTables() {
             )
         `);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_order_notes_order ON order_notes(order_id)`);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
@@ -250,7 +256,7 @@ async function initAuditTables() {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS coupons (
                 id TEXT PRIMARY KEY,
@@ -273,7 +279,7 @@ async function initAuditTables() {
         `);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons(code)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_coupons_active ON coupons(is_active)`);
-        
+
         // Ensure is_active column exists if table was created earlier
         try {
             await db.query('ALTER TABLE coupons ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true');
@@ -281,7 +287,7 @@ async function initAuditTables() {
             // Some PG versions don't support IF NOT EXISTS in ALTER TABLE
             // We ignore errors if the column already exists
         }
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS reviews (
                 id TEXT PRIMARY KEY,
@@ -303,7 +309,7 @@ async function initAuditTables() {
         `);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id)`);
         await db.query(`CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status)`);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS waitlist (
                 id SERIAL PRIMARY KEY,
@@ -316,7 +322,7 @@ async function initAuditTables() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS coupon_usage (
                 id SERIAL PRIMARY KEY,
@@ -327,7 +333,7 @@ async function initAuditTables() {
                 used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
-        
+
         await db.query(`
             CREATE TABLE IF NOT EXISTS webhook_logs (
                 id SERIAL PRIMARY KEY,
@@ -408,7 +414,7 @@ async function initAuditTables() {
         `);
 
         // SQLite migration: ensure is_active column exists
-        const couponTableInfo = db.prepare("PRAGMA table_info(coupons)").all();
+        const couponTableInfo = db.prepare('PRAGMA table_info(coupons)').all();
         if (!couponTableInfo.find(col => col.name === 'is_active')) {
             db.exec('ALTER TABLE coupons ADD COLUMN is_active BOOLEAN DEFAULT 1');
         }
@@ -472,8 +478,8 @@ async function seedSettings() {
         { key: 'storeName', value: 'LA VAGUE' },
         { key: 'supportEmail', value: 'support@la-vague.store' },
         { key: 'freeShippingThreshold', value: '150000' },
-        { key: 'standardShippingRate', value: '10000' },
-        { key: 'expressShippingRate', value: '25000' },
+        { key: 'standardShippingRate', value: String(DEFAULT_SHIPPING_RATES.interstate) },
+        { key: 'shippingRates', value: JSON.stringify(DEFAULT_SHIPPING_RATES) },
         { key: 'announcementEnabled', value: 'false' },
         { key: 'announcementMessage', value: '' },
         { key: 'announcementStartsAt', value: '' },
@@ -482,13 +488,15 @@ async function seedSettings() {
 
     if (USE_POSTGRES) {
         for (const s of defaultSettings) {
-            await db.query(
-                'INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING',
-                [s.key, s.value]
-            );
+            await db.query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [
+                s.key,
+                s.value
+            ]);
         }
     } else {
-        const insert = db.prepare("INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))");
+        const insert = db.prepare(
+            "INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))"
+        );
         for (const s of defaultSettings) {
             insert.run(s.key, s.value);
         }
@@ -504,10 +512,14 @@ async function seedProducts() {
             category: 'hoodies',
             price: 35000,
             compare_at_price: null,
-            description: 'Crafted from 450gsm heavyweight cotton, our signature hoodie features a relaxed oversized fit, dropped shoulders, and our embroidered wave logo.',
+            description:
+                'Crafted from 450gsm heavyweight cotton, our signature hoodie features a relaxed oversized fit, dropped shoulders, and our embroidered wave logo.',
             features: JSON.stringify(['450gsm Organic Cotton', 'Double-layered hood', 'Embroidered logo']),
             images: JSON.stringify([{ src: './assets/hoodie.jpg', alt: 'Classic Oversized Hoodie' }]),
-            colors: JSON.stringify([{ name: 'Black', value: '#0a0a0a' }, { name: 'Ash Grey', value: '#8a8a8a' }]),
+            colors: JSON.stringify([
+                { name: 'Black', value: '#0a0a0a' },
+                { name: 'Ash Grey', value: '#8a8a8a' }
+            ]),
             sizes: JSON.stringify(['S', 'M', 'L', 'XL']),
             inventory: JSON.stringify({ 'Black-S': 10, 'Black-M': 15, 'Ash Grey-L': 8 }),
             tags: JSON.stringify(['bestseller', 'signature']),
@@ -523,24 +535,44 @@ async function seedProducts() {
             description: 'The essential LA VAGUE tee. Heavyweight 240gsm cotton with our iconic box logo print.',
             features: JSON.stringify(['240gsm heavyweight cotton', 'Pre-shrunk', 'Screen printed logo']),
             images: JSON.stringify([{ src: './assets/tshirts.jpg', alt: 'Wave Box Logo Tee' }]),
-            colors: JSON.stringify([{ name: 'White', value: '#ffffff' }, { name: 'Black', value: '#0a0a0a' }]),
+            colors: JSON.stringify([
+                { name: 'White', value: '#ffffff' },
+                { name: 'Black', value: '#0a0a0a' }
+            ]),
             sizes: JSON.stringify(['S', 'M', 'L', 'XL']),
             inventory: JSON.stringify({ 'White-M': 20, 'Black-L': 15 }),
             tags: JSON.stringify(['bestseller', 'essential']),
             badge: 'Essential'
         }
     ];
-    
+
     if (USE_POSTGRES) {
         const result = await db.query('SELECT COUNT(*) FROM products');
         if (parseInt(result.rows[0].count) === 0) {
             for (const p of products) {
-                await db.query(`
+                await db.query(
+                    `
                     INSERT INTO products (id, name, slug, category, price, compare_at_price, description, 
                         features, images, colors, sizes, inventory, tags, badge)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-                `, [p.id, p.name, p.slug, p.category, p.price, p.compare_at_price, p.description,
-                    p.features, p.images, p.colors, p.sizes, p.inventory, p.tags, p.badge]);
+                `,
+                    [
+                        p.id,
+                        p.name,
+                        p.slug,
+                        p.category,
+                        p.price,
+                        p.compare_at_price,
+                        p.description,
+                        p.features,
+                        p.images,
+                        p.colors,
+                        p.sizes,
+                        p.inventory,
+                        p.tags,
+                        p.badge
+                    ]
+                );
             }
         }
     } else {
@@ -552,8 +584,22 @@ async function seedProducts() {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `);
             for (const p of products) {
-                insert.run(p.id, p.name, p.slug, p.category, p.price, p.compare_at_price, p.description,
-                    p.features, p.images, p.colors, p.sizes, p.inventory, p.tags, p.badge);
+                insert.run(
+                    p.id,
+                    p.name,
+                    p.slug,
+                    p.category,
+                    p.price,
+                    p.compare_at_price,
+                    p.description,
+                    p.features,
+                    p.images,
+                    p.colors,
+                    p.sizes,
+                    p.inventory,
+                    p.tags,
+                    p.badge
+                );
             }
         }
     }

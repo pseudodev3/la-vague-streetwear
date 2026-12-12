@@ -4,15 +4,63 @@
 
 const API_URL = '/api';
 
+const DEFAULT_SHIPPING_RATES = {
+    lagos_core_island: 3500,
+    lagos_outer_island: 5000,
+    lagos_central_mainland: 4500,
+    lagos_outer_mainland: 6000,
+    lagos_far_outskirts: 8000,
+    interstate: 5000
+};
+
+const LAGOS_ZONES = [
+    {
+        id: 'lagos_core_island',
+        label: 'Lagos Core Island',
+        shortLabel: 'Core Island',
+        areas: 'VI, Ikoyi, Lekki Phase 1, Oniru, Ikate'
+    },
+    {
+        id: 'lagos_outer_island',
+        label: 'Lagos Outer Island',
+        shortLabel: 'Outer Island',
+        areas: 'Chevron, VGC, Ajah, Sangotedo, Lakowe'
+    },
+    {
+        id: 'lagos_central_mainland',
+        label: 'Lagos Central Mainland',
+        shortLabel: 'Central Mainland',
+        areas: 'Ikeja, Yaba, Surulere, Maryland, Gbagada, Mushin, Oshodi, Festac'
+    },
+    {
+        id: 'lagos_outer_mainland',
+        label: 'Lagos Outer Mainland',
+        shortLabel: 'Outer Mainland',
+        areas: 'Ogba, Agege, Ojodu/Berger, Alimosho, Egbeda, Iyana Ipaja, Ikorodu, Ojo'
+    },
+    {
+        id: 'lagos_far_outskirts',
+        label: 'Lagos Far Outskirts',
+        shortLabel: 'Far Outskirts',
+        areas: 'Epe, Badagry, Ibeju-Lekki'
+    }
+];
+
+const LAGOS_ZONE_MAP = Object.fromEntries(LAGOS_ZONES.map(zone => [zone.id, zone]));
+
 const state = {
     cart: Array.isArray(window.CartState?.cart) ? window.CartState.cart : [],
     shipping: 0,
+    shippingResolved: false,
+    deliveryZone: '',
+    deliveryLabel: 'Calculated by location',
+    deliveryEta: 'Select your state above to view delivery fee and timeline',
+    deliveryPendingHint: 'Select state',
     discount: 0,
     discountCode: null,
     isFreeShippingCoupon: false,
     settings: {
-        shippingRate: 10000,
-        expressShippingRate: 25000,
+        shippingRates: { ...DEFAULT_SHIPPING_RATES },
         freeShippingThreshold: 150000
     }
 };
@@ -32,12 +80,16 @@ async function initCheckout() {
         discountLine: document.getElementById('discountLine'),
         discountCode: document.getElementById('discountCode'),
         applyDiscount: document.getElementById('applyDiscount'),
-        shippingOptions: document.querySelectorAll('input[name="shipping"]'),
+        stateSelect: document.getElementById('state'),
+        lagosAreaGroup: document.getElementById('lagosAreaGroup'),
+        deliveryZone: document.getElementById('deliveryZone'),
+        deliverySummaryCard: document.getElementById('deliverySummaryCard'),
+        deliveryMethodName: document.getElementById('deliveryMethodName'),
+        deliveryMethodTime: document.getElementById('deliveryMethodTime'),
+        deliveryMethodPrice: document.getElementById('deliveryMethodPrice'),
         placeOrderBtn: document.getElementById('placeOrderBtn'),
         errorSummary: document.getElementById('checkoutErrorSummary'),
-        toastContainer: document.getElementById('toastContainer'),
-        standardShippingPrice: document.getElementById('standardShipping'),
-        expressShippingPrice: document.getElementById('expressShipping')
+        toastContainer: document.getElementById('toastContainer')
     };
 
     if (state.cart.length === 0) {
@@ -46,6 +98,7 @@ async function initCheckout() {
     }
 
     await loadSettings();
+    syncLagosAreaVisibility();
     updateShippingState();
     render();
     bindEvents();
@@ -86,15 +139,19 @@ function render() {
         })
         .join('');
 
-    const subtotal = state.cart.reduce(
-        (sum, item) => sum + Number(item.price) * Number(item.quantity),
-        0
-    );
-    const total = Math.max(0, subtotal + state.shipping - state.discount);
+    const subtotal = state.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+    const total = Math.max(0, subtotal + (state.shippingResolved ? state.shipping : 0) - state.discount);
 
     elements.summarySubtotal.textContent = CurrencyConfig.formatPrice(subtotal);
-    elements.summaryShipping.textContent =
-        state.shipping === 0 ? 'FREE' : CurrencyConfig.formatPrice(state.shipping);
+
+    const shippingDisplayText = !state.shippingResolved
+        ? state.deliveryPendingHint
+        : state.shipping === 0
+          ? 'FREE'
+          : CurrencyConfig.formatPrice(state.shipping);
+
+    elements.summaryShipping.textContent = shippingDisplayText;
+    elements.summaryShipping.classList.toggle('is-muted', !state.shippingResolved);
     elements.summaryTotal.textContent = CurrencyConfig.formatPrice(total);
 
     if (state.discount > 0) {
@@ -104,35 +161,108 @@ function render() {
         elements.discountLine.style.display = 'none';
     }
 
-    if (state.isFreeShippingCoupon || subtotal >= state.settings.freeShippingThreshold) {
-        elements.standardShippingPrice.textContent = 'FREE';
-    } else {
-        elements.standardShippingPrice.textContent = CurrencyConfig.formatPrice(
-            state.settings.shippingRate
-        );
+    if (elements.deliverySummaryCard) {
+        elements.deliverySummaryCard.classList.toggle('is-resolved', state.shippingResolved);
+        elements.deliverySummaryCard.classList.toggle('is-pending', !state.shippingResolved);
+    }
+    if (elements.deliveryMethodName) {
+        elements.deliveryMethodName.textContent = state.deliveryLabel;
+    }
+    if (elements.deliveryMethodTime) {
+        elements.deliveryMethodTime.textContent = state.deliveryEta;
+    }
+    if (elements.deliveryMethodPrice) {
+        elements.deliveryMethodPrice.textContent = shippingDisplayText;
+        elements.deliveryMethodPrice.classList.toggle('is-free', state.shippingResolved && state.shipping === 0);
+        elements.deliveryMethodPrice.classList.toggle('is-pending', !state.shippingResolved);
     }
 
-    elements.expressShippingPrice.textContent = state.isFreeShippingCoupon
-        ? 'FREE'
-        : CurrencyConfig.formatPrice(state.settings.expressShippingRate);
+    refreshLagosAreaOptions(subtotal);
+}
+
+function isLagosSelected() {
+    const selectedState = String(elements.stateSelect?.value || '')
+        .trim()
+        .toUpperCase();
+    return selectedState === 'LA' || selectedState === 'LAGOS';
+}
+
+function syncLagosAreaVisibility() {
+    if (!elements.lagosAreaGroup || !elements.deliveryZone) return;
+    const isLagos = isLagosSelected();
+    elements.lagosAreaGroup.hidden = !isLagos;
+    elements.deliveryZone.required = isLagos;
+    if (!isLagos) {
+        elements.deliveryZone.value = '';
+        clearFieldError(elements.deliveryZone);
+        refreshErrorSummary();
+    }
+}
+
+function refreshLagosAreaOptions(subtotal) {
+    if (!elements.deliveryZone) return;
+    const qualifiesFree =
+        state.isFreeShippingCoupon ||
+        state.settings.freeShippingThreshold === 0 ||
+        subtotal >= state.settings.freeShippingThreshold;
+    Array.from(elements.deliveryZone.options).forEach(option => {
+        const zone = LAGOS_ZONE_MAP[option.value];
+        if (!zone) return;
+        const rate = state.settings.shippingRates[zone.id] ?? DEFAULT_SHIPPING_RATES[zone.id];
+        const feeText = qualifiesFree || rate === 0 ? 'FREE' : CurrencyConfig.formatPrice(rate);
+        option.textContent = `${zone.shortLabel} (${zone.areas}) · ${feeText}`;
+    });
 }
 
 function updateShippingState() {
-    const subtotal = state.cart.reduce(
-        (sum, item) => sum + Number(item.price) * Number(item.quantity),
-        0
-    );
-    const selectedShipping =
-        document.querySelector('input[name="shipping"]:checked')?.value || 'standard';
+    const subtotal = state.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+    const selectedState = String(elements.stateSelect?.value || '').trim();
+    const qualifiesForFree =
+        state.isFreeShippingCoupon ||
+        state.settings.freeShippingThreshold === 0 ||
+        subtotal >= state.settings.freeShippingThreshold;
 
-    if (state.isFreeShippingCoupon) {
+    if (!selectedState) {
+        state.shippingResolved = false;
         state.shipping = 0;
-    } else if (selectedShipping === 'express') {
-        state.shipping = state.settings.expressShippingRate;
-    } else {
-        state.shipping =
-            subtotal >= state.settings.freeShippingThreshold ? 0 : state.settings.shippingRate;
+        state.deliveryZone = '';
+        state.deliveryLabel = 'Calculated by location';
+        state.deliveryEta = 'Select your state above to view delivery fee and timeline';
+        state.deliveryPendingHint = 'Select state';
+        return;
     }
+
+    if (isLagosSelected()) {
+        const zoneKey = String(elements.deliveryZone?.value || '')
+            .trim()
+            .toLowerCase();
+        const zone = LAGOS_ZONE_MAP[zoneKey];
+        if (!zone) {
+            state.shippingResolved = false;
+            state.shipping = 0;
+            state.deliveryZone = '';
+            state.deliveryLabel = 'Lagos Delivery';
+            state.deliveryEta = 'Select your Lagos area above · 3-5 business days';
+            state.deliveryPendingHint = 'Select area';
+            return;
+        }
+        const baseRate = state.settings.shippingRates[zone.id] ?? DEFAULT_SHIPPING_RATES[zone.id];
+        state.shippingResolved = true;
+        state.deliveryZone = zone.id;
+        state.shipping = qualifiesForFree ? 0 : baseRate;
+        state.deliveryLabel = `${zone.label} Delivery`;
+        state.deliveryEta = qualifiesForFree ? '3-5 business days · Free shipping applied' : '3-5 business days';
+        state.deliveryPendingHint = '';
+        return;
+    }
+
+    const interstateRate = state.settings.shippingRates.interstate ?? DEFAULT_SHIPPING_RATES.interstate;
+    state.shippingResolved = true;
+    state.deliveryZone = 'interstate';
+    state.shipping = qualifiesForFree ? 0 : interstateRate;
+    state.deliveryLabel = 'Interstate Delivery';
+    state.deliveryEta = qualifiesForFree ? '5-7 business days · Free shipping applied' : '5-7 business days';
+    state.deliveryPendingHint = '';
 }
 
 async function loadSettings() {
@@ -148,27 +278,36 @@ async function loadSettings() {
         if (!data || !data.success || !data.settings) return;
 
         const parseAmount = (value, fallback) => {
+            if (value === undefined || value === null || value === '') return fallback;
             const parsed = Number(value);
-            return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+            return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : fallback;
         };
-        state.settings.shippingRate = parseAmount(data.settings.shippingRate, 10000);
-        state.settings.expressShippingRate = parseAmount(data.settings.expressShippingRate, 25000);
-        state.settings.freeShippingThreshold = parseAmount(
-            data.settings.freeShippingThreshold,
-            150000
-        );
+
+        const incomingRates =
+            data.settings.shippingRates && typeof data.settings.shippingRates === 'object'
+                ? data.settings.shippingRates
+                : {};
+        const normalizedRates = {};
+        Object.keys(DEFAULT_SHIPPING_RATES).forEach(key => {
+            normalizedRates[key] = parseAmount(incomingRates[key], DEFAULT_SHIPPING_RATES[key]);
+        });
+        state.settings.shippingRates = normalizedRates;
+        state.settings.freeShippingThreshold = parseAmount(data.settings.freeShippingThreshold, 150000);
     } catch (error) {
         console.error('[CHECKOUT] Failed to load settings:', error);
     }
 }
 
 function bindEvents() {
-    elements.shippingOptions = document.querySelectorAll('input[name="shipping"]');
-    elements.shippingOptions.forEach(option => {
-        option.addEventListener('change', () => {
-            updateShippingState();
-            render();
-        });
+    elements.stateSelect?.addEventListener('change', () => {
+        syncLagosAreaVisibility();
+        updateShippingState();
+        render();
+    });
+
+    elements.deliveryZone?.addEventListener('change', () => {
+        updateShippingState();
+        render();
     });
 
     elements.applyDiscount?.addEventListener('click', applyDiscountCode);
@@ -209,10 +348,7 @@ async function applyDiscountCode() {
         return;
     }
 
-    const subtotal = state.cart.reduce(
-        (sum, item) => sum + Number(item.price) * Number(item.quantity),
-        0
-    );
+    const subtotal = state.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
     // Percentage and min-order coupons apply to the items subtotal (matching backend orderService),
     // never to shipping fees.
     const cartTotal = subtotal;
@@ -291,6 +427,12 @@ const CHECKOUT_FIELD_RULES = [
         id: 'state',
         label: 'State',
         emptyMessage: 'Select your state'
+    },
+    {
+        id: 'deliveryZone',
+        label: 'Lagos Area',
+        emptyMessage: 'Select your Lagos delivery area',
+        isRequired: () => isLagosSelected()
     },
     {
         id: 'zip',
@@ -414,6 +556,10 @@ async function handlePlaceOrder(event) {
     CHECKOUT_FIELD_RULES.forEach(rule => {
         const input = document.getElementById(rule.id);
         if (!input) return;
+        if (typeof rule.isRequired === 'function' && !rule.isRequired()) {
+            clearFieldError(input);
+            return;
+        }
         const errorMessage = validateCheckoutField(rule, input.value);
         if (errorMessage) {
             setFieldError(input, errorMessage);
@@ -426,21 +572,20 @@ async function handlePlaceOrder(event) {
     if (invalidEntries.length > 0) {
         renderErrorSummary(invalidEntries);
         focusInvalidField(invalidEntries[0].input);
-        const missingLabels = invalidEntries.slice(0, 3).map(entry => entry.rule.label).join(', ');
-        const suffix =
-            invalidEntries.length > 3 ? ` (+${invalidEntries.length - 3} more)` : '';
+        const missingLabels = invalidEntries
+            .slice(0, 3)
+            .map(entry => entry.rule.label)
+            .join(', ');
+        const suffix = invalidEntries.length > 3 ? ` (+${invalidEntries.length - 3} more)` : '';
         showToast(`Please fill in all required fields: ${missingLabels}${suffix}`, 'error');
         return;
     }
 
     renderErrorSummary([]);
 
-    const selectedPayment =
-        document.querySelector('input[name="payment"]:checked')?.value || 'paystack';
-    const subtotal = state.cart.reduce(
-        (sum, item) => sum + Number(item.price) * Number(item.quantity),
-        0
-    );
+    updateShippingState();
+    const selectedPayment = document.querySelector('input[name="payment"]:checked')?.value || 'paystack';
+    const subtotal = state.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
 
     const orderData = {
         customerEmail: document.getElementById('email').value.trim(),
@@ -451,10 +596,10 @@ async function handlePlaceOrder(event) {
             apartment: document.getElementById('apartment')?.value.trim() || '',
             city: document.getElementById('city').value.trim(),
             state: document.getElementById('state').value.trim(),
+            deliveryZone: state.deliveryZone || '',
             zip: document.getElementById('zip').value.trim()
         },
-        shippingMethod:
-            document.querySelector('input[name="shipping"]:checked')?.value || 'standard',
+        shippingMethod: 'location',
         shippingCost: state.shipping,
         subtotal,
         discount: state.discount,
@@ -467,10 +612,7 @@ async function handlePlaceOrder(event) {
     elements.placeOrderBtn.textContent = 'Processing...';
     elements.placeOrderBtn.disabled = true;
 
-    if (
-        (selectedPayment === 'paystack' || selectedPayment === 'card') &&
-        window.PaystackCheckout?.isConfigured()
-    ) {
+    if ((selectedPayment === 'paystack' || selectedPayment === 'card') && window.PaystackCheckout?.isConfigured()) {
         try {
             await window.PaystackCheckout.processOrder(orderData);
             return;
@@ -511,7 +653,9 @@ async function handlePlaceOrder(event) {
             sessionStorage.setItem(
                 'lv_last_order',
                 JSON.stringify({
-                    orderId: String(result.orderId || '').trim().toUpperCase(),
+                    orderId: String(result.orderId || '')
+                        .trim()
+                        .toUpperCase(),
                     email: orderData.customerEmail || ''
                 })
             );
@@ -540,10 +684,6 @@ function showToast(message, type = 'success') {
 }
 
 window.addEventListener('componentsLoaded', initCheckout);
-if (
-    document.readyState === 'complete' &&
-    window.Components &&
-    document.getElementById('nav')?.innerHTML
-) {
+if (document.readyState === 'complete' && window.Components && document.getElementById('nav')?.innerHTML) {
     initCheckout();
 }

@@ -9,16 +9,40 @@ test.describe('Checkout', () => {
         await expect(page.locator('#orderSummary')).toBeVisible();
     });
 
-    test('renders the cart summary and totals in NGN', async ({ page }) => {
+    test('renders the cart summary and calculates single location-based delivery fees for Lagos and Interstate', async ({
+        page
+    }) => {
         await expect(page.locator('#summaryItems')).toContainText('Classic Oversized Hoodie');
         await expect(page.locator('#summarySubtotal')).toHaveText('₦145,000');
-        await expect(page.locator('#summaryTotal')).toHaveText('₦155,000');
-    });
+        await expect(page.locator('input[name="shipping"]')).toHaveCount(0);
+        await expect(page.locator('#summaryShipping')).toHaveText('Select state');
+        await expect(page.locator('#summaryTotal')).toHaveText('₦145,000');
+        await expect(page.locator('#lagosAreaGroup')).toBeHidden();
 
-    test('updates totals when express shipping is selected', async ({ page }) => {
-        await page.locator('input[name="shipping"][value="express"]').check();
-        await expect(page.locator('#summaryShipping')).toHaveText('₦25,000');
-        await expect(page.locator('#summaryTotal')).toHaveText('₦170,000');
+        // Selecting Lagos reveals the Lagos area dropdown and shows 3-5 business days
+        await page.locator('#state').selectOption('LA');
+        await expect(page.locator('#lagosAreaGroup')).toBeVisible();
+        await expect(page.locator('#deliveryMethodTime')).toContainText('3-5 business days');
+
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
+        await expect(page.locator('#deliveryMethodName')).toContainText('Lagos Core Island');
+        await expect(page.locator('#deliveryMethodPrice')).toHaveText('₦3,500');
+        await expect(page.locator('#summaryShipping')).toHaveText('₦3,500');
+        await expect(page.locator('#summaryTotal')).toHaveText('₦148,500');
+
+        await page.locator('#deliveryZone').selectOption('lagos_outer_mainland');
+        await expect(page.locator('#deliveryMethodPrice')).toHaveText('₦6,000');
+        await expect(page.locator('#summaryShipping')).toHaveText('₦6,000');
+        await expect(page.locator('#summaryTotal')).toHaveText('₦151,000');
+
+        // Switching to Interstate hides Lagos area and applies fixed ₦5,000 (5-7 business days)
+        await page.locator('#state').selectOption('AB');
+        await expect(page.locator('#lagosAreaGroup')).toBeHidden();
+        await expect(page.locator('#deliveryMethodName')).toHaveText('Interstate Delivery');
+        await expect(page.locator('#deliveryMethodTime')).toContainText('5-7 business days');
+        await expect(page.locator('#deliveryMethodPrice')).toHaveText('₦5,000');
+        await expect(page.locator('#summaryShipping')).toHaveText('₦5,000');
+        await expect(page.locator('#summaryTotal')).toHaveText('₦150,000');
     });
 
     test('keeps invalid checkout on the page and shows an error', async ({ page }) => {
@@ -53,6 +77,17 @@ test.describe('Checkout', () => {
         await page.locator('#state').selectOption('LA');
         await expect(page.locator('#state')).not.toHaveClass(/\berror\b/);
         await expect(page.locator('#state-error')).toHaveCount(0);
+        await expect(page.locator('#checkoutErrorSummary')).toBeHidden();
+
+        // Submitting for Lagos without choosing a Lagos Area highlights and focuses #deliveryZone
+        await page.locator('#placeOrderBtn').click();
+        await expect(page.locator('#deliveryZone')).toHaveClass(/\berror\b/);
+        await expect(page.locator('#deliveryZone')).toBeFocused();
+        await expect(page.locator('#deliveryZone-error')).toHaveText('Select your Lagos delivery area');
+        await expect(page.locator('#checkoutErrorSummary')).toContainText('Lagos Area');
+
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
+        await expect(page.locator('#deliveryZone')).not.toHaveClass(/\berror\b/);
         await expect(page.locator('#checkoutErrorSummary')).toBeHidden();
     });
 
@@ -121,6 +156,7 @@ test.describe('Checkout', () => {
         await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
         await page.locator('#city').fill('Lagos');
         await page.locator('#state').selectOption('LA');
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
         await page.locator('#zip').fill('100001');
         await page.locator('#phone').fill('08012345678');
 
@@ -130,7 +166,7 @@ test.describe('Checkout', () => {
         await expect(dialog).toBeVisible();
         await expect(page.locator('#paystack-status-title')).toHaveText('Confirming your payment');
         await expect(page.locator('.paystack-modal-ledger')).toContainText('#LV-MODAL99');
-        await expect(page.locator('.paystack-modal-ledger')).toContainText('₦155,000');
+        await expect(page.locator('.paystack-modal-ledger')).toContainText('₦148,500');
         await expect(page.locator('#paystack-status-badge')).toHaveText('Verifying with Paystack');
         await expect(page.locator('#paystack-progress-wrap')).toBeVisible();
 
@@ -233,6 +269,7 @@ test.describe('Checkout', () => {
         await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
         await page.locator('#city').fill('Lagos');
         await page.locator('#state').selectOption('LA');
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
         await page.locator('#zip').fill('100001');
         await page.locator('#phone').fill('08012345678');
 
@@ -312,31 +349,25 @@ test.describe('Checkout', () => {
         expect(remainingCart).toEqual([]);
     });
 
-    test('renders mobile shipping and payment cards cleanly and removes white footer payment pads', async ({
+    test('renders mobile delivery and payment cards cleanly and removes white footer payment pads', async ({
         page
     }) => {
         await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('#state').selectOption('AB');
 
-        const shippingLayout = await page
-            .locator('.shipping-option')
-            .first()
-            .evaluate(option => {
-                const radio = option.querySelector('input[type="radio"]').getBoundingClientRect();
-                const info = option.querySelector('.shipping-info').getBoundingClientRect();
-                const price = option.querySelector('.shipping-price').getBoundingClientRect();
-                return {
-                    radioRight: radio.right,
-                    infoLeft: info.left,
-                    infoRight: info.right,
-                    priceLeft: price.left,
-                    infoTop: info.top,
-                    priceTop: price.top,
-                    infoBottom: info.bottom
-                };
-            });
-        expect(shippingLayout.infoLeft).toBeGreaterThanOrEqual(shippingLayout.radioRight);
-        expect(shippingLayout.priceLeft).toBeGreaterThanOrEqual(shippingLayout.infoRight - 1);
-        expect(shippingLayout.priceTop).toBeLessThan(shippingLayout.infoBottom);
+        const deliveryLayout = await page.locator('#deliverySummaryCard').evaluate(card => {
+            const info = card.querySelector('.delivery-summary-info').getBoundingClientRect();
+            const price = card.querySelector('.delivery-summary-price').getBoundingClientRect();
+            return {
+                infoRight: info.right,
+                priceLeft: price.left,
+                infoTop: info.top,
+                priceTop: price.top,
+                infoBottom: info.bottom
+            };
+        });
+        expect(deliveryLayout.priceLeft).toBeGreaterThanOrEqual(deliveryLayout.infoRight - 1);
+        expect(deliveryLayout.priceTop).toBeLessThan(deliveryLayout.infoBottom);
 
         const paymentLayout = await page
             .locator('.payment-method')
@@ -436,20 +467,23 @@ test.describe('Checkout', () => {
                 body: JSON.stringify({
                     success: true,
                     orderId: 'LV-COUPON10',
-                    totals: { subtotal: 145000, shipping: 10000, discount: 14500, total: 140500 }
+                    totals: { subtotal: 145000, shipping: 3500, discount: 14500, total: 134000 }
                 })
             });
         });
 
+        await page.locator('#state').selectOption('LA');
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
+
         await expect(page.locator('#summarySubtotal')).toHaveText('₦145,000');
-        await expect(page.locator('#summaryShipping')).toHaveText('₦10,000');
+        await expect(page.locator('#summaryShipping')).toHaveText('₦3,500');
 
         await page.locator('#discountCode').fill('SAVE10');
         await page.locator('#applyDiscount').click();
 
-        // Discount must be calculated on subtotal (145000), not subtotal + shipping (155000)
+        // Discount must be calculated on subtotal (145000), not subtotal + shipping (148500)
         await expect(page.locator('#summaryDiscount')).toHaveText('-₦14,500');
-        await expect(page.locator('#summaryTotal')).toHaveText('₦140,500');
+        await expect(page.locator('#summaryTotal')).toHaveText('₦134,000');
         expect(couponValidationPayload.cartTotal).toBe(145000);
 
         await page.locator('#email').fill('buyer@example.com');
@@ -457,7 +491,6 @@ test.describe('Checkout', () => {
         await page.locator('#lastName').fill('Adeyemi');
         await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
         await page.locator('#city').fill('Lagos');
-        await page.locator('#state').selectOption('LA');
         await page.locator('#zip').fill('100001');
         await page.locator('#phone').fill('08012345678');
 
@@ -466,8 +499,9 @@ test.describe('Checkout', () => {
         await expect.poll(() => submittedOrderPayload).not.toBeNull();
         expect(submittedOrderPayload.discountCode).toBe('SAVE10');
         expect(submittedOrderPayload.subtotal).toBe(145000);
-        expect(submittedOrderPayload.shippingCost).toBe(10000);
+        expect(submittedOrderPayload.shippingAddress.deliveryZone).toBe('lagos_core_island');
+        expect(submittedOrderPayload.shippingCost).toBe(3500);
         expect(submittedOrderPayload.discount).toBe(14500);
-        expect(submittedOrderPayload.total).toBe(140500);
+        expect(submittedOrderPayload.total).toBe(134000);
     });
 });

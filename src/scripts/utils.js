@@ -490,8 +490,16 @@ const GlobalSettings = {
     cacheKey: 'laVagueStoreSettings',
     settings: {
         freeShippingThreshold: 150000,
-        shippingRate: 10000,
-        expressShippingRate: 25000,
+        shippingRate: 5000,
+        minLagosShippingRate: 3500,
+        shippingRates: {
+            lagos_core_island: 3500,
+            lagos_outer_island: 5000,
+            lagos_central_mainland: 4500,
+            lagos_outer_mainland: 6000,
+            lagos_far_outskirts: 8000,
+            interstate: 5000
+        },
         storeName: 'LA VAGUE',
         announcement: null
     },
@@ -575,29 +583,50 @@ const GlobalSettings = {
     },
 
     updateDynamicElements() {
-        const { freeShippingThreshold, shippingRate, expressShippingRate } = this.settings;
+        const { freeShippingThreshold, shippingRate, minLagosShippingRate, shippingRates } = this.settings;
         const format = value =>
             window.CurrencyConfig ? window.CurrencyConfig.formatPrice(value) : `₦${Number(value).toLocaleString()}`;
+        const interstateRate =
+            shippingRates && Number.isFinite(Number(shippingRates.interstate))
+                ? Number(shippingRates.interstate)
+                : Number.isFinite(Number(shippingRate))
+                  ? Number(shippingRate)
+                  : 5000;
+        const lagosStartRate = Number.isFinite(Number(minLagosShippingRate))
+            ? Number(minLagosShippingRate)
+            : shippingRates && typeof shippingRates === 'object'
+              ? Math.min(
+                    ...[
+                        shippingRates.lagos_core_island,
+                        shippingRates.lagos_outer_island,
+                        shippingRates.lagos_central_mainland,
+                        shippingRates.lagos_outer_mainland,
+                        shippingRates.lagos_far_outskirts
+                    ]
+                        .map(Number)
+                        .filter(Number.isFinite)
+                )
+              : 3500;
 
         document.querySelectorAll('.dynamic-free-shipping').forEach(element => {
             const message =
                 Number(freeShippingThreshold) === 0
                     ? element.classList.contains('product-free-shipping')
-                        ? 'Free standard shipping on all orders'
-                        : 'FREE STANDARD SHIPPING ON ALL ORDERS'
+                        ? 'Free delivery on all orders'
+                        : 'FREE SHIPPING ON ALL ORDERS'
                     : element.classList.contains('product-free-shipping')
-                      ? `Free standard shipping over ${format(freeShippingThreshold)}`
+                      ? `Free delivery over ${format(freeShippingThreshold)}`
                       : `FREE SHIPPING ON ORDERS OVER ${format(freeShippingThreshold)}`;
             if (element.textContent !== message) element.textContent = message;
         });
 
-        document.querySelectorAll('.dynamic-shipping-rate').forEach(element => {
-            const rate = format(shippingRate);
+        document.querySelectorAll('.dynamic-shipping-rate, .dynamic-interstate-rate').forEach(element => {
+            const rate = format(interstateRate);
             if (element.textContent !== rate) element.textContent = rate;
         });
 
-        document.querySelectorAll('.dynamic-express-rate').forEach(element => {
-            const rate = format(expressShippingRate);
+        document.querySelectorAll('.dynamic-lagos-rate').forEach(element => {
+            const rate = Number.isFinite(lagosStartRate) ? `From ${format(lagosStartRate)}` : 'Calculated at checkout';
             if (element.textContent !== rate) element.textContent = rate;
         });
         this.updateAnnouncements();

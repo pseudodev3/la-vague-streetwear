@@ -39,9 +39,7 @@ export const validateCreateOrder = [
         .trim()
         .matches(/^[\d\s\-+()]{7,20}$/)
         .withMessage('Invalid phone number format'),
-    body('shippingAddress')
-        .isObject()
-        .withMessage('Shipping address is required'),
+    body('shippingAddress').isObject().withMessage('Shipping address is required'),
     body('shippingAddress.address')
         .trim()
         .isLength({ min: 5, max: 200 })
@@ -63,6 +61,12 @@ export const validateCreateOrder = [
         .isLength({ min: 2, max: 50 })
         .escape()
         .withMessage('State must be between 2 and 50 characters'),
+    body('shippingAddress.deliveryZone')
+        .optional({ values: 'falsy' })
+        .trim()
+        .isLength({ max: 60 })
+        .matches(/^[a-z0-9_]+$/i)
+        .withMessage('Invalid delivery area'),
     body('shippingAddress.zip')
         .trim()
         .matches(/^[\w\-\s]{3,10}$/)
@@ -70,41 +74,24 @@ export const validateCreateOrder = [
     body('shippingMethod')
         .optional()
         .trim()
-        .isIn(['standard', 'express'])
+        .isIn(['standard', 'express', 'location'])
         .withMessage('Invalid shipping method'),
-    body('items')
-        .isArray({ min: 1, max: 50 })
-        .withMessage('Order must contain 1-50 items'),
+    body('items').isArray({ min: 1, max: 50 }).withMessage('Order must contain 1-50 items'),
     body('items.*.id')
         .trim()
         .matches(/^[\w-]{1,50}$/)
         .withMessage('Invalid item ID'),
-    body('items.*.quantity')
-        .isInt({ min: 1, max: 100 })
-        .withMessage('Quantity must be between 1 and 100'),
-    body('items.*.color')
-        .trim()
-        .isLength({ min: 1, max: 80 })
-        .escape()
-        .withMessage('Invalid item color'),
-    body('items.*.size')
-        .trim()
-        .isLength({ min: 1, max: 40 })
-        .escape()
-        .withMessage('Invalid item size'),
+    body('items.*.quantity').isInt({ min: 1, max: 100 }).withMessage('Quantity must be between 1 and 100'),
+    body('items.*.color').trim().isLength({ min: 1, max: 80 }).escape().withMessage('Invalid item color'),
+    body('items.*.size').trim().isLength({ min: 1, max: 40 }).escape().withMessage('Invalid item size'),
     body('discountCode')
         .optional({ nullable: true })
         .trim()
         .isLength({ min: 1, max: 50 })
         .matches(/^[A-Za-z0-9_-]+$/)
         .withMessage('Invalid discount code'),
-    body('total')
-        .isInt({ min: 0, max: 10000000 })
-        .withMessage('Invalid total'),
-    body('paymentMethod')
-        .trim()
-        .isIn(['paystack'])
-        .withMessage('Invalid payment method'),
+    body('total').isInt({ min: 0, max: 10000000 }).withMessage('Invalid total'),
+    body('paymentMethod').trim().isIn(['paystack']).withMessage('Invalid payment method'),
     body('notes')
         .optional()
         .trim()
@@ -115,18 +102,12 @@ export const validateCreateOrder = [
 ];
 
 export const validateAdminLogin = [
-    body('password')
-        .isString()
-        .isLength({ min: 1, max: 200 })
-        .withMessage('Password is required'),
+    body('password').isString().isLength({ min: 1, max: 200 }).withMessage('Password is required'),
     handleValidationErrors
 ];
 
 export const validateAdminPasswordChange = [
-    body('currentPassword')
-        .isString()
-        .isLength({ min: 1, max: 200 })
-        .withMessage('Current password is required'),
+    body('currentPassword').isString().isLength({ min: 1, max: 200 }).withMessage('Current password is required'),
     body('newPassword')
         .isString()
         .isLength({ min: 12, max: 200 })
@@ -196,14 +177,8 @@ export const validateReview = [
         .isEmail()
         .normalizeEmail({ gmail_remove_dots: false, gmail_remove_plus_address: false })
         .withMessage('Valid email is required'),
-    body('customerName')
-        .trim()
-        .isLength({ min: 1, max: 100 })
-        .withMessage('Name must be between 1 and 100 characters'),
-    body('rating')
-        .isInt({ min: 1, max: 5 })
-        .toInt()
-        .withMessage('Rating must be an integer between 1 and 5'),
+    body('customerName').trim().isLength({ min: 1, max: 100 }).withMessage('Name must be between 1 and 100 characters'),
+    body('rating').isInt({ min: 1, max: 5 }).toInt().withMessage('Rating must be an integer between 1 and 5'),
     body('title')
         .optional({ values: 'falsy' })
         .trim()
@@ -218,10 +193,7 @@ export const validateReview = [
         .trim()
         .matches(/^[\w-]{3,50}$/)
         .withMessage('Invalid order ID format'),
-    body('photos')
-        .optional()
-        .isArray({ max: 5 })
-        .withMessage('Photos must be an array of at most 5 items'),
+    body('photos').optional().isArray({ max: 5 }).withMessage('Photos must be an array of at most 5 items'),
     body('photos.*')
         .optional()
         .isString()
