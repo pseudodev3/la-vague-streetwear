@@ -177,15 +177,15 @@ const elements = {
     logoutBtn: document.getElementById('logoutBtn'),
     loadingOverlay: document.getElementById('loadingOverlay'),
     toastContainer: document.getElementById('toastContainer'),
-    
+
     // Navigation
     navItems: document.querySelectorAll('.nav-item'),
     pageTitle: document.getElementById('pageTitle'),
     currentDate: document.getElementById('currentDate'),
-    
+
     // Sections
     sections: document.querySelectorAll('.section'),
-    
+
     // Stats
     statRevenue: document.getElementById('statRevenue'),
     statOrders: document.getElementById('statOrders'),
@@ -193,20 +193,20 @@ const elements = {
     statPending: document.getElementById('statPending'),
     ordersCount: document.getElementById('ordersCount'),
     lowStockCount: document.getElementById('lowStockCount'),
-    
+
     // Tables
     recentOrdersTable: document.getElementById('recentOrdersTable'),
     lowStockTable: document.getElementById('lowStockTable'),
     ordersTable: document.getElementById('ordersTable'),
     productsTable: document.getElementById('productsTable'),
     inventoryTable: document.getElementById('inventoryTable'),
-    
+
     // Filters
     orderSearch: document.getElementById('orderSearch'),
     orderFilter: document.getElementById('orderFilter'),
     productSearch: document.getElementById('productSearch'),
     inventoryFilter: document.getElementById('inventoryFilter'),
-    
+
     // Modals
     orderModal: document.getElementById('orderModal'),
     orderModalTitle: document.getElementById('orderModalTitle'),
@@ -215,7 +215,7 @@ const elements = {
     productModalTitle: document.getElementById('productModalTitle'),
     productForm: document.getElementById('productForm'),
     inventoryModal: document.getElementById('inventoryModal'),
-    
+
     // Product Form
     productId: document.getElementById('productId'),
     productName: document.getElementById('productName'),
@@ -234,17 +234,17 @@ const elements = {
     inventoryContainer: document.getElementById('inventoryContainer'),
     saveProductBtn: document.getElementById('saveProductBtn'),
     addProductBtn: document.getElementById('addProductBtn'),
-    
+
     // Inventory Modal
     inventoryProductName: document.getElementById('inventoryProductName'),
     inventoryVariant: document.getElementById('inventoryVariant'),
     inventoryCurrentStock: document.getElementById('inventoryCurrentStock'),
     inventoryNewStock: document.getElementById('inventoryNewStock'),
     updateInventoryBtn: document.getElementById('updateInventoryBtn'),
-    
+
     // Customers
     customersTable: document.getElementById('customersTable'),
-    
+
     // Reviews
     reviewsTable: document.getElementById('reviewsTable')
 };
@@ -278,18 +278,18 @@ async function handleLogin(e) {
     e.preventDefault();
     const password = document.getElementById('adminPassword').value;
     const btn = elements.loginForm.querySelector('button[type="submit"]');
-    
+
     setLoading(btn, true);
-    
+
     try {
         const response = await adminFetch(`${API_URL}/admin/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ password })
         });
-        
+
         const data = await response.json();
-        
+
         if (data.success) {
             showDashboard();
             loadAllData();
@@ -327,7 +327,10 @@ function showDashboard() {
     elements.loginScreen.style.display = 'none';
     elements.dashboard.style.display = 'block';
     elements.currentDate.textContent = new Date().toLocaleDateString('en-US', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
     });
 }
 
@@ -355,18 +358,18 @@ function syncMobileBottomNav(section) {
 
 function navigateTo(section) {
     state.currentSection = section;
-    
+
     // Update nav
     elements.navItems.forEach(item => {
         item.classList.toggle('active', item.dataset.section === section);
     });
     syncMobileBottomNav(section);
-    
+
     // Update sections
     elements.sections.forEach(sec => {
         sec.classList.toggle('active', sec.id === `${section}Section`);
     });
-    
+
     // Update title
     const titles = {
         overview: 'Overview',
@@ -380,7 +383,7 @@ function navigateTo(section) {
     };
     elements.pageTitle.textContent = titles[section] || 'Dashboard';
     window.scrollTo({ top: 0, behavior: 'instant' });
-    
+
     // Load section data
     if (section === 'orders') loadOrders();
     if (section === 'products') loadProducts();
@@ -396,13 +399,9 @@ function navigateTo(section) {
 // ==========================================
 async function loadAllData() {
     showLoading(true);
-    
+
     try {
-        await Promise.all([
-            loadStats(),
-            loadRecentOrders(),
-            loadLowStock()
-        ]);
+        await Promise.all([loadStats(), loadRecentOrders(), loadLowStock()]);
     } catch (error) {
         showToast('Error loading dashboard data', 'error');
     } finally {
@@ -430,7 +429,8 @@ function updatePasswordStatusNotice(customConfigured) {
         statusEl.textContent = 'Custom owner password is active. The initial setup password is disabled.';
         statusEl.style.color = 'var(--color-success, #16a34a)';
     } else {
-        statusEl.textContent = 'Action recommended: you are still using the initial setup password. Set your own password below to complete handover.';
+        statusEl.textContent =
+            'Action recommended: you are still using the initial setup password. Set your own password below to complete handover.';
         statusEl.style.color = 'var(--color-warning, #d97706)';
     }
 }
@@ -453,7 +453,9 @@ async function loadSettings() {
         if (expressShipping) expressShipping.value = settings.expressShippingRate || '0';
         document.getElementById('settingAnnouncementEnabled').checked = settings.announcementEnabled === 'true';
         document.getElementById('settingAnnouncementMessage').value = settings.announcementMessage || '';
-        document.getElementById('settingAnnouncementStartsAt').value = localDateTimeInput(settings.announcementStartsAt);
+        document.getElementById('settingAnnouncementStartsAt').value = localDateTimeInput(
+            settings.announcementStartsAt
+        );
         document.getElementById('settingAnnouncementEndsAt').value = localDateTimeInput(settings.announcementEndsAt);
 
         const countdownEnabled = document.getElementById('settingLaunchCountdownEnabled');
@@ -467,14 +469,17 @@ async function loadSettings() {
         if (countdownEnabled) countdownEnabled.checked = settings.launchCountdownEnabled !== 'false';
         if (prelaunchLockEnabled) prelaunchLockEnabled.checked = settings.prelaunchLockEnabled === 'true';
         if (prelaunchTitle) prelaunchTitle.value = settings.prelaunchTitle || 'WEBSITE LAUNCHES IN';
-        if (prelaunchTarget) prelaunchTarget.value = localDateTimeInput(settings.prelaunchTarget || '2026-12-01T12:00:00+01:00');
+        if (prelaunchTarget)
+            prelaunchTarget.value = localDateTimeInput(settings.prelaunchTarget || '2026-12-01T12:00:00+01:00');
         if (countdownTitle) countdownTitle.value = settings.launchCountdownTitle || 'DROP 001 LAUNCHES IN';
-        if (countdownTarget) countdownTarget.value = localDateTimeInput(settings.launchCountdownTarget || '2026-12-01T12:00:00+01:00');
+        if (countdownTarget)
+            countdownTarget.value = localDateTimeInput(settings.launchCountdownTarget || '2026-12-01T12:00:00+01:00');
         if (prelaunchPasswordInput) prelaunchPasswordInput.value = '';
         if (prelaunchPasswordHint) {
-            prelaunchPasswordHint.textContent = settings.prelaunchPasswordConfigured === 'true'
-                ? 'An early-access password is set. Leave blank to keep it, or enter a new one to replace it.'
-                : 'No early-access password set yet. Enter one before enabling the pre-launch lock.';
+            prelaunchPasswordHint.textContent =
+                settings.prelaunchPasswordConfigured === 'true'
+                    ? 'An early-access password is set. Leave blank to keep it, or enter a new one to replace it.'
+                    : 'No early-access password set yet. Enter one before enabling the pre-launch lock.';
         }
 
         updateAnnouncementRequirements();
@@ -490,18 +495,18 @@ async function loadStats() {
             fetchAPI('/admin/stats'),
             fetchAPI('/admin/products/stats')
         ]);
-        
+
         // Handle both response structures
         const orderData = orderStats.stats || orderStats;
         const productData = productStats.stats || productStats;
-        
-        state.stats = { 
+
+        state.stats = {
             totalOrders: orderData.totalOrders || orderData.total_orders || 0,
             pendingOrders: orderData.pendingOrders || orderData.pending_orders || 0,
             totalRevenue: orderData.totalRevenue || orderData.total_revenue || 0,
             totalProducts: productData.totalProducts || productData.total_products || 0
         };
-        
+
         elements.statRevenue.textContent = `₦${(state.stats.totalRevenue || 0).toLocaleString()}`;
         elements.statOrders.textContent = (state.stats.totalOrders || 0).toLocaleString();
         elements.statProducts.textContent = (state.stats.totalProducts || 0).toLocaleString();
@@ -513,49 +518,60 @@ async function loadStats() {
             mobileOrdersBadge.textContent = pendingCount > 99 ? '99+' : String(pendingCount);
             mobileOrdersBadge.hidden = pendingCount <= 0;
         }
-    } catch (error) {
-    }
+    } catch (error) {}
 }
 
 async function loadRecentOrders() {
     try {
         const data = await fetchAPI('/admin/orders');
         state.orders = data.orders || [];
-        
+
         const recent = state.orders.slice(0, 5);
-        
+
         // Clear table
         elements.recentOrdersTable.innerHTML = '';
-        
+
         if (recent.length === 0) {
-            const tr = createElement('tr', {}, 
+            const tr = createElement(
+                'tr',
+                {},
                 createElement('td', { colspan: 4, className: 'text-center' }, 'No orders yet')
             );
             elements.recentOrdersTable.appendChild(tr);
             return;
         }
-        
+
         recent.forEach(order => {
-            const tr = createElement('tr', { 
+            const tr = createElement('tr', {
                 style: 'cursor: pointer;',
                 onclick: () => viewOrder(order.id)
             });
-            
-            const tdId = createElement('td', { 'data-label': 'Order', className: 'cell-primary' }, 
+
+            const tdId = createElement(
+                'td',
+                { 'data-label': 'Order', className: 'cell-primary' },
                 createElement('strong', {}, order.id)
             );
-            
-            const tdCustomer = createElement('td', { 'data-label': 'Customer' }, 
+
+            const tdCustomer = createElement(
+                'td',
+                { 'data-label': 'Customer' },
                 order.customer_name || order.customerName || ''
             );
-            
-            const tdTotal = createElement('td', { 'data-label': 'Total', className: 'cell-total' }, formatNaira(order.total));
-            
+
+            const tdTotal = createElement(
+                'td',
+                { 'data-label': 'Total', className: 'cell-total' },
+                formatNaira(order.total)
+            );
+
             const status = order.order_status || order.status || 'pending';
-            const tdStatus = createElement('td', { 'data-label': 'Status', className: 'cell-status' }, 
+            const tdStatus = createElement(
+                'td',
+                { 'data-label': 'Status', className: 'cell-status' },
                 createElement('span', { className: `status-badge ${status}` }, status)
             );
-            
+
             tr.appendChild(tdId);
             tr.appendChild(tdCustomer);
             tr.appendChild(tdTotal);
@@ -564,7 +580,9 @@ async function loadRecentOrders() {
         });
     } catch (error) {
         elements.recentOrdersTable.innerHTML = '';
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 4, className: 'text-center' }, 'Error loading orders')
         );
         elements.recentOrdersTable.appendChild(tr);
@@ -575,7 +593,7 @@ async function loadLowStock() {
     try {
         const data = await fetchAPI('/admin/inventory/low-stock?threshold=10');
         const lowStock = data.lowStock || [];
-        
+
         elements.lowStockCount.textContent = lowStock.length;
         elements.lowStockCount.style.display = lowStock.length > 0 ? 'inline-flex' : 'none';
         const mobileLowStockBadge = document.getElementById('mobileLowStockCount');
@@ -583,26 +601,34 @@ async function loadLowStock() {
             mobileLowStockBadge.textContent = lowStock.length > 99 ? '99+' : String(lowStock.length);
             mobileLowStockBadge.hidden = lowStock.length <= 0;
         }
-        
+
         elements.lowStockTable.innerHTML = '';
-        
+
         if (lowStock.length === 0) {
-            const tr = createElement('tr', {}, 
+            const tr = createElement(
+                'tr',
+                {},
                 createElement('td', { colspan: 3, className: 'text-center' }, 'No low stock items')
             );
             elements.lowStockTable.appendChild(tr);
             return;
         }
-        
+
         lowStock.slice(0, 5).forEach(item => {
             const tr = createElement('tr');
-            const tdProduct = createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, item.productName);
+            const tdProduct = createElement(
+                'td',
+                { 'data-label': 'Product', className: 'cell-primary' },
+                item.productName
+            );
             const tdVariant = createElement('td', { 'data-label': 'Variant' }, `${item.color} / ${item.size}`);
             const badgeClass = item.quantity <= 5 ? 'critical' : 'warning';
-            const tdStock = createElement('td', { 'data-label': 'Stock', className: 'cell-status' }, 
+            const tdStock = createElement(
+                'td',
+                { 'data-label': 'Stock', className: 'cell-status' },
                 createElement('span', { className: `stock-badge ${badgeClass}` }, String(item.quantity))
             );
-            
+
             tr.appendChild(tdProduct);
             tr.appendChild(tdVariant);
             tr.appendChild(tdStock);
@@ -615,7 +641,7 @@ async function loadLowStock() {
 
 async function loadOrders() {
     showLoading(true);
-    
+
     try {
         const data = await fetchAPI('/admin/orders');
         // Normalize order data to ensure consistent field access
@@ -629,7 +655,7 @@ async function loadOrders() {
                     items = [];
                 }
             }
-            
+
             // Parse shipping address if it's a string
             let shippingAddress = order.shipping_address;
             if (typeof shippingAddress === 'string') {
@@ -639,7 +665,7 @@ async function loadOrders() {
                     shippingAddress = {};
                 }
             }
-            
+
             return {
                 ...order,
                 items: items || [],
@@ -658,59 +684,79 @@ async function loadOrders() {
 function renderOrdersTable(orders) {
     const filter = elements.orderFilter.value;
     const search = elements.orderSearch.value.toLowerCase();
-    
+
     let filtered = orders;
-    
+
     if (filter !== 'all') {
         filtered = filtered.filter(o => (o.order_status || o.status) === filter);
     }
-    
+
     if (search) {
-        filtered = filtered.filter(o => 
-            (o.id || '').toLowerCase().includes(search) ||
-            (o.customer_name || o.customerName || '').toLowerCase().includes(search) ||
-            (o.customer_email || o.email || '').toLowerCase().includes(search)
+        filtered = filtered.filter(
+            o =>
+                (o.id || '').toLowerCase().includes(search) ||
+                (o.customer_name || o.customerName || '').toLowerCase().includes(search) ||
+                (o.customer_email || o.email || '').toLowerCase().includes(search)
         );
     }
-    
+
     elements.ordersTable.innerHTML = '';
-    
+
     if (filtered.length === 0) {
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 8, className: 'text-center' }, 'No orders found')
         );
         elements.ordersTable.appendChild(tr);
         return;
     }
-    
+
     filtered.forEach(order => {
         const items = order.items || [];
         const status = order.order_status || order.status || 'pending';
-        
+
         const tr = createElement('tr');
-        
+
         // Order ID
-        tr.appendChild(createElement('td', { 'data-label': 'Order ID', className: 'cell-primary' }, createElement('strong', {}, order.id)));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Order ID', className: 'cell-primary' },
+                createElement('strong', {}, order.id)
+            )
+        );
+
         // Customer name
-        const customerName = order.customer_name || (order.firstName && order.lastName ? `${order.firstName} ${order.lastName}` : '');
+        const customerName =
+            order.customer_name || (order.firstName && order.lastName ? `${order.firstName} ${order.lastName}` : '');
         tr.appendChild(createElement('td', { 'data-label': 'Customer' }, customerName));
-        
+
         // Email
-        tr.appendChild(createElement('td', { 'data-label': 'Email', className: 'cell-email' }, order.customer_email || order.email || ''));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Email', className: 'cell-email' },
+                order.customer_email || order.email || ''
+            )
+        );
+
         // Date
         tr.appendChild(createElement('td', { 'data-label': 'Date' }, formatDate(order.created_at || order.date)));
-        
+
         // Items count
-        tr.appendChild(createElement('td', { 'data-label': 'Items' }, `${items.length} ${items.length === 1 ? 'item' : 'items'}`));
-        
+        tr.appendChild(
+            createElement('td', { 'data-label': 'Items' }, `${items.length} ${items.length === 1 ? 'item' : 'items'}`)
+        );
+
         // Total
-        tr.appendChild(createElement('td', { 'data-label': 'Total', className: 'cell-total' }, formatNaira(order.total)));
-        
+        tr.appendChild(
+            createElement('td', { 'data-label': 'Total', className: 'cell-total' }, formatNaira(order.total))
+        );
+
         // Status select
         const tdStatus = createElement('td', { 'data-label': 'Status', className: 'cell-status-control' });
-        const select = createElement('select', { 
+        const select = createElement('select', {
             className: 'input input-sm status-select',
             id: `status-${order.id}`,
             style: 'min-width: 120px;'
@@ -723,28 +769,36 @@ function renderOrdersTable(orders) {
         });
         tdStatus.appendChild(select);
         tr.appendChild(tdStatus);
-        
+
         // Actions
         const tdActions = createElement('td', { className: 'cell-actions' });
-        const viewBtn = createElement('button', { 
-            className: 'btn btn-sm btn-secondary',
-            onclick: () => viewOrder(order.id)
-        }, 'View');
-        const saveBtn = createElement('button', { 
-            className: 'btn btn-sm btn-primary',
-            onclick: () => saveOrderStatus(order.id)
-        }, 'Save Status');
+        const viewBtn = createElement(
+            'button',
+            {
+                className: 'btn btn-sm btn-secondary',
+                onclick: () => viewOrder(order.id)
+            },
+            'View'
+        );
+        const saveBtn = createElement(
+            'button',
+            {
+                className: 'btn btn-sm btn-primary',
+                onclick: () => saveOrderStatus(order.id)
+            },
+            'Save Status'
+        );
         tdActions.appendChild(viewBtn);
         tdActions.appendChild(saveBtn);
         tr.appendChild(tdActions);
-        
+
         elements.ordersTable.appendChild(tr);
     });
 }
 
 async function loadProducts() {
     showLoading(true);
-    
+
     try {
         const data = await fetchAPI('/admin/products');
         state.products = data.products || [];
@@ -758,36 +812,39 @@ async function loadProducts() {
 
 function renderProductsTable(products) {
     const search = elements.productSearch.value.toLowerCase();
-    
+
     let filtered = products;
-    
+
     if (search) {
-        filtered = filtered.filter(p => 
-            (p.name || '').toLowerCase().includes(search) ||
-            (p.category || '').toLowerCase().includes(search)
+        filtered = filtered.filter(
+            p => (p.name || '').toLowerCase().includes(search) || (p.category || '').toLowerCase().includes(search)
         );
     }
-    
+
     elements.productsTable.innerHTML = '';
-    
+
     if (filtered.length === 0) {
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 7, className: 'text-center' }, 'No products found')
         );
         elements.productsTable.appendChild(tr);
         return;
     }
-    
+
     filtered.forEach(product => {
         const variantCount = (product.colors?.length || 1) * (product.sizes?.length || 1);
-       const imageUrl = product.images?.[0]?.src || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\' viewBox=\'0 0 50 50\'%3E%3Crect width=\'50\' height=\'50\' fill=\'%23f3f4f6\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' font-size=\'10\' fill=\'%239ca3af\' text-anchor=\'middle\' dy=\'.3em\'%3EImg%3C/text%3E%3C/svg%3E';
-        
+        const imageUrl =
+            product.images?.[0]?.src ||
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' fill='%23f3f4f6'/%3E%3Ctext x='50%25' y='50%25' font-size='10' fill='%239ca3af' text-anchor='middle' dy='.3em'%3EImg%3C/text%3E%3C/svg%3E";
+
         const tr = createElement('tr');
-        
+
         // Image
         const tdImage = createElement('td', { className: 'cell-thumb' });
-        const img = createElement('img', { 
-            src: imageUrl, 
+        const img = createElement('img', {
+            src: imageUrl,
             alt: '',
             className: 'product-thumb',
             loading: 'lazy',
@@ -795,47 +852,67 @@ function renderProductsTable(products) {
         });
         tdImage.appendChild(img);
         tr.appendChild(tdImage);
-        
+
         // Name
-        tr.appendChild(createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, createElement('strong', {}, product.name)));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Product', className: 'cell-primary' },
+                createElement('strong', {}, product.name)
+            )
+        );
+
         // Category
         tr.appendChild(createElement('td', { 'data-label': 'Category' }, product.category));
-        
+
         // Price
-        tr.appendChild(createElement('td', { 'data-label': 'Price', className: 'cell-total' }, formatNaira(product.price)));
-        
+        tr.appendChild(
+            createElement('td', { 'data-label': 'Price', className: 'cell-total' }, formatNaira(product.price))
+        );
+
         // Variants
         tr.appendChild(createElement('td', { 'data-label': 'Variants' }, `${variantCount} variants`));
-        
+
         // Status
         const badgeClass = product.badge ? 'active' : 'draft';
         const badgeText = product.badge || 'Active';
-        tr.appendChild(createElement('td', { 'data-label': 'Status', className: 'cell-status' }, 
-            createElement('span', { className: `status-badge ${badgeClass}` }, badgeText)
-        ));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Status', className: 'cell-status' },
+                createElement('span', { className: `status-badge ${badgeClass}` }, badgeText)
+            )
+        );
+
         // Actions
         const tdActions = createElement('td', { className: 'cell-actions' });
-        const editBtn = createElement('button', { 
-            className: 'btn btn-sm btn-secondary',
-            onclick: () => editProduct(product.id)
-        }, 'Edit');
-        const deleteBtn = createElement('button', { 
-            className: 'btn btn-sm btn-danger',
-            onclick: () => deleteProduct(product.id)
-        }, 'Delete');
+        const editBtn = createElement(
+            'button',
+            {
+                className: 'btn btn-sm btn-secondary',
+                onclick: () => editProduct(product.id)
+            },
+            'Edit'
+        );
+        const deleteBtn = createElement(
+            'button',
+            {
+                className: 'btn btn-sm btn-danger',
+                onclick: () => deleteProduct(product.id)
+            },
+            'Delete'
+        );
         tdActions.appendChild(editBtn);
         tdActions.appendChild(deleteBtn);
         tr.appendChild(tdActions);
-        
+
         elements.productsTable.appendChild(tr);
     });
 }
 
 async function loadInventory() {
     showLoading(true);
-    
+
     try {
         // Ask the inventory service for every variant so reserved/available values
         // match the same reservation rules used by checkout.
@@ -850,7 +927,7 @@ async function loadInventory() {
             reserved: Number(item.reserved || 0),
             available: Number(item.available ?? item.quantity ?? 0)
         }));
-        
+
         state.inventory = inventoryList;
         renderInventoryTable(inventoryList);
     } catch (error) {
@@ -862,43 +939,53 @@ async function loadInventory() {
 
 function renderInventoryTable(inventory) {
     const filter = elements.inventoryFilter.value;
-    
+
     let filtered = inventory;
-    
+
     if (filter === 'low') {
         filtered = filtered.filter(i => i.available <= 10);
     }
-    
+
     elements.inventoryTable.innerHTML = '';
-    
+
     if (filtered.length === 0) {
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 6, className: 'text-center' }, 'No inventory items')
         );
         elements.inventoryTable.appendChild(tr);
         return;
     }
-    
+
     filtered.forEach(item => {
         const tr = createElement('tr');
         tr.appendChild(createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, item.productName));
         tr.appendChild(createElement('td', { 'data-label': 'Variant' }, `${item.color} / ${item.size}`));
         tr.appendChild(createElement('td', { 'data-label': 'Total Stock' }, String(item.total)));
         tr.appendChild(createElement('td', { 'data-label': 'Reserved' }, String(item.reserved)));
-        
+
         const badgeClass = item.available <= 5 ? 'critical' : item.available <= 10 ? 'warning' : 'good';
-        tr.appendChild(createElement('td', { 'data-label': 'Available', className: 'cell-status' }, 
-            createElement('span', { className: `stock-badge ${badgeClass}` }, String(item.available))
-        ));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Available', className: 'cell-status' },
+                createElement('span', { className: `stock-badge ${badgeClass}` }, String(item.available))
+            )
+        );
+
         const tdActions = createElement('td', { className: 'cell-actions' });
-        const editBtn = createElement('button', { 
-            className: 'btn btn-sm btn-secondary',
-            onclick: () => editInventory(item.productId, item.color, item.size, item.total)
-        }, 'Edit Stock');
+        const editBtn = createElement(
+            'button',
+            {
+                className: 'btn btn-sm btn-secondary',
+                onclick: () => editInventory(item.productId, item.color, item.size, item.total)
+            },
+            'Edit Stock'
+        );
         tdActions.appendChild(editBtn);
         tr.appendChild(tdActions);
-        
+
         elements.inventoryTable.appendChild(tr);
     });
 }
@@ -906,14 +993,14 @@ function renderInventoryTable(inventory) {
 // ==========================================
 // ORDER MANAGEMENT
 // ==========================================
-window.viewOrder = async function(orderId) {
+window.viewOrder = async function (orderId) {
     const order = state.orders.find(o => o.id === orderId);
     if (!order) {
         console.error('Order not found:', orderId);
         showToast('Order not found', 'error');
         return;
     }
-    
+
     // Load order notes
     let notes = [];
     try {
@@ -922,7 +1009,7 @@ window.viewOrder = async function(orderId) {
     } catch (e) {
         // Silent fail for notes
     }
-    
+
     // Ensure items is an array
     let items = order.items || [];
     if (typeof items === 'string') {
@@ -932,7 +1019,7 @@ window.viewOrder = async function(orderId) {
             items = [];
         }
     }
-    
+
     // Ensure shipping address is an object
     let shippingAddress = order.shipping_address || {};
     if (typeof shippingAddress === 'string') {
@@ -942,7 +1029,7 @@ window.viewOrder = async function(orderId) {
             shippingAddress = {};
         }
     }
-    
+
     // Normalize field names - handle both snake_case and camelCase
     const normalizedOrder = {
         customer_name: order.customer_name || order.customerName || '',
@@ -958,10 +1045,10 @@ window.viewOrder = async function(orderId) {
         shipping_address: shippingAddress,
         items: items
     };
-    
+
     elements.orderModalTitle.textContent = `Order ${orderId}`;
     elements.orderModalBody.innerHTML = '';
-    
+
     const container = createElement('div', { className: 'order-details' });
 
     // Quick Order Status Bar inside Modal (one-tap fulfillment on mobile)
@@ -977,46 +1064,50 @@ window.viewOrder = async function(orderId) {
         if (s === normalizedOrder.order_status) opt.selected = true;
         modalStatusSelect.appendChild(opt);
     });
-    const modalSaveStatusBtn = createElement('button', {
-        type: 'button',
-        className: 'btn btn-primary',
-        onclick: async () => {
-            const nextStatus = modalStatusSelect.value;
-            try {
-                await fetchAPI(`/admin/orders/${orderId}/status`, {
-                    method: 'POST',
-                    body: { status: nextStatus }
-                });
-                showToast(`Order ${orderId} updated to ${nextStatus}`, 'success');
-                const rowSelect = document.getElementById(`status-${orderId}`);
-                if (rowSelect) rowSelect.value = nextStatus;
-                order.order_status = nextStatus;
-                loadRecentOrders();
-                loadStats();
-            } catch (error) {
-                showToast(`Failed to update order: ${error.message}`, 'error');
+    const modalSaveStatusBtn = createElement(
+        'button',
+        {
+            type: 'button',
+            className: 'btn btn-primary',
+            onclick: async () => {
+                const nextStatus = modalStatusSelect.value;
+                try {
+                    await fetchAPI(`/admin/orders/${orderId}/status`, {
+                        method: 'POST',
+                        body: { status: nextStatus }
+                    });
+                    showToast(`Order ${orderId} updated to ${nextStatus}`, 'success');
+                    const rowSelect = document.getElementById(`status-${orderId}`);
+                    if (rowSelect) rowSelect.value = nextStatus;
+                    order.order_status = nextStatus;
+                    loadRecentOrders();
+                    loadStats();
+                } catch (error) {
+                    showToast(`Failed to update order: ${error.message}`, 'error');
+                }
             }
-        }
-    }, 'Update Status');
+        },
+        'Update Status'
+    );
     statusRow.appendChild(modalStatusSelect);
     statusRow.appendChild(modalSaveStatusBtn);
     statusSection.appendChild(statusRow);
     container.appendChild(statusSection);
-    
+
     // Customer Information
     const customerSection = createElement('div', { className: 'order-section' });
     customerSection.appendChild(createElement('h4', {}, 'Customer Information'));
-    
+
     const customerName = normalizedOrder.customer_name || 'N/A';
     const customerEmail = normalizedOrder.customer_email || 'N/A';
     const customerPhone = normalizedOrder.customer_phone || 'N/A';
-    
+
     // Name
     const nameP = createElement('p', {});
     nameP.appendChild(createElement('strong', {}, 'Name: '));
     nameP.appendChild(document.createTextNode(customerName));
     customerSection.appendChild(nameP);
-    
+
     // Email
     const emailP = createElement('p', {});
     emailP.appendChild(createElement('strong', {}, 'Email: '));
@@ -1026,29 +1117,31 @@ window.viewOrder = async function(orderId) {
         emailP.appendChild(document.createTextNode('N/A'));
     }
     customerSection.appendChild(emailP);
-    
+
     // Phone
     const phoneP = createElement('p', {});
     phoneP.appendChild(createElement('strong', {}, 'Phone: '));
     if (customerPhone && customerPhone !== 'N/A') {
-        phoneP.appendChild(createElement('a', { href: `tel:${customerPhone.replace(/\s+/g, '')}`, className: 'link' }, customerPhone));
+        phoneP.appendChild(
+            createElement('a', { href: `tel:${customerPhone.replace(/\s+/g, '')}`, className: 'link' }, customerPhone)
+        );
     } else {
         phoneP.appendChild(document.createTextNode('N/A'));
     }
     customerSection.appendChild(phoneP);
-    
+
     container.appendChild(customerSection);
-    
+
     // Shipping Address
     const addressSection = createElement('div', { className: 'order-section' });
     addressSection.appendChild(createElement('h4', {}, 'Shipping Address'));
-    
+
     const address = shippingAddress.address || order.address || 'N/A';
     const apartment = shippingAddress.apartment || order.apartment || '';
     const city = shippingAddress.city || order.city || '';
     const stateName = shippingAddress.state || order.state || '';
     const zip = shippingAddress.zip || order.zip || '';
-    
+
     addressSection.appendChild(createElement('p', {}, address));
     if (apartment) {
         addressSection.appendChild(createElement('p', {}, apartment));
@@ -1058,11 +1151,11 @@ window.viewOrder = async function(orderId) {
         addressSection.appendChild(createElement('p', {}, cityStateZip));
     }
     container.appendChild(addressSection);
-    
+
     // Items
     const itemsSection = createElement('div', { className: 'order-section' });
     itemsSection.appendChild(createElement('h4', {}, `Items (${items.length})`));
-    
+
     if (items.length === 0) {
         itemsSection.appendChild(createElement('p', { className: 'text-muted' }, 'No items in this order'));
     } else {
@@ -1074,7 +1167,7 @@ window.viewOrder = async function(orderId) {
         });
         thead.appendChild(headerRow);
         itemsTable.appendChild(thead);
-        
+
         const tbody = createElement('tbody');
         items.forEach(item => {
             const tr = createElement('tr');
@@ -1088,28 +1181,28 @@ window.viewOrder = async function(orderId) {
         itemsSection.appendChild(itemsTable);
     }
     container.appendChild(itemsSection);
-    
+
     // Payment Summary
     const paymentSection = createElement('div', { className: 'order-section' });
     paymentSection.appendChild(createElement('h4', {}, 'Payment Summary'));
-    
+
     const subtotal = normalizedOrder.subtotal;
     const shipping = normalizedOrder.shipping_cost;
     const discount = normalizedOrder.discount;
     const total = normalizedOrder.total;
-    
+
     // Subtotal
     const subtotalP = createElement('p', {});
     subtotalP.appendChild(createElement('strong', {}, 'Subtotal: '));
     subtotalP.appendChild(document.createTextNode(`₦${subtotal.toLocaleString()}`));
     paymentSection.appendChild(subtotalP);
-    
+
     // Shipping
     const shippingP = createElement('p', {});
     shippingP.appendChild(createElement('strong', {}, 'Shipping: '));
     shippingP.appendChild(document.createTextNode(`₦${shipping.toLocaleString()}`));
     paymentSection.appendChild(shippingP);
-    
+
     // Discount
     if (discount > 0) {
         const discountP = createElement('p', {});
@@ -1117,33 +1210,33 @@ window.viewOrder = async function(orderId) {
         discountP.appendChild(document.createTextNode(`-₦${discount.toLocaleString()}`));
         paymentSection.appendChild(discountP);
     }
-    
+
     // Total
     const totalP = createElement('p', { className: 'text-bold', style: 'font-size: 1.1rem; margin-top: 0.5rem;' });
     totalP.appendChild(createElement('strong', {}, 'Total: '));
     totalP.appendChild(document.createTextNode(`₦${total.toLocaleString()}`));
     paymentSection.appendChild(totalP);
-    
+
     // Payment Status
     const paymentStatus = normalizedOrder.payment_status;
     const paymentMethod = normalizedOrder.payment_method;
-    
+
     const statusP = createElement('p', { style: 'margin-top: 1rem;' });
     statusP.appendChild(createElement('strong', {}, 'Payment Status: '));
     statusP.appendChild(document.createTextNode(paymentStatus));
     paymentSection.appendChild(statusP);
-    
+
     const methodP = createElement('p', {});
     methodP.appendChild(createElement('strong', {}, 'Payment Method: '));
     methodP.appendChild(document.createTextNode(paymentMethod));
     paymentSection.appendChild(methodP);
-    
+
     container.appendChild(paymentSection);
-    
+
     // Order Notes
     const notesSection = createElement('div', { className: 'order-section' });
     notesSection.appendChild(createElement('h4', {}, 'Order Notes'));
-    
+
     if (notes.length === 0) {
         notesSection.appendChild(createElement('p', { className: 'text-muted' }, 'No notes yet'));
     } else {
@@ -1155,60 +1248,64 @@ window.viewOrder = async function(orderId) {
             notesSection.appendChild(noteDiv);
         });
     }
-    
+
     // Add note form
     const noteForm = createElement('div', { className: 'note-form', style: 'margin-top: 1rem;' });
-    const noteTextarea = createElement('textarea', { 
+    const noteTextarea = createElement('textarea', {
         id: 'newOrderNote',
         className: 'input',
         rows: 2,
         placeholder: 'Add a note...'
     });
     noteForm.appendChild(noteTextarea);
-    
-    const addNoteBtn = createElement('button', { 
-        className: 'btn btn-secondary btn-sm',
-        style: 'margin-top: 0.5rem;',
-        onclick: async () => {
-            const noteText = document.getElementById('newOrderNote').value.trim();
-            if (!noteText) return;
-            
-            try {
-                await fetchAPI(`/admin/orders/${orderId}/notes`, {
-                    method: 'POST',
-                    body: { note: noteText, isInternal: true }
-                });
-                showToast('Note added', 'success');
-                viewOrder(orderId); // Refresh modal
-            } catch (e) {
-                showToast('Failed to add note', 'error');
+
+    const addNoteBtn = createElement(
+        'button',
+        {
+            className: 'btn btn-secondary btn-sm',
+            style: 'margin-top: 0.5rem;',
+            onclick: async () => {
+                const noteText = document.getElementById('newOrderNote').value.trim();
+                if (!noteText) return;
+
+                try {
+                    await fetchAPI(`/admin/orders/${orderId}/notes`, {
+                        method: 'POST',
+                        body: { note: noteText, isInternal: true }
+                    });
+                    showToast('Note added', 'success');
+                    viewOrder(orderId); // Refresh modal
+                } catch (e) {
+                    showToast('Failed to add note', 'error');
+                }
             }
-        }
-    }, 'Add Note');
+        },
+        'Add Note'
+    );
     noteForm.appendChild(addNoteBtn);
     notesSection.appendChild(noteForm);
     container.appendChild(notesSection);
-    
+
     elements.orderModalBody.appendChild(container);
     elements.orderModal.style.display = 'flex';
 };
 
-window.closeOrderModal = function() {
+window.closeOrderModal = function () {
     elements.orderModal.style.display = 'none';
 };
 
-window.saveOrderStatus = async function(orderId) {
+window.saveOrderStatus = async function (orderId) {
     const statusSelect = document.getElementById(`status-${orderId}`);
     if (!statusSelect) return;
-    
+
     const newStatus = statusSelect.value;
-    
+
     try {
         await fetchAPI(`/admin/orders/${orderId}/status`, {
             method: 'POST',
             body: { status: newStatus }
         });
-        
+
         showToast(`Order ${orderId} updated to ${newStatus}`, 'success');
         loadOrders();
     } catch (error) {
@@ -1219,10 +1316,10 @@ window.saveOrderStatus = async function(orderId) {
 // ==========================================
 // PRODUCT MANAGEMENT
 // ==========================================
-window.editProduct = async function(productId) {
+window.editProduct = async function (productId) {
     const product = state.products.find(p => p.id === productId);
     if (!product) return;
-    
+
     elements.productModalTitle.textContent = 'Edit Product';
     elements.productId.value = product.id;
     elements.productName.value = product.name || '';
@@ -1233,17 +1330,17 @@ window.editProduct = async function(productId) {
     elements.productDescription.value = product.description || '';
     elements.productFeatures.value = (product.features || []).join('\n');
     elements.productTags.value = (product.tags || []).join(', ');
-    
+
     // Set up images
     state.productForm.images = product.images || [];
     renderImagePreviews();
-    
+
     // Set up variants
     state.productForm.colors = product.colors || [];
     state.productForm.sizes = product.sizes || [];
     state.productForm.inventory = product.inventory || {};
     renderVariantInputs();
-    
+
     elements.productModal.style.display = 'flex';
 };
 
@@ -1252,24 +1349,24 @@ function openNewProductModal() {
     elements.productForm.reset();
     elements.productId.value = '';
     setProductFormError('');
-    
+
     state.productForm = {
         images: [],
         colors: [],
         sizes: [],
         inventory: {}
     };
-    
+
     renderImagePreviews();
     renderVariantInputs();
-    
+
     elements.productModal.style.display = 'flex';
 }
 
 elements.addProductBtn.addEventListener('click', openNewProductModal);
 document.getElementById('mobileQuickAddBtn')?.addEventListener('click', openNewProductModal);
 
-window.closeProductModal = function() {
+window.closeProductModal = function () {
     state.productForm.images.forEach(img => {
         if (img?.isObjectUrl && img.src) URL.revokeObjectURL(img.src);
     });
@@ -1341,7 +1438,7 @@ elements.saveProductBtn.addEventListener('click', async () => {
     setProductFormError('');
     const productId = elements.productId.value;
     const isEdit = !!productId;
-    
+
     // Validate required fields
     if (!elements.productName.value.trim()) {
         setProductFormError('Product name is required.');
@@ -1353,7 +1450,7 @@ elements.saveProductBtn.addEventListener('click', async () => {
         showToast('Category is required', 'error');
         return;
     }
-    
+
     // Parse and validate price
     const priceValue = elements.productPrice.value.replace(/[₦$,]/g, '').trim();
     const price = parseInt(priceValue, 10);
@@ -1362,7 +1459,7 @@ elements.saveProductBtn.addEventListener('click', async () => {
         showToast('Valid price is required (numbers only)', 'error');
         return;
     }
-    
+
     // Parse compare at price if provided
     let compareAtPrice = null;
     if (elements.productComparePrice.value) {
@@ -1372,12 +1469,12 @@ elements.saveProductBtn.addEventListener('click', async () => {
             compareAtPrice = compareParsed;
         }
     }
-    
+
     // Filter keepImages to only include actual remote/static URLs (never data/blob URLs)
     const keepImages = state.productForm.images
         .map(img => (typeof img === 'string' ? img : img?.src))
         .filter(src => typeof src === 'string' && src && !src.startsWith('data:') && !src.startsWith('blob:'));
-    
+
     const productData = {
         name: elements.productName.value.trim(),
         category: elements.productCategory.value,
@@ -1389,29 +1486,28 @@ elements.saveProductBtn.addEventListener('click', async () => {
         colors: state.productForm.colors,
         sizes: state.productForm.sizes,
         inventory: state.productForm.inventory,
-        tags: elements.productTags.value.split(',').map(t => t.trim()).filter(t => t),
+        tags: elements.productTags.value
+            .split(',')
+            .map(t => t.trim())
+            .filter(t => t),
         keepImages: keepImages
     };
-    
+
     // Get new image files from state (handles dropped files + multiple selections)
-    const newImageFiles = state.productForm.images
-        .filter(img => img?.isNew && img?.file)
-        .map(img => img.file);
-    
+    const newImageFiles = state.productForm.images.filter(img => img?.isNew && img?.file).map(img => img.file);
+
     setLoading(elements.saveProductBtn, true);
-    
+
     try {
         const url = isEdit ? `/admin/products/${productId}` : '/admin/products';
         const method = isEdit ? 'PUT' : 'POST';
 
         // Compress oversized phone/product photos client-side before sending through proxy
-        const optimizedFiles = await Promise.all(
-            newImageFiles.map(file => optimizeImageForUpload(file))
-        );
+        const optimizedFiles = await Promise.all(newImageFiles.map(file => optimizeImageForUpload(file)));
 
         // Ensure fresh CSRF token BEFORE sending multipart FormData so we never retry consumed streams
         await refreshAdminCSRFToken();
-        
+
         // Create FormData for multipart upload
         const formData = new FormData();
         Object.keys(productData).forEach(key => {
@@ -1424,17 +1520,17 @@ elements.saveProductBtn.addEventListener('click', async () => {
                 formData.append(key, String(val));
             }
         });
-        
+
         optimizedFiles.forEach(file => {
             formData.append('images', file);
         });
-        
+
         const response = await adminFetch(`${API_URL}${url}`, {
             method,
             body: formData,
             timeoutMs: 45000
         });
-        
+
         let data;
         const contentType = response.headers.get('content-type');
         if (contentType && contentType.includes('application/json')) {
@@ -1443,12 +1539,17 @@ elements.saveProductBtn.addEventListener('click', async () => {
             const text = await response.text();
             throw new Error(`Server error (${response.status}): ${text.substring(0, 160)}`);
         }
-        
+
         if (!response.ok) {
             throw new Error(data.error || data.message || `Server error (${response.status})`);
         }
-        
+
         if (data.success) {
+            try {
+                sessionStorage.removeItem('lv_catalog_swr_v1');
+            } catch {
+                /* ignore */
+            }
             setProductFormError('');
             showToast(isEdit ? 'Product updated!' : 'Product created!', 'success');
             closeProductModal();
@@ -1467,11 +1568,16 @@ elements.saveProductBtn.addEventListener('click', async () => {
     }
 });
 
-window.deleteProduct = async function(productId) {
+window.deleteProduct = async function (productId) {
     if (!confirm('Are you sure you want to delete this product? This cannot be undone.')) return;
-    
+
     try {
         await fetchAPI(`/admin/products/${productId}`, { method: 'DELETE' });
+        try {
+            sessionStorage.removeItem('lv_catalog_swr_v1');
+        } catch {
+            /* ignore */
+        }
         showToast('Product deleted', 'success');
         loadProducts();
         loadStats();
@@ -1487,7 +1593,7 @@ elements.imageUploadZone.addEventListener('click', () => {
     elements.productImages.click();
 });
 
-elements.imageUploadZone.addEventListener('dragover', (e) => {
+elements.imageUploadZone.addEventListener('dragover', e => {
     e.preventDefault();
     elements.imageUploadZone.classList.add('dragover');
 });
@@ -1496,15 +1602,15 @@ elements.imageUploadZone.addEventListener('dragleave', () => {
     elements.imageUploadZone.classList.remove('dragover');
 });
 
-elements.imageUploadZone.addEventListener('drop', (e) => {
+elements.imageUploadZone.addEventListener('drop', e => {
     e.preventDefault();
     elements.imageUploadZone.classList.remove('dragover');
-    
+
     const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
     handleImageFiles(files);
 });
 
-elements.productImages.addEventListener('change', (e) => {
+elements.productImages.addEventListener('change', e => {
     handleImageFiles(Array.from(e.target.files || []));
     e.target.value = '';
 });
@@ -1530,27 +1636,31 @@ function handleImageFiles(files) {
 
 function renderImagePreviews() {
     elements.imagePreviewGrid.innerHTML = '';
-    
+
     if (state.productForm.images.length === 0) {
         return;
     }
-    
+
     state.productForm.images.forEach((img, index) => {
         const previewDiv = createElement('div', { className: 'image-preview' });
         const image = createElement('img', { src: img.src, alt: '' });
-        const removeBtn = createElement('button', { 
-            type: 'button',
-            className: 'image-remove',
-            onclick: () => removeImage(index)
-        }, '×');
-        
+        const removeBtn = createElement(
+            'button',
+            {
+                type: 'button',
+                className: 'image-remove',
+                onclick: () => removeImage(index)
+            },
+            '×'
+        );
+
         previewDiv.appendChild(image);
         previewDiv.appendChild(removeBtn);
         elements.imagePreviewGrid.appendChild(previewDiv);
     });
 }
 
-window.removeImage = function(index) {
+window.removeImage = function (index) {
     const [removed] = state.productForm.images.splice(index, 1);
     if (removed?.isObjectUrl && removed.src) {
         URL.revokeObjectURL(removed.src);
@@ -1561,46 +1671,159 @@ window.removeImage = function(index) {
 // ==========================================
 // VARIANT MANAGEMENT
 // ==========================================
-function getAdminSwatchBackground(color) {
-    const NAMED = {
-        black: '#111111', white: '#f5f5f5', red: '#e3262e', crimson: '#c81e24',
-        burgundy: '#6e1d2a', maroon: '#6b1d28', green: '#2d6a4f', forest: '#1f4d36',
-        olive: '#4b5320', sage: '#87987a', mint: '#74c69d', emerald: '#10b981',
-        blue: '#2563eb', navy: '#1e3a5f', sky: '#60a5fa', grey: '#6b7280',
-        gray: '#6b7280', charcoal: '#374151', cream: '#ede6d6', beige: '#d4c5a9',
-        sand: '#c8b698', brown: '#5c4033', orange: '#ea580c', yellow: '#eab308',
-        gold: '#ca8a04', purple: '#7c3aed', pink: '#ec4899', teal: '#0d9488'
+const ADMIN_NAMED_COLORS = {
+    black: '#111111',
+    'jet black': '#0a0a0a',
+    'washed black': '#1f1f23',
+    obsidian: '#111111',
+    onyx: '#141416',
+    white: '#f5f5f5',
+    chalk: '#f0eee9',
+    ivory: '#f4efe6',
+    cream: '#ede6d6',
+    ecru: '#e6dec8',
+    bone: '#e7e2d5',
+    'off white': '#f0ece2',
+    'off-white': '#f0ece2',
+    red: '#e3262e',
+    crimson: '#c81e24',
+    scarlet: '#dc2626',
+    burgundy: '#6e1d2a',
+    maroon: '#6b1d28',
+    wine: '#6e1d2a',
+    oxblood: '#5c1624',
+    green: '#2d6a4f',
+    'dark green': '#1b4332',
+    forest: '#1f4d36',
+    'forest green': '#1f4d36',
+    'hunter green': '#1b4332',
+    'kelly green': '#16a34a',
+    'neon green': '#22c55e',
+    olive: '#4b5320',
+    'olive green': '#4b5320',
+    army: '#4b5320',
+    'army green': '#4b5320',
+    sage: '#87987a',
+    mint: '#74c69d',
+    emerald: '#10b981',
+    lime: '#84cc16',
+    khaki: '#b8a98a',
+    blue: '#2563eb',
+    'dark blue': '#1e3a8a',
+    navy: '#1e3a5f',
+    'navy blue': '#1e3a5f',
+    royal: '#1d4ed8',
+    'royal blue': '#1d4ed8',
+    cobalt: '#1d4ed8',
+    sky: '#60a5fa',
+    'sky blue': '#60a5fa',
+    'light blue': '#60a5fa',
+    'baby blue': '#93c5fd',
+    denim: '#3b5998',
+    slate: '#475569',
+    indigo: '#4338ca',
+    grey: '#6b7280',
+    gray: '#6b7280',
+    'light grey': '#d1d5db',
+    'light gray': '#d1d5db',
+    'dark grey': '#374151',
+    'dark gray': '#374151',
+    charcoal: '#374151',
+    ash: '#9ca3af',
+    silver: '#cbd5e1',
+    heather: '#9ca3af',
+    beige: '#d4c5a9',
+    sand: '#c8b698',
+    stone: '#a8a29e',
+    taupe: '#8b7d6b',
+    tan: '#c29b6c',
+    camel: '#c19a6b',
+    brown: '#5c4033',
+    'dark brown': '#3e2723',
+    chocolate: '#4a2c20',
+    mocha: '#6f4e37',
+    espresso: '#3b2314',
+    coffee: '#6f4e37',
+    orange: '#ea580c',
+    'burnt orange': '#c2410c',
+    rust: '#a44a2a',
+    terracotta: '#c2593f',
+    peach: '#fdba74',
+    yellow: '#eab308',
+    lemon: '#fde047',
+    gold: '#ca8a04',
+    mustard: '#ca8a04',
+    purple: '#7c3aed',
+    'dark purple': '#581c87',
+    plum: '#581c87',
+    violet: '#7c3aed',
+    lilac: '#c4b5fd',
+    lavender: '#c4b5fd',
+    pink: '#ec4899',
+    'hot pink': '#ec4899',
+    'baby pink': '#f9a8d4',
+    'light pink': '#f9a8d4',
+    'pastel pink': '#fbcfe8',
+    'dusty pink': '#d891a5',
+    blush: '#f4acb7',
+    magenta: '#db2777',
+    fuchsia: '#d946ef',
+    rose: '#f43f5e',
+    coral: '#fb7185',
+    teal: '#0d9488',
+    cyan: '#06b6d4',
+    turquoise: '#14b8a6'
+};
+
+function resolveAdminColorName(rawName) {
+    const clean = String(rawName || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+    if (!clean) return null;
+    const lookup = token => {
+        if (!token) return null;
+        if (ADMIN_NAMED_COLORS[token]) return ADMIN_NAMED_COLORS[token];
+        const words = token.split(' ');
+        if (words.length >= 2 && ADMIN_NAMED_COLORS[words[words.length - 1]]) {
+            return ADMIN_NAMED_COLORS[words[words.length - 1]];
+        }
+        return null;
     };
+    const parts = clean
+        .split(/\s*(?:&|\/|\+|\band\b|\s-\s)\s*/i)
+        .map(p => p.trim())
+        .filter(Boolean);
+    if (parts.length >= 2) {
+        const n1 = lookup(parts[0]);
+        const n2 = lookup(parts[1]);
+        if (n1 && n2) return { primary: n1, secondary: n1.toLowerCase() !== n2.toLowerCase() ? n2 : '' };
+    }
+    const single = lookup(clean);
+    return single ? { primary: single, secondary: '' } : null;
+}
+
+function getAdminSwatchBackground(color) {
     const isSafeHex = val => /^#[0-9a-f]{3,8}$/i.test(String(val || '').trim());
     const safeHex = (val, fallback = '#111111') => (isSafeHex(val) ? String(val).trim() : fallback);
     if (!color) return '#111111';
+
+    // Prioritize color name so a named color like "Pink" matches even if the picker stayed black
+    const resolved = resolveAdminColorName(color.name);
+    if (resolved) {
+        return resolved.secondary
+            ? `linear-gradient(135deg, ${resolved.primary} 50%, ${resolved.secondary} 50%)`
+            : resolved.primary;
+    }
 
     const primary = String(color.value || '').trim();
     const secondary = String(color.secondaryValue || color.secondaryColor || '').trim();
     if (secondary) {
         const c1 = safeHex(primary);
         const c2 = safeHex(secondary);
-        return c1.toLowerCase() !== c2.toLowerCase()
-            ? `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`
-            : c1;
+        return c1.toLowerCase() !== c2.toLowerCase() ? `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)` : c1;
     }
 
-    const parts = String(color.name || '')
-        .split(/\s*(?:&|\/|\+|\band\b|\s-\s)\s*/i)
-        .map(p => p.trim().toLowerCase())
-        .filter(Boolean);
-    if (parts.length >= 2) {
-        const lookup = token => NAMED[token] || NAMED[token.split(/\s+/).pop()] || null;
-        const n1 = lookup(parts[0]);
-        const n2 = lookup(parts[1]);
-        if (n1 && n2) {
-            const isDefaultDark = /^#(?:000000|000|0a0a0a|111111|111)$/i.test(primary);
-            const c1 = isSafeHex(primary) && !isDefaultDark ? primary : n1;
-            if (c1.toLowerCase() !== n2.toLowerCase()) {
-                return `linear-gradient(135deg, ${c1} 50%, ${n2} 50%)`;
-            }
-        }
-    }
     return safeHex(primary);
 }
 
@@ -1630,7 +1853,7 @@ function togglePresetSize(sizeValue) {
     renderVariantInputs();
 }
 
-window.addColorInput = function() {
+window.addColorInput = function () {
     const nameInput = document.getElementById('customColorName');
     const colorInput = document.getElementById('customColorValue');
     const colorInput2 = document.getElementById('customColorValue2');
@@ -1641,15 +1864,15 @@ window.addColorInput = function() {
         showToast('Enter a color name first', 'error');
         return;
     }
-    const colorValue = colorInput?.value || '#111111';
+    const resolvedFromName = resolveAdminColorName(colorName);
+    const colorValue = resolvedFromName?.primary || colorInput?.value || '#111111';
     const isTwoTone = twoToneToggle?.getAttribute('aria-pressed') === 'true';
-    const exists = state.productForm.colors.some(
-        c => (c.name || '').toLowerCase() === colorName.toLowerCase()
-    );
+    const resolvedSecondary = resolvedFromName?.secondary || (isTwoTone && colorInput2?.value ? colorInput2.value : '');
+    const exists = state.productForm.colors.some(c => (c.name || '').toLowerCase() === colorName.toLowerCase());
     if (!exists) {
         const entry = { name: colorName, value: colorValue };
-        if (isTwoTone && colorInput2?.value) {
-            entry.secondaryValue = colorInput2.value;
+        if (resolvedSecondary) {
+            entry.secondaryValue = resolvedSecondary;
         }
         state.productForm.colors.push(entry);
     }
@@ -1657,7 +1880,7 @@ window.addColorInput = function() {
     renderVariantInputs();
 };
 
-window.addSizeInput = function() {
+window.addSizeInput = function () {
     const sizeInput = document.getElementById('customSizeName');
     const size = (sizeInput?.value || '').trim().toUpperCase();
     if (!size) {
@@ -1665,9 +1888,7 @@ window.addSizeInput = function() {
         showToast('Enter a size first', 'error');
         return;
     }
-    const exists = state.productForm.sizes.some(
-        s => String(s).toLowerCase() === size.toLowerCase()
-    );
+    const exists = state.productForm.sizes.some(s => String(s).toLowerCase() === size.toLowerCase());
     if (!exists) {
         state.productForm.sizes.push(size);
     }
@@ -1675,12 +1896,12 @@ window.addSizeInput = function() {
     renderVariantInputs();
 };
 
-window.removeColor = function(index) {
+window.removeColor = function (index) {
     state.productForm.colors.splice(index, 1);
     renderVariantInputs();
 };
 
-window.removeSize = function(index) {
+window.removeSize = function (index) {
     state.productForm.sizes.splice(index, 1);
     renderVariantInputs();
 };
@@ -1708,56 +1929,65 @@ function renderVariantInputs() {
     elements.colorsContainer.innerHTML = '';
     state.productForm.colors.forEach((color, index) => {
         const chip = createElement('div', { className: 'variant-chip' });
-        const dot = createElement('span', { 
+        const dot = createElement('span', {
             className: 'color-dot',
             style: `background: ${escapeAttr(getAdminSwatchBackground(color))}`
         });
         const name = createElement('span', {}, color.name);
-        const removeBtn = createElement('button', { 
-            type: 'button',
-            'aria-label': `Remove ${color.name}`,
-            onclick: () => removeColor(index)
-        }, '×');
-        
+        const removeBtn = createElement(
+            'button',
+            {
+                type: 'button',
+                'aria-label': `Remove ${color.name}`,
+                onclick: () => removeColor(index)
+            },
+            '×'
+        );
+
         chip.appendChild(dot);
         chip.appendChild(name);
         chip.appendChild(removeBtn);
         elements.colorsContainer.appendChild(chip);
     });
-    
+
     // Render sizes
     elements.sizesContainer.innerHTML = '';
     state.productForm.sizes.forEach((size, index) => {
         const chip = createElement('div', { className: 'variant-chip' });
         const sizeText = createElement('span', {}, size);
-        const removeBtn = createElement('button', { 
-            type: 'button',
-            'aria-label': `Remove size ${size}`,
-            onclick: () => removeSize(index)
-        }, '×');
-        
+        const removeBtn = createElement(
+            'button',
+            {
+                type: 'button',
+                'aria-label': `Remove size ${size}`,
+                onclick: () => removeSize(index)
+            },
+            '×'
+        );
+
         chip.appendChild(sizeText);
         chip.appendChild(removeBtn);
         elements.sizesContainer.appendChild(chip);
     });
-    
+
     // Render inventory grid
     renderInventoryGrid();
 }
 
 function renderInventoryGrid() {
-    const colors = state.productForm.colors.length > 0 ? state.productForm.colors : [{ name: 'Default', value: '#ccc' }];
+    const colors =
+        state.productForm.colors.length > 0 ? state.productForm.colors : [{ name: 'Default', value: '#ccc' }];
     const sizes = state.productForm.sizes.length > 0 ? state.productForm.sizes : ['OS'];
-    
+
     elements.inventoryContainer.innerHTML = '';
-    
+
     if (colors.length === 0 || sizes.length === 0) {
         elements.inventoryContainer.appendChild(
             createElement('p', { className: 'text-muted' }, 'Add colors and sizes to manage inventory')
         );
         return;
     }
-    
+
     const table = createElement('table', { className: 'table table-sm table-compact' });
     const thead = createElement('thead');
     const headerRow = createElement('tr');
@@ -1765,24 +1995,24 @@ function renderInventoryGrid() {
     headerRow.appendChild(createElement('th', {}, 'Stock'));
     thead.appendChild(headerRow);
     table.appendChild(thead);
-    
+
     const tbody = createElement('tbody');
     colors.forEach(color => {
         sizes.forEach(size => {
             const variantKey = `${color.name}-${size}`;
             const stock = state.productForm.inventory[variantKey] || 0;
-            
+
             const tr = createElement('tr');
-            
+
             const tdVariant = createElement('td');
-            const colorDot = createElement('span', { 
+            const colorDot = createElement('span', {
                 className: 'color-dot',
                 style: `background: ${escapeAttr(getAdminSwatchBackground(color))}`
             });
             tdVariant.appendChild(colorDot);
             tdVariant.appendChild(document.createTextNode(` ${color.name} / ${size}`));
             tr.appendChild(tdVariant);
-            
+
             const tdStock = createElement('td');
             const input = createElement('input', {
                 type: 'number',
@@ -1791,19 +2021,19 @@ function renderInventoryGrid() {
                 value: stock,
                 className: 'input input-sm variant-stock-input'
             });
-            input.addEventListener('change', (e) => updateInventoryValue(variantKey, e.target.value));
+            input.addEventListener('change', e => updateInventoryValue(variantKey, e.target.value));
             tdStock.appendChild(input);
             tr.appendChild(tdStock);
-            
+
             tbody.appendChild(tr);
         });
     });
-    
+
     table.appendChild(tbody);
     elements.inventoryContainer.appendChild(table);
 }
 
-window.updateInventoryValue = function(variantKey, value) {
+window.updateInventoryValue = function (variantKey, value) {
     state.productForm.inventory[variantKey] = parseInt(value) || 0;
 };
 
@@ -1812,29 +2042,29 @@ window.updateInventoryValue = function(variantKey, value) {
 // ==========================================
 let currentInventoryEdit = null;
 
-window.editInventory = async function(productId, color, size, currentStock) {
+window.editInventory = async function (productId, color, size, currentStock) {
     const product = state.products.find(p => p.id === productId);
-    
+
     currentInventoryEdit = { productId, color, size };
-    
+
     elements.inventoryProductName.textContent = product?.name || 'Unknown Product';
     elements.inventoryVariant.textContent = `${color} / ${size}`;
     elements.inventoryCurrentStock.textContent = currentStock;
     elements.inventoryNewStock.value = currentStock;
-    
+
     elements.inventoryModal.style.display = 'flex';
 };
 
-window.closeInventoryModal = function() {
+window.closeInventoryModal = function () {
     elements.inventoryModal.style.display = 'none';
     currentInventoryEdit = null;
 };
 
 elements.updateInventoryBtn.addEventListener('click', async () => {
     if (!currentInventoryEdit) return;
-    
+
     const newStock = parseInt(elements.inventoryNewStock.value);
-    
+
     try {
         await fetchAPI(`/admin/inventory/${currentInventoryEdit.productId}`, {
             method: 'POST',
@@ -1844,7 +2074,7 @@ elements.updateInventoryBtn.addEventListener('click', async () => {
                 quantity: newStock
             }
         });
-        
+
         showToast('Inventory updated!', 'success');
         closeInventoryModal();
         loadInventory();
@@ -1865,12 +2095,12 @@ async function fetchAPI(endpoint, options = {}) {
             ...options.headers
         }
     };
-    
+
     if (config.body && typeof config.body === 'object' && !(config.body instanceof FormData)) {
         config.headers['Content-Type'] = 'application/json';
         config.body = JSON.stringify(config.body);
     }
-    
+
     const response = await adminFetch(url, config);
     let data = {};
     try {
@@ -1878,18 +2108,18 @@ async function fetchAPI(endpoint, options = {}) {
     } catch {
         data = {};
     }
-    
+
     if (!response.ok) {
         if (response.status === 401) {
             showLogin();
             throw new Error('Session expired. Please login again.');
         }
-        const errorMsg = data.details ? 
-            `${data.error}: ${data.details.map(d => `${d.field} - ${d.message}`).join(', ')}` :
-            (data.error || 'Request failed');
+        const errorMsg = data.details
+            ? `${data.error}: ${data.details.map(d => `${d.field} - ${d.message}`).join(', ')}`
+            : data.error || 'Request failed';
         throw new Error(errorMsg);
     }
-    
+
     return data;
 }
 function formatDate(dateString) {
@@ -1902,13 +2132,13 @@ function showToast(message, type = 'success') {
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     toast.textContent = message;
-    
+
     elements.toastContainer.appendChild(toast);
-    
+
     setTimeout(() => {
         toast.classList.add('show');
     }, 10);
-    
+
     setTimeout(() => {
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 300);
@@ -1922,7 +2152,7 @@ function showLoading(show) {
 function setLoading(btn, loading) {
     const text = btn.querySelector('.btn-text');
     const spinner = btn.querySelector('.btn-loading');
-    
+
     if (text) text.style.display = loading ? 'none' : 'inline';
     if (spinner) spinner.style.display = loading ? 'inline' : 'none';
     btn.disabled = loading;
@@ -1942,7 +2172,9 @@ async function loadCustomers() {
         renderCustomersTable(customersState);
     } catch (error) {
         elements.customersTable.innerHTML = '';
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 6, className: 'text-center' }, 'Error loading customers')
         );
         elements.customersTable.appendChild(tr);
@@ -1953,57 +2185,78 @@ async function loadCustomers() {
 
 function renderCustomersTable(customers) {
     const search = document.getElementById('customerSearch')?.value?.toLowerCase() || '';
-    
+
     let filtered = customers;
     if (search) {
-        filtered = customers.filter(c => 
-            (c.customer_name || '').toLowerCase().includes(search) ||
-            (c.customer_email || '').toLowerCase().includes(search)
+        filtered = customers.filter(
+            c =>
+                (c.customer_name || '').toLowerCase().includes(search) ||
+                (c.customer_email || '').toLowerCase().includes(search)
         );
     }
-    
+
     elements.customersTable.innerHTML = '';
-    
+
     if (filtered.length === 0) {
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 6, className: 'text-center' }, 'No customers found')
         );
         elements.customersTable.appendChild(tr);
         return;
     }
-    
+
     filtered.forEach(customer => {
         const tr = createElement('tr');
-        
-        tr.appendChild(createElement('td', { 'data-label': 'Customer', className: 'cell-primary' }, customer.customer_name || 'N/A'));
-        tr.appendChild(createElement('td', { 'data-label': 'Email', className: 'cell-email' }, customer.customer_email));
+
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Customer', className: 'cell-primary' },
+                customer.customer_name || 'N/A'
+            )
+        );
+        tr.appendChild(
+            createElement('td', { 'data-label': 'Email', className: 'cell-email' }, customer.customer_email)
+        );
         tr.appendChild(createElement('td', { 'data-label': 'Orders' }, String(customer.order_count || 0)));
-        tr.appendChild(createElement('td', { 'data-label': 'Lifetime Value', className: 'cell-total' }, `₦${Number(customer.lifetime_value || 0).toLocaleString()}`));
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Lifetime Value', className: 'cell-total' },
+                `₦${Number(customer.lifetime_value || 0).toLocaleString()}`
+            )
+        );
         tr.appendChild(createElement('td', { 'data-label': 'Last Order' }, formatDate(customer.last_order_date)));
-        
+
         const tdActions = createElement('td', { className: 'cell-actions' });
-        const viewBtn = createElement('button', {
-            className: 'btn btn-sm btn-secondary',
-            onclick: () => viewCustomer(customer.customer_email)
-        }, 'View');
+        const viewBtn = createElement(
+            'button',
+            {
+                className: 'btn btn-sm btn-secondary',
+                onclick: () => viewCustomer(customer.customer_email)
+            },
+            'View'
+        );
         tdActions.appendChild(viewBtn);
         tr.appendChild(tdActions);
-        
+
         elements.customersTable.appendChild(tr);
     });
 }
 
-window.viewCustomer = async function(email) {
+window.viewCustomer = async function (email) {
     try {
         const data = await fetchAPI(`/admin/customers/${encodeURIComponent(email)}`);
         const customer = data.customer;
-        
+
         // Create customer modal content
         elements.orderModalTitle.textContent = 'Customer Details';
         elements.orderModalBody.innerHTML = '';
-        
+
         const container = createElement('div', { className: 'order-details' });
-        
+
         // Customer info. Values must be appended as text nodes on the <p>
         // (createElement takes a single content arg and silently drops extras).
         const infoSection = createElement('div', { className: 'order-section' });
@@ -2039,11 +2292,11 @@ window.viewCustomer = async function(email) {
         lastOrderP.appendChild(document.createTextNode(formatDate(customer.last_order_date)));
         infoSection.appendChild(lastOrderP);
         container.appendChild(infoSection);
-        
+
         // Recent orders
         const ordersSection = createElement('div', { className: 'order-section' });
         ordersSection.appendChild(createElement('h4', {}, 'Recent Orders'));
-        
+
         if (data.orders && data.orders.length > 0) {
             const table = createElement('table', { className: 'table table-sm' });
             const thead = createElement('thead');
@@ -2053,7 +2306,7 @@ window.viewCustomer = async function(email) {
             });
             thead.appendChild(headerRow);
             table.appendChild(thead);
-            
+
             const tbody = createElement('tbody');
             data.orders.slice(0, 5).forEach(order => {
                 const tr = createElement('tr');
@@ -2069,7 +2322,7 @@ window.viewCustomer = async function(email) {
             ordersSection.appendChild(createElement('p', { className: 'text-muted' }, 'No orders'));
         }
         container.appendChild(ordersSection);
-        
+
         elements.orderModalBody.appendChild(container);
         elements.orderModal.style.display = 'flex';
     } catch (error) {
@@ -2092,7 +2345,9 @@ async function loadReviews() {
         updatePendingReviewsCount();
     } catch (error) {
         elements.reviewsTable.innerHTML = '';
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 7, className: 'text-center' }, 'Error loading reviews')
         );
         elements.reviewsTable.appendChild(tr);
@@ -2103,81 +2358,113 @@ async function loadReviews() {
 
 function renderReviewsTable(reviews) {
     const filter = document.getElementById('reviewFilter')?.value || 'pending';
-    
+
     let filtered = reviews;
     if (filter !== 'all') {
         filtered = reviews.filter(r => r.status === filter);
     }
-    
+
     elements.reviewsTable.innerHTML = '';
-    
+
     if (filtered.length === 0) {
-        const tr = createElement('tr', {}, 
-            createElement('td', { colspan: 8, className: 'text-center' }, 
+        const tr = createElement(
+            'tr',
+            {},
+            createElement(
+                'td',
+                { colspan: 8, className: 'text-center' },
                 filter === 'pending' ? 'No pending reviews' : 'No reviews found'
             )
         );
         elements.reviewsTable.appendChild(tr);
         return;
     }
-    
+
     filtered.forEach(review => {
         const tr = createElement('tr');
-        
+
         // Product
-        tr.appendChild(createElement('td', { 'data-label': 'Product', className: 'cell-primary' }, review.product_name || review.productId));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Product', className: 'cell-primary' },
+                review.product_name || review.productId
+            )
+        );
+
         // Customer
-        tr.appendChild(createElement('td', { 'data-label': 'Customer' }, review.customer_name || review.customerName || 'Anonymous'));
-        
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Customer' },
+                review.customer_name || review.customerName || 'Anonymous'
+            )
+        );
+
         // Rating
         const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
-        tr.appendChild(createElement('td', { 'data-label': 'Rating' }, 
-            createElement('span', { style: 'color: #f59e0b;' }, stars)
-        ));
-        
+        tr.appendChild(
+            createElement('td', { 'data-label': 'Rating' }, createElement('span', { style: 'color: #f59e0b;' }, stars))
+        );
+
         // Title
         tr.appendChild(createElement('td', { 'data-label': 'Title' }, review.title || '-'));
-        
+
         // Date
         tr.appendChild(createElement('td', { 'data-label': 'Date' }, formatDate(review.created_at)));
-        
+
         // Verified
         const verifiedToggle = createElement('input', {
             type: 'checkbox',
             checked: review.verified_purchase || review.verifiedPurchase,
-            onchange: (e) => toggleReviewVerified(review.id, e.target.checked)
+            onchange: e => toggleReviewVerified(review.id, e.target.checked)
         });
         tr.appendChild(createElement('td', { 'data-label': 'Verified', className: 'text-center' }, verifiedToggle));
-        
+
         // Status
-        const statusBadge = createElement('span', { 
-            className: `status-badge ${review.status}` 
-        }, review.status);
+        const statusBadge = createElement(
+            'span',
+            {
+                className: `status-badge ${review.status}`
+            },
+            review.status
+        );
         tr.appendChild(createElement('td', { 'data-label': 'Status', className: 'cell-status' }, statusBadge));
-        
+
         // Actions
         const tdActions = createElement('td', { className: 'cell-actions' });
-        
+
         if (review.status === 'pending') {
-            const approveBtn = createElement('button', {
-                className: 'btn btn-sm btn-success',
-                onclick: () => updateReviewStatus(review.id, 'approved')
-            }, 'Approve');
-            const rejectBtn = createElement('button', {
-                className: 'btn btn-sm btn-danger',
-                onclick: () => updateReviewStatus(review.id, 'rejected')
-            }, 'Reject');
+            const approveBtn = createElement(
+                'button',
+                {
+                    className: 'btn btn-sm btn-success',
+                    onclick: () => updateReviewStatus(review.id, 'approved')
+                },
+                'Approve'
+            );
+            const rejectBtn = createElement(
+                'button',
+                {
+                    className: 'btn btn-sm btn-danger',
+                    onclick: () => updateReviewStatus(review.id, 'rejected')
+                },
+                'Reject'
+            );
             tdActions.appendChild(approveBtn);
             tdActions.appendChild(rejectBtn);
         } else {
-            const deleteBtn = createElement('button', {
-                className: 'btn btn-sm btn-danger',
-                onclick: () => deleteReview(review.id)
-            }, 'Delete');
+            const deleteBtn = createElement(
+                'button',
+                {
+                    className: 'btn btn-sm btn-danger',
+                    onclick: () => deleteReview(review.id)
+                },
+                'Delete'
+            );
             tdActions.appendChild(deleteBtn);
         }
-        
+
         tr.appendChild(tdActions);
         elements.reviewsTable.appendChild(tr);
     });
@@ -2204,7 +2491,7 @@ async function updateReviewStatus(reviewId, status) {
         });
         showToast(`Review ${status}`, 'success');
         loadReviews();
-        
+
         // Refresh dashboard stats to update review counts
         loadStats();
     } catch (error) {
@@ -2215,7 +2502,7 @@ async function updateReviewStatus(reviewId, status) {
 
 async function deleteReview(reviewId) {
     if (!confirm('Are you sure you want to delete this review?')) return;
-    
+
     try {
         await fetchAPI(`/admin/reviews/${reviewId}`, { method: 'DELETE' });
         showToast('Review deleted', 'success');
@@ -2237,11 +2524,11 @@ function updatePendingReviewsCount() {
 async function recalculateRatings() {
     const btn = document.getElementById('recalculateRatingsBtn');
     if (!btn || btn.disabled) return;
-    
+
     const originalText = btn.textContent;
     btn.textContent = 'Recalculating...';
     btn.disabled = true;
-    
+
     try {
         const data = await fetchAPI('/admin/reviews/recalculate-all', {
             method: 'POST'
@@ -2267,45 +2554,45 @@ async function loadAnalytics() {
     try {
         const period = document.getElementById('analyticsPeriod')?.value || 30;
         currentAnalyticsPeriod = parseInt(period);
-        
+
         // Load sales data
         const salesData = await fetchAPI(`/admin/analytics/sales?period=${period}`);
         const customerStats = await fetchAPI('/admin/analytics/customers');
         const topProducts = await fetchAPI('/admin/analytics/top-products?limit=10');
-        
+
         // Calculate totals - ensure proper number parsing
         const totalRevenue = salesData.data.reduce((sum, day) => sum + (parseInt(day.revenue) || 0), 0);
         const totalOrders = salesData.data.reduce((sum, day) => sum + (parseInt(day.orders) || 0), 0);
         const aov = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
-        
+
         // Update stats cards with proper formatting
         const revenueEl = document.getElementById('analyticsRevenue');
         const ordersEl = document.getElementById('analyticsOrders');
-        
+
         if (revenueEl) {
             revenueEl.textContent = '₦' + totalRevenue.toLocaleString('en-US');
         }
         if (ordersEl) {
             ordersEl.textContent = totalOrders.toLocaleString('en-US');
         }
-        
+
         const labelEl = document.querySelectorAll('#analyticsSection .stat-label');
         if (labelEl[0]) labelEl[0].textContent = `${period}-Day Revenue`;
         if (labelEl[1]) labelEl[1].textContent = `${period}-Day Orders`;
 
         const customersEl = document.getElementById('analyticsCustomers');
         const aovEl = document.getElementById('analyticsAOV');
-        
+
         if (customersEl) {
             customersEl.textContent = (customerStats.stats?.total_customers || 0).toLocaleString('en-US');
         }
         if (aovEl) {
             aovEl.textContent = '₦' + aov.toLocaleString('en-US');
         }
-        
+
         // Render sales chart (interactive and scrollable)
         renderSalesChart(salesData.data);
-        
+
         // Render top products
         renderTopProducts(topProducts.products);
     } catch (error) {
@@ -2322,34 +2609,34 @@ document.getElementById('analyticsPeriod')?.addEventListener('change', loadAnaly
 function renderTopProducts(products) {
     const tableBody = document.getElementById('topProductsTable');
     if (!tableBody) return;
-    
+
     tableBody.innerHTML = '';
-    
+
     if (!products || products.length === 0) {
-        const tr = createElement('tr', {}, 
+        const tr = createElement(
+            'tr',
+            {},
             createElement('td', { colspan: 3, className: 'text-center text-muted' }, 'No product data available')
         );
         tableBody.appendChild(tr);
         return;
     }
-    
+
     products.forEach(product => {
         const tr = createElement('tr');
-        
+
         // Product name
-        tr.appendChild(createElement('td', {}, 
-            createElement('strong', {}, product.name || 'Unknown Product')
-        ));
-        
+        tr.appendChild(createElement('td', {}, createElement('strong', {}, product.name || 'Unknown Product')));
+
         // Quantity sold
-        tr.appendChild(createElement('td', {}, 
-            createElement('span', { className: 'badge' }, String(product.totalQty || 0))
-        ));
-        
+        tr.appendChild(
+            createElement('td', {}, createElement('span', { className: 'badge' }, String(product.totalQty || 0)))
+        );
+
         // Revenue
         const revenue = product.totalRevenue || 0;
         tr.appendChild(createElement('td', {}, `₦${revenue.toLocaleString()}`));
-        
+
         tableBody.appendChild(tr);
     });
 }
@@ -2357,23 +2644,25 @@ function renderTopProducts(products) {
 function renderSalesChart(data) {
     const container = document.getElementById('salesChart');
     if (!container) return;
-    
+
     container.innerHTML = '';
     // Professional styling for the scrollable container
-    container.style.cssText = 'height: 400px; padding: 0; position: relative; overflow-x: auto; background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;';
-    
+    container.style.cssText =
+        'height: 400px; padding: 0; position: relative; overflow-x: auto; background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;';
+
     if (!data || data.length === 0) {
-        container.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%;"><p style="color: #666;">No sales data available</p></div>';
+        container.innerHTML =
+            '<div style="display: flex; align-items: center; justify-content: center; height: 100%;"><p style="color: #666;">No sales data available</p></div>';
         return;
     }
-    
+
     // Process data
     const parsedData = data.map(d => ({
         date: d.date,
         revenue: parseInt(d.revenue) || 0,
         orders: parseInt(d.orders) || 0
     }));
-    
+
     // Fill gaps
     const displayData = [];
     const now = new Date();
@@ -2382,51 +2671,53 @@ function renderSalesChart(data) {
         const d = new Date(now);
         d.setDate(d.getDate() - i);
         const dateStr = d.toISOString().split('T')[0];
-        const existing = parsedData.find(day => (day.date.includes('T') ? day.date.split('T')[0] : day.date) === dateStr);
+        const existing = parsedData.find(
+            day => (day.date.includes('T') ? day.date.split('T')[0] : day.date) === dateStr
+        );
         displayData.push(existing || { date: dateStr, revenue: 0, orders: 0 });
     }
-    
+
     const maxRevenue = Math.max(...displayData.map(d => d.revenue), 1000);
     const chartHeight = 280; // Explicit height for the plot area
-    
+
     // Width calculation
     const minBarWidth = 50;
     const innerWidth = Math.max(container.clientWidth - 2, displayData.length * minBarWidth + 100);
-    
+
     const chartWrapper = createElement('div', {
         style: `width: ${innerWidth}px; min-height: 100%; display: flex; flex-direction: column; padding: 20px;`
     });
-    
+
     // Header
     const header = createElement('div', {
         style: 'margin-bottom: 25px; border-bottom: 1px solid #2a2a2a; padding-bottom: 10px;'
     });
     header.innerHTML = `<h4 style="margin: 0; color: #fff; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Sales Trend - Last ${daysToDisplay} Days</h4>`;
     chartWrapper.appendChild(header);
-    
+
     // Main Display Area
     const mainArea = createElement('div', {
         style: 'display: flex; height: 300px; position: relative;'
     });
-    
+
     // Y-Axis (Fixed on left if we weren't scrolling the whole thing, but here it scrolls with it)
     const yAxis = createElement('div', {
         style: 'width: 70px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #2a2a2a; padding-right: 10px; margin-bottom: 45px;'
     });
     for (let i = 5; i >= 0; i--) {
         const val = (maxRevenue / 5) * i;
-        let label = `₦${Math.round(val/1000)}k`;
-        if (val >= 1000000) label = `₦${(val/1000000).toFixed(1)}M`;
+        let label = `₦${Math.round(val / 1000)}k`;
+        if (val >= 1000000) label = `₦${(val / 1000000).toFixed(1)}M`;
         else if (val < 1000) label = `₦${val}`;
         yAxis.appendChild(createElement('span', { style: 'font-size: 10px; color: #666; text-align: right;' }, label));
     }
     mainArea.appendChild(yAxis);
-    
+
     // Plot Area
     const plotArea = createElement('div', {
         style: 'flex: 1; position: relative; margin-bottom: 45px;'
     });
-    
+
     // Grid
     const grid = createElement('div', {
         style: 'position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none;'
@@ -2435,29 +2726,32 @@ function renderSalesChart(data) {
         grid.appendChild(createElement('div', { style: 'width: 100%; border-top: 1px solid #1a1a1a; height: 0;' }));
     }
     plotArea.appendChild(grid);
-    
+
     // Bars Container
     const barsContainer = createElement('div', {
         style: 'position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-around; padding: 0 5px;'
     });
-    
+
     displayData.forEach(day => {
         const barHeight = (day.revenue / maxRevenue) * 100;
         const barWrapper = createElement('div', {
             style: 'flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; height: 100%; justify-content: flex-end; max-width: 50px;'
         });
-        
+
         // The actual bar
         const bar = createElement('div', {
             style: `width: 70%; height: ${Math.max(barHeight, 2)}%; background: #dc2626; border-radius: 2px 2px 0 0; transition: background-color 150ms ease, box-shadow 150ms ease; cursor: pointer; z-index: 2;`,
-            onmouseenter: (e) => {
+            onmouseenter: e => {
                 bar.style.background = '#ef4444';
                 bar.style.boxShadow = '0 0 15px rgba(220, 38, 38, 0.5)';
-                
+
                 // Format date for tooltip
                 const d = new Date(day.date);
                 const fullDate = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-                showChartTooltip(e, `<strong>${fullDate}</strong><br>Revenue: ₦${day.revenue.toLocaleString()}<br>Orders: ${day.orders}`);
+                showChartTooltip(
+                    e,
+                    `<strong>${fullDate}</strong><br>Revenue: ₦${day.revenue.toLocaleString()}<br>Orders: ${day.orders}`
+                );
             },
             onmouseleave: () => {
                 bar.style.background = '#dc2626';
@@ -2465,32 +2759,38 @@ function renderSalesChart(data) {
                 hideChartTooltip();
             }
         });
-        
+
         // Date label (Professional formatting)
         const d = new Date(day.date);
         const dayNum = d.getDate();
         const monthStr = d.toLocaleDateString('en-GB', { month: 'short' });
         const isFirstOfMonth = dayNum === 1;
         const isToday = day.date === new Date().toISOString().split('T')[0];
-        
+
         const formattedLabel = isToday ? 'Today' : `${dayNum} ${monthStr}`;
-        
-        const label = createElement('span', {
-            style: `position: absolute; bottom: -35px; left: 50%; font-size: 10px; color: ${isToday || isFirstOfMonth ? '#fff' : '#888'}; white-space: nowrap; transform: rotate(45deg); transform-origin: top left; font-weight: ${isToday || isFirstOfMonth ? '600' : '400'};`
-        }, formattedLabel);
-        
+
+        const label = createElement(
+            'span',
+            {
+                style: `position: absolute; bottom: -35px; left: 50%; font-size: 10px; color: ${isToday || isFirstOfMonth ? '#fff' : '#888'}; white-space: nowrap; transform: rotate(45deg); transform-origin: top left; font-weight: ${isToday || isFirstOfMonth ? '600' : '400'};`
+            },
+            formattedLabel
+        );
+
         barWrapper.appendChild(bar);
         barWrapper.appendChild(label);
         barsContainer.appendChild(barWrapper);
     });
-    
+
     plotArea.appendChild(barsContainer);
     mainArea.appendChild(plotArea);
     chartWrapper.appendChild(mainArea);
     container.appendChild(chartWrapper);
-    
+
     // Scroll to end
-    setTimeout(() => { container.scrollLeft = container.scrollWidth; }, 100);
+    setTimeout(() => {
+        container.scrollLeft = container.scrollWidth;
+    }, 100);
 }
 
 function showChartTooltip(e, html) {
@@ -2521,20 +2821,20 @@ function hideChartTooltip() {
 document.addEventListener('DOMContentLoaded', () => {
     // Check if already logged in
     checkAuth();
-    
+
     // Login form handler
     if (elements.loginForm) {
         elements.loginForm.addEventListener('submit', handleLogin);
     }
-    
+
     // Logout button
     if (elements.logoutBtn) {
         elements.logoutBtn.addEventListener('click', handleLogout);
     }
-    
+
     // Navigation
     elements.navItems.forEach(item => {
-        item.addEventListener('click', (e) => {
+        item.addEventListener('click', e => {
             e.preventDefault();
             const section = item.dataset.section;
             if (section) {
@@ -2544,24 +2844,24 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
-    
+
     // Mobile menu toggle
     const mobileMenuToggle = document.getElementById('mobileMenuToggle');
     const sidebar = document.querySelector('.sidebar');
     const sidebarOverlay = document.getElementById('sidebarOverlay');
-    
+
     function openMobileMenu() {
         sidebar?.classList.add('active');
         sidebarOverlay?.classList.add('active');
         document.body.style.overflow = 'hidden';
     }
-    
+
     function closeMobileMenu() {
         sidebar?.classList.remove('active');
         sidebarOverlay?.classList.remove('active');
         document.body.style.overflow = '';
     }
-    
+
     if (mobileMenuToggle) {
         mobileMenuToggle.addEventListener('click', () => {
             if (sidebar?.classList.contains('active')) {
@@ -2571,7 +2871,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    
+
     if (sidebarOverlay) {
         sidebarOverlay.addEventListener('click', closeMobileMenu);
     }
@@ -2593,14 +2893,14 @@ document.addEventListener('DOMContentLoaded', () => {
             openMobileMenu();
         }
     });
-    
+
     // Close mobile menu on window resize if moving to desktop
     window.addEventListener('resize', () => {
         if (window.innerWidth > 1024) {
             closeMobileMenu();
         }
     });
-    
+
     // Set current date
     if (elements.currentDate) {
         elements.currentDate.textContent = new Date().toLocaleDateString('en-US', {
@@ -2610,7 +2910,7 @@ document.addEventListener('DOMContentLoaded', () => {
             day: 'numeric'
         });
     }
-    
+
     // Search and filter listeners
     if (elements.orderSearch) {
         elements.orderSearch.addEventListener('input', () => renderOrdersTable(state.orders));
@@ -2624,24 +2924,43 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elements.inventoryFilter) {
         elements.inventoryFilter.addEventListener('change', () => renderInventoryTable(state.inventory));
     }
-    
+
     // Customer search
     const customerSearch = document.getElementById('customerSearch');
     if (customerSearch) {
         customerSearch.addEventListener('input', () => renderCustomersTable(customersState));
     }
-    
+
     // Modal listeners
     document.getElementById('closeOrderModalBtn')?.addEventListener('click', window.closeOrderModal);
     document.getElementById('closeProductModalBtn')?.addEventListener('click', window.closeProductModal);
     document.getElementById('cancelProductBtn')?.addEventListener('click', window.closeProductModal);
     document.getElementById('closeInventoryModalBtn')?.addEventListener('click', window.closeInventoryModal);
     document.getElementById('cancelInventoryBtn')?.addEventListener('click', window.closeInventoryModal);
-    
+
     // Variant buttons & one-tap presets
     document.getElementById('addColorBtn')?.addEventListener('click', window.addColorInput);
     document.getElementById('addSizeBtn')?.addEventListener('click', window.addSizeInput);
-    document.getElementById('customColorName')?.addEventListener('keydown', e => {
+    const customColorNameEl = document.getElementById('customColorName');
+    customColorNameEl?.addEventListener('input', e => {
+        const resolved = resolveAdminColorName(e.target.value);
+        if (!resolved) return;
+        const picker1 = document.getElementById('customColorValue');
+        const picker2 = document.getElementById('customColorValue2');
+        const twoToneBtn = document.getElementById('customColorTwoToneToggle');
+        if (picker1 && resolved.primary) picker1.value = resolved.primary;
+        if (resolved.secondary) {
+            if (picker2) {
+                picker2.value = resolved.secondary;
+                picker2.hidden = false;
+            }
+            if (twoToneBtn) {
+                twoToneBtn.setAttribute('aria-pressed', 'true');
+                twoToneBtn.classList.add('is-active');
+            }
+        }
+    });
+    customColorNameEl?.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
             e.preventDefault();
             window.addColorInput();
@@ -2656,11 +2975,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('colorPresets')?.addEventListener('click', e => {
         const chip = e.target.closest('[data-preset-color]');
         if (!chip) return;
-        togglePresetColor(
-            chip.dataset.presetColor,
-            chip.dataset.presetHex,
-            chip.dataset.presetHex2 || ''
-        );
+        togglePresetColor(chip.dataset.presetColor, chip.dataset.presetHex, chip.dataset.presetHex2 || '');
     });
     document.getElementById('customColorTwoToneToggle')?.addEventListener('click', e => {
         const btn = e.currentTarget;
@@ -2675,7 +2990,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!chip) return;
         togglePresetSize(chip.dataset.presetSize);
     });
-    
+
     // Reviews filter
     const reviewFilter = document.getElementById('reviewFilter');
     if (reviewFilter) {
@@ -2688,9 +3003,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const settingsForm = document.getElementById('settingsForm');
 
     if (settingsForm) {
-        document.getElementById('settingAnnouncementEnabled').addEventListener('change', updateAnnouncementRequirements);
+        document
+            .getElementById('settingAnnouncementEnabled')
+            .addEventListener('change', updateAnnouncementRequirements);
         updateAnnouncementRequirements();
-        settingsForm.addEventListener('submit', async (e) => {
+        settingsForm.addEventListener('submit', async e => {
             e.preventDefault();
             const announcementEnabled = document.getElementById('settingAnnouncementEnabled').checked;
             const start = document.getElementById('settingAnnouncementStartsAt').value;
@@ -2703,12 +3020,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 showToast('The announcement must end after it starts', 'error');
                 return;
             }
-            
+
             const countdownEnabled = document.getElementById('settingLaunchCountdownEnabled')?.checked ?? true;
             const prelaunchLockEnabled = document.getElementById('settingPrelaunchLockEnabled')?.checked ?? false;
-            const prelaunchTitle = document.getElementById('settingPrelaunchTitle')?.value.trim() || 'WEBSITE LAUNCHES IN';
+            const prelaunchTitle =
+                document.getElementById('settingPrelaunchTitle')?.value.trim() || 'WEBSITE LAUNCHES IN';
             const prelaunchTarget = document.getElementById('settingPrelaunchTarget')?.value;
-            const countdownTitle = document.getElementById('settingLaunchCountdownTitle')?.value.trim() || 'DROP 001 LAUNCHES IN';
+            const countdownTitle =
+                document.getElementById('settingLaunchCountdownTitle')?.value.trim() || 'DROP 001 LAUNCHES IN';
             const countdownTarget = document.getElementById('settingLaunchCountdownTarget')?.value;
             const prelaunchPassword = document.getElementById('settingPrelaunchAccessPassword')?.value || '';
 
@@ -2716,8 +3035,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 storeName: document.getElementById('settingStoreName')?.value,
                 supportEmail: document.getElementById('settingSupportEmail')?.value,
                 freeShippingThreshold: String(parseInt(document.getElementById('settingFreeShipping')?.value) || 0),
-                standardShippingRate: String(parseInt(document.getElementById('settingStandardShippingRate')?.value) || 0),
-                expressShippingRate: String(parseInt(document.getElementById('settingExpressShippingRate')?.value) || 0),
+                standardShippingRate: String(
+                    parseInt(document.getElementById('settingStandardShippingRate')?.value) || 0
+                ),
+                expressShippingRate: String(
+                    parseInt(document.getElementById('settingExpressShippingRate')?.value) || 0
+                ),
                 announcementEnabled: String(announcementEnabled),
                 announcementMessage: document.getElementById('settingAnnouncementMessage').value.trim(),
                 announcementStartsAt: start ? new Date(start).toISOString() : '',
@@ -2730,7 +3053,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 launchCountdownTarget: countdownTarget ? new Date(countdownTarget).toISOString() : '',
                 ...(prelaunchPassword.trim() ? { prelaunchPassword: prelaunchPassword.trim() } : {})
             };
-            
+
             try {
                 await fetchAPI('/admin/settings', {
                     method: 'POST',
@@ -2745,7 +3068,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const changePasswordForm = document.getElementById('changePasswordForm');
     if (changePasswordForm) {
-        changePasswordForm.addEventListener('submit', async (e) => {
+        changePasswordForm.addEventListener('submit', async e => {
             e.preventDefault();
             const currentPassword = document.getElementById('currentAdminPassword')?.value || '';
             const newPassword = document.getElementById('newAdminPassword')?.value || '';
@@ -2804,14 +3127,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (type === 'free_shipping') {
             benefit = 'waives shipping fees (₦0 shipping)';
         } else if (type === 'fixed') {
-            benefit = value > 0
-                ? `takes ${formatNaira(value)} off the subtotal`
-                : 'takes a fixed ₦ amount off the subtotal';
+            benefit =
+                value > 0 ? `takes ${formatNaira(value)} off the subtotal` : 'takes a fixed ₦ amount off the subtotal';
         } else {
             const pctText = value > 0 ? `${Math.min(value, 100)}% off` : 'a percentage off';
-            benefit = maxDiscount > 0
-                ? `gives ${pctText} (capped at ${formatNaira(maxDiscount)})`
-                : `gives ${pctText} the subtotal`;
+            benefit =
+                maxDiscount > 0
+                    ? `gives ${pctText} (capped at ${formatNaira(maxDiscount)})`
+                    : `gives ${pctText} the subtotal`;
         }
 
         const conditions = [];
@@ -2841,7 +3164,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 couponValueInput.max = '100';
             } else if (type === 'fixed') {
                 if (couponValueLabel) couponValueLabel.textContent = 'Discount Amount (₦) *';
-                if (couponValueHint) couponValueHint.textContent = 'Flat Naira amount deducted from the order subtotal.';
+                if (couponValueHint)
+                    couponValueHint.textContent = 'Flat Naira amount deducted from the order subtotal.';
                 couponValueInput.placeholder = 'e.g., 10000';
                 couponValueInput.removeAttribute('max');
             }
@@ -2861,7 +3185,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .forEach(input => input.addEventListener('input', updateCouponPreview));
         syncCouponFormFields();
     }
-    
+
     if (manageCouponsBtn && couponManagementPanel) {
         manageCouponsBtn.addEventListener('click', () => {
             const isVisible = couponManagementPanel.style.display === 'block';
@@ -2873,27 +3197,28 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    
+
     if (createCouponBtn) {
         createCouponBtn.addEventListener('click', async () => {
             const code = document.getElementById('couponCode').value.trim().toUpperCase();
             const type = document.getElementById('couponType').value;
             const value = parseFloat(document.getElementById('couponValue').value) || 0;
             const minOrder = parseFloat(document.getElementById('couponMinOrder').value) || 0;
-            const maxDiscount = type === 'percentage'
-                ? (parseFloat(document.getElementById('couponMaxDiscount').value) || null)
-                : null;
+            const maxDiscount =
+                type === 'percentage' ? parseFloat(document.getElementById('couponMaxDiscount').value) || null : null;
             const usageLimit = parseInt(document.getElementById('couponUsageLimit').value, 10) || null;
             const startDate = document.getElementById('couponStartDate').value || null;
             const endDate = document.getElementById('couponEndDate').value || null;
-            
+
             if (!code) {
                 showToast('Coupon code is required', 'error');
                 return;
             }
             if (type !== 'free_shipping' && value <= 0) {
                 showToast(
-                    type === 'percentage' ? 'Enter a discount percentage between 1 and 100' : 'Enter a discount amount in ₦',
+                    type === 'percentage'
+                        ? 'Enter a discount percentage between 1 and 100'
+                        : 'Enter a discount amount in ₦',
                     'error'
                 );
                 return;
@@ -2902,11 +3227,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 showToast('Percentage discount cannot exceed 100%', 'error');
                 return;
             }
-            
+
             try {
                 createCouponBtn.disabled = true;
                 createCouponBtn.textContent = 'Creating...';
-                
+
                 await fetchAPI('/admin/coupons', {
                     method: 'POST',
                     body: {
@@ -2920,9 +3245,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         end_date: endDate
                     }
                 });
-                
+
                 showToast('Coupon created successfully!', 'success');
-                
+
                 // Clear form
                 document.getElementById('couponCode').value = '';
                 document.getElementById('couponValue').value = '';
@@ -2932,7 +3257,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('couponStartDate').value = '';
                 document.getElementById('couponEndDate').value = '';
                 syncCouponFormFields();
-                
+
                 // Reload coupons list
                 loadCoupons();
             } catch (error) {
@@ -2943,15 +3268,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    
+
     // Export buttons
     const exportOrdersBtn = document.getElementById('exportOrdersBtn');
     const exportProductsBtn = document.getElementById('exportProductsBtn');
-    
+
     if (exportOrdersBtn) {
         exportOrdersBtn.addEventListener('click', exportOrdersCSV);
     }
-    
+
     if (exportProductsBtn) {
         exportProductsBtn.addEventListener('click', exportProductsCSV);
     }
@@ -2961,16 +3286,16 @@ document.addEventListener('DOMContentLoaded', () => {
 async function loadCoupons() {
     const couponsList = document.getElementById('couponsList');
     if (!couponsList) return;
-    
+
     try {
         const data = await fetchAPI('/admin/coupons');
         const coupons = data.coupons || [];
-        
+
         if (coupons.length === 0) {
             couponsList.innerHTML = '<p class="text-muted">No coupons created yet</p>';
             return;
         }
-        
+
         couponsList.innerHTML = '';
         const tableWrap = createElement('div', { className: 'table-responsive' });
         const table = createElement('table', { className: 'table table-sm mobile-card-table' });
@@ -2981,18 +3306,24 @@ async function loadCoupons() {
         });
         thead.appendChild(headerRow);
         table.appendChild(thead);
-        
+
         const tbody = createElement('tbody');
         coupons.forEach(coupon => {
             const tr = createElement('tr');
-            
+
             // Code
-            tr.appendChild(createElement('td', { 'data-label': 'Code', className: 'cell-primary' }, createElement('strong', {}, coupon.code)));
-            
+            tr.appendChild(
+                createElement(
+                    'td',
+                    { 'data-label': 'Code', className: 'cell-primary' },
+                    createElement('strong', {}, coupon.code)
+                )
+            );
+
             // Type
             const typeLabels = { percentage: 'Percentage (%)', fixed: 'Fixed (₦)', free_shipping: 'Free Shipping' };
             tr.appendChild(createElement('td', { 'data-label': 'Type' }, typeLabels[coupon.type] || coupon.type));
-            
+
             // Discount summary
             let valueText = '-';
             if (coupon.type === 'percentage') {
@@ -3005,45 +3336,51 @@ async function loadCoupons() {
                 valueText = '₦0 Shipping';
             }
             tr.appendChild(createElement('td', { 'data-label': 'Discount' }, valueText));
-            
+
             // Usage
             const usageCount = coupon.usage_count || 0;
             const usageLimit = coupon.usage_limit;
-            const usageText = usageLimit 
-                ? `${usageCount} / ${usageLimit}` 
-                : `${usageCount} / ∞`;
+            const usageText = usageLimit ? `${usageCount} / ${usageLimit}` : `${usageCount} / ∞`;
             tr.appendChild(createElement('td', { 'data-label': 'Usage' }, usageText));
-            
+
             // Expiry
             let expiryText = 'No expiry';
             if (coupon.end_date) {
                 const endDate = new Date(coupon.end_date);
                 const now = new Date();
-                expiryText = endDate < now 
-                    ? `Expired ${formatDate(coupon.end_date)}` 
-                    : `Until ${formatDate(coupon.end_date)}`;
+                expiryText =
+                    endDate < now ? `Expired ${formatDate(coupon.end_date)}` : `Until ${formatDate(coupon.end_date)}`;
             }
             tr.appendChild(createElement('td', { 'data-label': 'Expiry' }, expiryText));
-            
+
             // Status
             const now = new Date();
-            const isActive = coupon.is_active && 
+            const isActive =
+                coupon.is_active &&
                 (!coupon.start_date || new Date(coupon.start_date) <= now) &&
                 (!coupon.end_date || new Date(coupon.end_date) >= now);
-            const statusBadge = createElement('span', { 
-                className: `status-badge ${isActive ? 'active' : 'inactive'}` 
-            }, isActive ? 'Active' : 'Inactive');
+            const statusBadge = createElement(
+                'span',
+                {
+                    className: `status-badge ${isActive ? 'active' : 'inactive'}`
+                },
+                isActive ? 'Active' : 'Inactive'
+            );
             tr.appendChild(createElement('td', { 'data-label': 'Status', className: 'cell-status' }, statusBadge));
-            
+
             // Actions
             const tdActions = createElement('td', { className: 'cell-actions' });
-            const deleteBtn = createElement('button', {
-                className: 'btn btn-sm btn-danger',
-                onclick: () => deleteCoupon(coupon.id)
-            }, 'Delete');
+            const deleteBtn = createElement(
+                'button',
+                {
+                    className: 'btn btn-sm btn-danger',
+                    onclick: () => deleteCoupon(coupon.id)
+                },
+                'Delete'
+            );
             tdActions.appendChild(deleteBtn);
             tr.appendChild(tdActions);
-            
+
             tbody.appendChild(tr);
         });
         table.appendChild(tbody);
@@ -3056,7 +3393,7 @@ async function loadCoupons() {
 
 async function deleteCoupon(couponId) {
     if (!confirm('Are you sure you want to delete this coupon?')) return;
-    
+
     try {
         await fetchAPI(`/admin/coupons/${couponId}`, { method: 'DELETE' });
         showToast('Coupon deleted', 'success');
@@ -3072,12 +3409,12 @@ async function exportOrdersCSV() {
         showLoading(true);
         const data = await fetchAPI('/admin/orders');
         const orders = data.orders || [];
-        
+
         if (orders.length === 0) {
             showToast('No orders to export', 'error');
             return;
         }
-        
+
         const headers = ['Order ID', 'Customer', 'Email', 'Date', 'Total', 'Status', 'Payment Status'];
         const rows = orders.map(order => [
             order.id,
@@ -3088,7 +3425,7 @@ async function exportOrdersCSV() {
             order.order_status || order.status || 'pending',
             order.payment_status || order.paymentStatus || 'pending'
         ]);
-        
+
         downloadCSV([headers, ...rows], 'orders.csv');
         showToast('Orders exported successfully', 'success');
     } catch (error) {
@@ -3103,12 +3440,12 @@ async function exportProductsCSV() {
         showLoading(true);
         const data = await fetchAPI('/admin/products');
         const products = data.products || [];
-        
+
         if (products.length === 0) {
             showToast('No products to export', 'error');
             return;
         }
-        
+
         const headers = ['ID', 'Name', 'Category', 'Price', 'Compare Price', 'Badge'];
         const rows = products.map(product => [
             product.id,
@@ -3118,7 +3455,7 @@ async function exportProductsCSV() {
             product.compareAtPrice || '',
             product.badge || ''
         ]);
-        
+
         downloadCSV([headers, ...rows], 'products.csv');
         showToast('Products exported successfully', 'success');
     } catch (error) {
@@ -3129,10 +3466,8 @@ async function exportProductsCSV() {
 }
 
 function downloadCSV(rows, filename) {
-    const csv = rows.map(row => 
-        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
-    ).join('\n');
-    
+    const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');

@@ -3,16 +3,10 @@
  * Keep navigations fresh while caching immutable/static assets safely.
  */
 
-const STATIC_CACHE = 'la-vague-static-v11';
-const IMAGE_CACHE = 'la-vague-images-v11';
+const STATIC_CACHE = 'la-vague-static-v12';
+const IMAGE_CACHE = 'la-vague-images-v12';
 
-const APP_SHELL = [
-    '/',
-    '/index.html',
-    '/assets/logo-wordmark.webp',
-    '/favicon.png',
-    '/site.webmanifest'
-];
+const APP_SHELL = ['/', '/index.html', '/assets/logo-wordmark.webp', '/favicon.png', '/site.webmanifest'];
 
 const NETWORK_ONLY_ROUTES = [
     /\/api\//,
@@ -35,7 +29,8 @@ async function cacheIfOk(cacheName, request, response) {
 
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(STATIC_CACHE)
+        caches
+            .open(STATIC_CACHE)
             .then(async cache => {
                 await Promise.all(
                     APP_SHELL.map(asset =>
@@ -51,15 +46,12 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys()
+        caches
+            .keys()
             .then(names =>
                 Promise.all(
                     names
-                        .filter(name =>
-                            name.startsWith('la-vague-') &&
-                            name !== STATIC_CACHE &&
-                            name !== IMAGE_CACHE
-                        )
+                        .filter(name => name.startsWith('la-vague-') && name !== STATIC_CACHE && name !== IMAGE_CACHE)
                         .map(name => caches.delete(name))
                 )
             )
@@ -182,7 +174,8 @@ self.addEventListener('message', event => {
 
     if (event.data?.type === 'CLEAR_CACHES') {
         event.waitUntil(
-            caches.keys()
+            caches
+                .keys()
                 .then(names => Promise.all(names.map(name => caches.delete(name))))
                 .then(() => {
                     if (event.ports?.[0]) {

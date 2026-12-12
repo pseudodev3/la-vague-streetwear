@@ -17,10 +17,7 @@ const BrowserSecurity = Object.freeze({
         const raw = String(value ?? '').trim();
         if (!raw) return '';
 
-        if (
-            allowDataImage &&
-            /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i.test(raw)
-        ) {
+        if (allowDataImage && /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i.test(raw)) {
             return raw;
         }
 
@@ -52,6 +49,8 @@ const BrowserSecurity = Object.freeze({
     swatchBackground(color, fallback = '#111111') {
         const NAMED_COLORS = {
             black: '#111111',
+            'jet black': '#0a0a0a',
+            'washed black': '#1f1f23',
             obsidian: '#111111',
             onyx: '#141416',
             white: '#f5f5f5',
@@ -59,6 +58,7 @@ const BrowserSecurity = Object.freeze({
             ivory: '#f4efe6',
             cream: '#ede6d6',
             ecru: '#e6dec8',
+            bone: '#e7e2d5',
             'off white': '#f0ece2',
             'off-white': '#f0ece2',
             red: '#e3262e',
@@ -67,9 +67,14 @@ const BrowserSecurity = Object.freeze({
             burgundy: '#6e1d2a',
             maroon: '#6b1d28',
             wine: '#6e1d2a',
+            oxblood: '#5c1624',
             green: '#2d6a4f',
+            'dark green': '#1b4332',
             forest: '#1f4d36',
             'forest green': '#1f4d36',
+            'hunter green': '#1b4332',
+            'kelly green': '#16a34a',
+            'neon green': '#22c55e',
             olive: '#4b5320',
             'olive green': '#4b5320',
             army: '#4b5320',
@@ -80,15 +85,25 @@ const BrowserSecurity = Object.freeze({
             lime: '#84cc16',
             khaki: '#b8a98a',
             blue: '#2563eb',
+            'dark blue': '#1e3a8a',
             navy: '#1e3a5f',
             'navy blue': '#1e3a5f',
             royal: '#1d4ed8',
+            'royal blue': '#1d4ed8',
             cobalt: '#1d4ed8',
             sky: '#60a5fa',
             'sky blue': '#60a5fa',
             'light blue': '#60a5fa',
+            'baby blue': '#93c5fd',
+            denim: '#3b5998',
+            slate: '#475569',
+            indigo: '#4338ca',
             grey: '#6b7280',
             gray: '#6b7280',
+            'light grey': '#d1d5db',
+            'light gray': '#d1d5db',
+            'dark grey': '#374151',
+            'dark gray': '#374151',
             charcoal: '#374151',
             ash: '#9ca3af',
             silver: '#cbd5e1',
@@ -96,23 +111,44 @@ const BrowserSecurity = Object.freeze({
             beige: '#d4c5a9',
             sand: '#c8b698',
             stone: '#a8a29e',
+            taupe: '#8b7d6b',
             tan: '#c29b6c',
+            camel: '#c19a6b',
             brown: '#5c4033',
+            'dark brown': '#3e2723',
             chocolate: '#4a2c20',
             mocha: '#6f4e37',
+            espresso: '#3b2314',
+            coffee: '#6f4e37',
             orange: '#ea580c',
+            'burnt orange': '#c2410c',
             rust: '#a44a2a',
+            terracotta: '#c2593f',
+            peach: '#fdba74',
             yellow: '#eab308',
+            lemon: '#fde047',
             gold: '#ca8a04',
             mustard: '#ca8a04',
             purple: '#7c3aed',
+            'dark purple': '#581c87',
+            plum: '#581c87',
             violet: '#7c3aed',
             lilac: '#c4b5fd',
             lavender: '#c4b5fd',
             pink: '#ec4899',
+            'hot pink': '#ec4899',
+            'baby pink': '#f9a8d4',
+            'light pink': '#f9a8d4',
+            'pastel pink': '#fbcfe8',
+            'dusty pink': '#d891a5',
+            blush: '#f4acb7',
+            magenta: '#db2777',
+            fuchsia: '#d946ef',
             rose: '#f43f5e',
+            coral: '#fb7185',
             teal: '#0d9488',
-            cyan: '#06b6d4'
+            cyan: '#06b6d4',
+            turquoise: '#14b8a6'
         };
 
         const resolveNamed = token => {
@@ -122,7 +158,7 @@ const BrowserSecurity = Object.freeze({
                 .replace(/\s+/g, ' ');
             if (!key) return null;
             if (NAMED_COLORS[key]) return NAMED_COLORS[key];
-            // Also check trailing/leading word for compound labels like "Dark Green" or "Washed Black"
+            // Also check trailing word for compound labels like "Washed Pink" or "Deep Olive"
             const words = key.split(' ');
             if (words.length >= 2 && NAMED_COLORS[words[words.length - 1]]) {
                 return NAMED_COLORS[words[words.length - 1]];
@@ -130,8 +166,29 @@ const BrowserSecurity = Object.freeze({
             return null;
         };
 
+        const resolveFromName = rawName => {
+            const cleanName = String(rawName || '').trim();
+            if (!cleanName) return null;
+            const nameParts = cleanName
+                .split(/\s*(?:&|\/|\+|\band\b|\s-\s)\s*/i)
+                .map(part => part.trim())
+                .filter(Boolean);
+            if (nameParts.length >= 2) {
+                const named1 = resolveNamed(nameParts[0]);
+                const named2 = resolveNamed(nameParts[1]);
+                if (named1 && named2) {
+                    return named1.toLowerCase() !== named2.toLowerCase()
+                        ? `linear-gradient(135deg, ${named1} 50%, ${named2} 50%)`
+                        : named1;
+                }
+            }
+            return resolveNamed(cleanName);
+        };
+
         if (!color) return fallback;
         if (typeof color === 'string') {
+            const fromStringName = resolveFromName(color);
+            if (fromStringName) return fromStringName;
             const parts = color.split(/\s*(?:,|\/)\s*/).filter(Boolean);
             if (parts.length >= 2) {
                 const c1 = BrowserSecurity.safeColor(parts[0], fallback);
@@ -143,10 +200,18 @@ const BrowserSecurity = Object.freeze({
             return BrowserSecurity.safeColor(color, fallback);
         }
 
+        // 1. Prioritize color name so misconfigured pickers (e.g. name "Pink" with default #111111)
+        //    always render the intended color or two-tone split.
+        const name = String(color.name ?? '').trim();
+        const fromName = resolveFromName(name);
+        if (fromName) {
+            return fromName;
+        }
+
+        // 2. Fallback to explicit picker hex values for custom / non-standard color names
         const rawPrimary = String(color.value ?? '').trim();
         const rawSecondary = String(color.secondaryValue ?? color.secondaryColor ?? '').trim();
 
-        // 1. Explicit two-tone via secondaryValue or comma/slash pair in value
         if (rawSecondary) {
             const c1 = BrowserSecurity.safeColor(rawPrimary, fallback);
             const c2 = BrowserSecurity.safeColor(rawSecondary, fallback);
@@ -162,30 +227,6 @@ const BrowserSecurity = Object.freeze({
                 const c2 = BrowserSecurity.safeColor(parts[1], fallback);
                 if (c1.toLowerCase() !== c2.toLowerCase()) {
                     return `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`;
-                }
-            }
-        }
-
-        // 2. Smart auto-detection from two-tone names like "Black & green", "Black/Red", "White + Navy"
-        const name = String(color.name ?? '').trim();
-        if (name) {
-            const nameParts = name
-                .split(/\s*(?:&|\/|\+|\band\b|\s-\s)\s*/i)
-                .map(part => part.trim())
-                .filter(Boolean);
-            if (nameParts.length >= 2) {
-                const named1 = resolveNamed(nameParts[0]);
-                const named2 = resolveNamed(nameParts[1]);
-                if (named1 && named2) {
-                    const isDefaultDark = /^#(?:000000|000|0a0a0a|111111|111)$/i.test(rawPrimary);
-                    const c1 =
-                        rawPrimary && !isDefaultDark
-                            ? BrowserSecurity.safeColor(rawPrimary, named1)
-                            : named1;
-                    const c2 = named2;
-                    if (c1.toLowerCase() !== c2.toLowerCase()) {
-                        return `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`;
-                    }
                 }
             }
         }
@@ -244,10 +285,7 @@ const StorefrontCache = Object.freeze({
     setProducts(products) {
         if (!Array.isArray(products)) return;
         try {
-            sessionStorage.setItem(
-                this.PRODUCTS_KEY,
-                JSON.stringify({ ts: Date.now(), products })
-            );
+            sessionStorage.setItem(this.PRODUCTS_KEY, JSON.stringify({ ts: Date.now(), products }));
         } catch {
             // Ignore storage quota or private-mode restrictions.
         }
@@ -267,7 +305,7 @@ window.StorefrontCache = StorefrontCache;
 const InputMasks = {
     creditCard(input) {
         input.addEventListener('input', e => {
-            let value = e.target.value.replace(/\D/g, '').substring(0, 16);
+            const value = e.target.value.replace(/\D/g, '').substring(0, 16);
             e.target.value = (value.match(/.{1,4}/g) || []).join(' ');
         });
     },
@@ -539,19 +577,17 @@ const GlobalSettings = {
     updateDynamicElements() {
         const { freeShippingThreshold, shippingRate, expressShippingRate } = this.settings;
         const format = value =>
-            window.CurrencyConfig
-                ? window.CurrencyConfig.formatPrice(value)
-                : `₦${Number(value).toLocaleString()}`;
+            window.CurrencyConfig ? window.CurrencyConfig.formatPrice(value) : `₦${Number(value).toLocaleString()}`;
 
         document.querySelectorAll('.dynamic-free-shipping').forEach(element => {
             const message =
                 Number(freeShippingThreshold) === 0
-                    ? (element.classList.contains('product-free-shipping')
+                    ? element.classList.contains('product-free-shipping')
                         ? 'Free standard shipping on all orders'
-                        : 'FREE STANDARD SHIPPING ON ALL ORDERS')
+                        : 'FREE STANDARD SHIPPING ON ALL ORDERS'
                     : element.classList.contains('product-free-shipping')
-                    ? `Free standard shipping over ${format(freeShippingThreshold)}`
-                    : `FREE SHIPPING ON ORDERS OVER ${format(freeShippingThreshold)}`;
+                      ? `Free standard shipping over ${format(freeShippingThreshold)}`
+                      : `FREE SHIPPING ON ORDERS OVER ${format(freeShippingThreshold)}`;
             if (element.textContent !== message) element.textContent = message;
         });
 
@@ -573,9 +609,13 @@ const GlobalSettings = {
         const now = Date.now();
         const startsAt = campaign?.startsAt ? Date.parse(campaign.startsAt) : 0;
         const endsAt = Date.parse(campaign?.endsAt || '');
-        const active = typeof campaign?.message === 'string' && campaign.message.trim()
-            && Number.isFinite(startsAt) && Number.isFinite(endsAt)
-            && startsAt <= now && now < endsAt;
+        const active =
+            typeof campaign?.message === 'string' &&
+            campaign.message.trim() &&
+            Number.isFinite(startsAt) &&
+            Number.isFinite(endsAt) &&
+            startsAt <= now &&
+            now < endsAt;
         const message = active ? campaign.message.trim() : '';
 
         // Toggle the bar visibility: when no campaign is active, hide the
@@ -628,8 +668,7 @@ window.initRevealAnimations = function () {
 const ChatSupport = {
     init() {
         const isCheckoutPage =
-            window.location.pathname.includes('checkout') ||
-            window.location.pathname.includes('order-confirmation');
+            window.location.pathname.includes('checkout') || window.location.pathname.includes('order-confirmation');
         if (isCheckoutPage || document.getElementById('storeChatSupport')) return;
 
         if (!document.querySelector('link[data-chat-support-styles]')) {
@@ -641,9 +680,7 @@ const ChatSupport = {
         }
 
         const phone = '2348100864527';
-        const message = encodeURIComponent(
-            "Yo LA VAGUE! I'm checking out the store and had a question..."
-        );
+        const message = encodeURIComponent("Yo LA VAGUE! I'm checking out the store and had a question...");
 
         const chatBtn = document.createElement('a');
         chatBtn.id = 'storeChatSupport';
