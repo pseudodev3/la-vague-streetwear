@@ -599,7 +599,7 @@ async function handlePlaceOrder(event) {
             deliveryZone: state.deliveryZone || '',
             zip: document.getElementById('zip').value.trim()
         },
-        shippingMethod: 'location',
+        shippingMethod: 'standard',
         shippingCost: state.shipping,
         subtotal,
         discount: state.discount,
@@ -640,7 +640,8 @@ async function handlePlaceOrder(event) {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error(result.error || 'Could not place order');
+            const detailMsg = Array.isArray(result.details) && result.details[0]?.message;
+            throw new Error(detailMsg || result.error || 'Could not place order');
         }
 
         state.cart = [];

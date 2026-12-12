@@ -15,10 +15,7 @@
     let pollAttempts = 0;
     const MAX_POLL_ATTEMPTS = 40;
 
-    const isMobile = () =>
-        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-            navigator.userAgent
-        );
+    const isMobile = () => /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
     function prewarmPaystack() {
         if (window.PaystackPop && !paystackInstance && !isMobile()) {
@@ -140,8 +137,7 @@
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="paystack-spinner-icon"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
         success:
             '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.2 17 19 7"/></svg>',
-        error:
-            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+        error: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
     };
 
     let activeModalKeyHandler = null;
@@ -189,12 +185,16 @@
                     <dt>Order reference</dt>
                     <dd class="paystack-modal-value">#${safeOrderId}</dd>
                 </div>
-                ${formattedTotal ? `
+                ${
+                    formattedTotal
+                        ? `
                     <div class="paystack-modal-ledger-row">
                         <dt>Amount</dt>
                         <dd class="paystack-modal-value">${escapeHTML(formattedTotal)}</dd>
                     </div>
-                ` : ''}
+                `
+                        : ''
+                }
                 <div class="paystack-modal-ledger-row">
                     <dt>Status</dt>
                     <dd class="paystack-modal-status is-pending" id="paystack-status-badge">${escapeHTML(statusLabel)}</dd>
@@ -265,7 +265,9 @@
     function showPaymentSuccess(orderId) {
         isPaymentConfirmed = true;
         clearCheckoutCart();
-        const normalizedOrderId = String(orderId || '').trim().toUpperCase();
+        const normalizedOrderId = String(orderId || '')
+            .trim()
+            .toUpperCase();
         persistRecentOrderForTracking(normalizedOrderId, currentOrderData?.customerEmail);
         const icon = document.getElementById('paystack-status-icon');
         if (icon) {
@@ -444,7 +446,8 @@
 
         const result = await response.json();
         if (!response.ok || !result.success) {
-            throw new Error(result.error || 'Failed to create order');
+            const detailMsg = Array.isArray(result.details) && result.details[0]?.message;
+            throw new Error(detailMsg || result.error || 'Failed to create order');
         }
 
         persistRecentOrderForTracking(result.orderId, currentOrderData.customerEmail);
