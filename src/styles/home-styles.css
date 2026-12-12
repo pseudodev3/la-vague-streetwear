@@ -1308,76 +1308,50 @@ body .collections .collection-card:not(.featured) .collection-link {
     transform: rotate(-12deg);
 }
 .lookbook-outro {
-    margin-top: clamp(3rem, 6vw, 5rem);
-    padding: 1.75rem 0 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.lookbook-outro-bar {
+    margin-top: clamp(2.75rem, 5.5vw, 4.5rem);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-}
-
-.lookbook-outro-meta {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    min-width: 0;
-}
-
-.lookbook-outro-index {
-    font-family: var(--font-body, sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    color: var(--color-accent, #e3262e);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.lookbook-outro-caption {
-    margin: 0;
-    color: rgba(245, 243, 239, 0.72);
-    font-size: 0.92rem;
-    line-height: 1.45;
+    justify-content: center;
 }
 
 .lookbook-shop-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.65rem;
-    min-height: 44px;
-    padding: 0.72rem 1.35rem;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    color: #f5f3ef;
+    gap: 0.7rem;
+    min-height: 48px;
+    padding: 0.85rem 2.1rem;
+    border: 1px solid #f5f3ef;
+    border-radius: 12px;
+    background: #f5f3ef;
+    color: #080808;
     font-family: var(--font-body, sans-serif);
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
-    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 160ms ease;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
 }
 
 .lookbook-shop-link svg {
-    transition: transform 180ms ease;
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .lookbook-shop-link:hover,
 .lookbook-shop-link:focus-visible {
-    border-color: var(--color-accent, #e3262e);
-    color: #ffffff;
-    background: var(--color-accent, #e3262e);
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #080808;
+    transform: translateY(-1px);
+}
+
+.lookbook-shop-link:active {
+    transform: scale(0.97);
 }
 
 .lookbook-shop-link:hover svg {
-    transform: translateX(3px);
+    transform: translateX(4px);
 }
 @media (max-width: 900px) {
     .lookbook-collage { grid-template-rows: repeat(19, minmax(32px, 5.4vw)); }
@@ -1484,8 +1458,8 @@ body .collections .collection-card:not(.featured) .collection-link {
     .lookbook-annotation::after { max-width: 8.5rem; font-size: .55rem; }
     .lookbook-frame figcaption { right: .45rem; bottom: .45rem; left: 2.6rem; gap: .25rem; font-size: .43rem; letter-spacing: .08em; }
     .lookbook-number { bottom: .55rem; left: .55rem; font-size: .75rem; }
-    .lookbook-outro { margin-top: 2.5rem; padding: 1.35rem 0 0; }
-    .lookbook { padding-bottom: 4.5rem; }
+    .lookbook-outro { margin-top: 2.25rem; }
+    .lookbook { padding-bottom: 4rem; }
 }
 @media (max-width: 380px) {
     .lookbook-kicker { font-size: .43rem; }
@@ -1630,27 +1604,46 @@ body .collections .collection-card:not(.featured) .collection-link {
         color: var(--lv-red, #e3262e);
     }
 
+    @keyframes lookbook-swipe-nudge {
+        0%, 100% {
+            transform: translateX(0);
+            opacity: 0.65;
+        }
+        50% {
+            transform: translateX(6px);
+            opacity: 1;
+        }
+    }
+
     .lookbook-mobile-hint {
         display: inline-flex;
         align-items: center;
-        gap: 0.38rem;
+        justify-content: flex-end;
         flex-shrink: 0;
-        padding: 0.34rem 0.72rem;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.045);
-        font-size: 0.62rem;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+        padding-right: 0.25rem;
         color: #f5f3ef;
-        white-space: nowrap;
-        line-height: 1;
     }
 
-    .lookbook-mobile-hint svg {
+    .lookbook-swipe-track {
+        display: inline-flex;
+        align-items: center;
+        overflow: visible;
+    }
+
+    .lookbook-swipe-arrow {
+        display: block;
+        color: #f5f3ef;
+        animation: lookbook-swipe-nudge 1.65s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    }
+
+    .lookbook-swipe-head {
         color: var(--lv-red, #e3262e);
-        flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lookbook-swipe-arrow {
+            animation: none;
+        }
     }
 
     /* Horizontal swipe filmstrip: 82vw cards so the next look peeks in */
@@ -1721,24 +1714,8 @@ body .collections .collection-card:not(.featured) .collection-link {
     }
 
     .lookbook-outro {
-        margin-top: 2rem;
-        padding: 1.35rem 1.25rem 0;
-    }
-
-    .lookbook-outro-bar {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1rem;
-    }
-
-    .lookbook-outro-meta {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.35rem;
-    }
-
-    .lookbook-outro-caption {
-        font-size: 0.86rem;
+        margin-top: 1.75rem;
+        padding: 0 1.25rem;
     }
 
     .lookbook-shop-link {
