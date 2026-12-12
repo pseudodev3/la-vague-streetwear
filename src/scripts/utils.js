@@ -613,10 +613,10 @@ const GlobalSettings = {
                 Number(freeShippingThreshold) === 0
                     ? element.classList.contains('product-free-shipping')
                         ? 'Free delivery on all orders'
-                        : 'FREE SHIPPING ON ALL ORDERS'
+                        : 'FREE DELIVERY ON ALL ORDERS'
                     : element.classList.contains('product-free-shipping')
-                      ? `Free delivery over ${format(freeShippingThreshold)}`
-                      : `FREE SHIPPING ON ORDERS OVER ${format(freeShippingThreshold)}`;
+                      ? `Free delivery on orders over ${format(freeShippingThreshold)}`
+                      : `FREE DELIVERY ON ORDERS OVER ${format(freeShippingThreshold)}`;
             if (element.textContent !== message) element.textContent = message;
         });
 

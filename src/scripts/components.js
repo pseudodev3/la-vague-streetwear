@@ -76,7 +76,7 @@ window.Components = {
                     <ul class="mobile-nav-list">
                         <li><a href="/shop">Shop All</a></li>
                         <li><a href="/tracksuits">Tracksuits</a></li>
-                        <li><a href="/t-shirts">T-Shirts</a></li>
+                        <li><a href="/tops">Tops</a></li>
                         <li><a href="/hoodies">Hoodies</a></li>
                         <li><a href="/bottoms">Bottoms</a></li>
                         <li><a href="/accessories">Accessories</a></li>
@@ -126,7 +126,7 @@ window.Components = {
                         <li><a href="/shop">All Products</a></li>
                         <li><a href="/tracksuits">Tracksuits</a></li>
                         <li><a href="/hoodies">Hoodies</a></li>
-                        <li><a href="/t-shirts">T-Shirts</a></li>
+                        <li><a href="/tops">Tops</a></li>
                         <li><a href="/bottoms">Bottoms</a></li>
                         <li><a href="/accessories">Accessories</a></li>
                     </ul>
@@ -188,7 +188,7 @@ window.Components = {
                 <span id="cartSubtotal">₦0</span>
             </div>
             <a href="/checkout" class="btn btn-primary btn-full">Checkout</a>
-            <p class="cart-note">Shipping & taxes calculated at checkout</p>
+            <p class="cart-note">Delivery fee calculated by location at checkout</p>
         </div>
         `,
         wishlistSidebar: `
@@ -220,9 +220,8 @@ window.Components = {
      * Called automatically by utils.js
      */
     async init() {
-        return new Promise((resolve) => {
+        return new Promise(resolve => {
             const inject = () => {
-                
                 const nav = document.getElementById('nav');
                 const footer = document.getElementById('contact') || document.querySelector('footer.footer');
                 const cartSidebar = document.getElementById('cartSidebar');
@@ -302,7 +301,7 @@ window.Components = {
                 if (searchOverlay) searchOverlay.innerHTML = this.templates.searchOverlay;
 
                 initPrelaunchGate();
-                
+
                 // Dispatch event to signal that DOM is now ready for JS listeners
                 window.dispatchEvent(new CustomEvent('componentsLoaded'));
                 resolve();

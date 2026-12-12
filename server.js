@@ -119,7 +119,9 @@ if (process.env.NODE_ENV === 'production') {
     app.use((req, res, next) => {
         const protocol = req.headers['x-forwarded-proto'] || req.protocol;
         if (protocol !== 'https') {
-            const incomingHost = String(req.headers.host || '').trim().toLowerCase();
+            const incomingHost = String(req.headers.host || '')
+                .trim()
+                .toLowerCase();
             const safeHost = allowedHosts.has(incomingHost) ? incomingHost : fallbackHost;
             return res.redirect(301, `https://${safeHost}${req.originalUrl}`);
         }
@@ -205,7 +207,7 @@ app.get('/api/sitemap.xml', async (req, res, next) => {
         '/',
         '/shop',
         '/tracksuits',
-        '/t-shirts',
+        '/tops',
         '/hoodies',
         '/bottoms',
         '/accessories',
@@ -273,7 +275,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
 
     const googleCategories = {
         tracksuits: 'Apparel & Accessories > Clothing > Activewear > Tracksuits',
-        tees: 'Apparel & Accessories > Clothing > Shirts & Tops > T-Shirts',
+        tees: 'Apparel & Accessories > Clothing > Shirts & Tops',
         hoodies: 'Apparel & Accessories > Clothing > Shirts & Tops > Sweatshirts',
         bottoms: 'Apparel & Accessories > Clothing > Pants',
         accessories: 'Apparel & Accessories > Clothing Accessories'
@@ -281,7 +283,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
 
     const productTypes = {
         tracksuits: 'Nigerian Streetwear > Tracksuits',
-        tees: 'Nigerian Streetwear > T-Shirts',
+        tees: 'Nigerian Streetwear > Tops',
         hoodies: 'Nigerian Streetwear > Hoodies',
         bottoms: 'Nigerian Streetwear > Bottoms',
         accessories: 'Nigerian Streetwear > Accessories'
@@ -308,9 +310,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                     .map(src => {
                         try {
                             const parsed = new URL(src, baseUrl);
-                            return parsed.protocol === 'https:' || parsed.protocol === 'http:'
-                                ? parsed.href
-                                : null;
+                            return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
                         } catch {
                             return null;
                         }
@@ -338,8 +338,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                     .trim()
                     .slice(0, 5000);
 
-                const gCategory =
-                    googleCategories[product.category] || 'Apparel & Accessories > Clothing';
+                const gCategory = googleCategories[product.category] || 'Apparel & Accessories > Clothing';
                 const pType = productTypes[product.category] || 'Nigerian Streetwear';
 
                 return [

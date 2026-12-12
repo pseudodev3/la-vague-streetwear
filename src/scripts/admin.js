@@ -9,6 +9,19 @@
 const API_URL = '/api';
 let adminCSRFToken = null;
 
+// Stored category ids never change (existing products keep working); only labels are friendly.
+const ADMIN_CATEGORY_LABELS = {
+    tracksuits: 'Tracksuits',
+    hoodies: 'Hoodies',
+    tees: 'Tops',
+    bottoms: 'Bottoms',
+    accessories: 'Accessories'
+};
+
+function categoryLabel(categoryId) {
+    return ADMIN_CATEGORY_LABELS[categoryId] || categoryId || '';
+}
+
 function readCSRFCookie() {
     const match = document.cookie.match(/(?:^|;\s*)csrf_token=([a-f0-9]{64})/i);
     return match ? match[1] : null;
@@ -842,7 +855,10 @@ function renderProductsTable(products) {
 
     if (search) {
         filtered = filtered.filter(
-            p => (p.name || '').toLowerCase().includes(search) || (p.category || '').toLowerCase().includes(search)
+            p =>
+                (p.name || '').toLowerCase().includes(search) ||
+                (p.category || '').toLowerCase().includes(search) ||
+                categoryLabel(p.category).toLowerCase().includes(search)
         );
     }
 
@@ -888,7 +904,7 @@ function renderProductsTable(products) {
         );
 
         // Category
-        tr.appendChild(createElement('td', { 'data-label': 'Category' }, product.category));
+        tr.appendChild(createElement('td', { 'data-label': 'Category' }, categoryLabel(product.category)));
 
         // Price
         tr.appendChild(
@@ -3491,7 +3507,7 @@ async function exportProductsCSV() {
         const rows = products.map(product => [
             product.id,
             product.name,
-            product.category,
+            categoryLabel(product.category),
             product.price,
             product.compareAtPrice || '',
             product.badge || ''

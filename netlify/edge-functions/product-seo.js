@@ -14,7 +14,7 @@ const FETCH_TIMEOUT_MS = 2500;
 
 const CATEGORY_MAP = {
     tracksuits: { name: 'Tracksuits', path: '/tracksuits' },
-    tees: { name: 'T-Shirts', path: '/t-shirts' },
+    tees: { name: 'Tops', path: '/tops' },
     hoodies: { name: 'Hoodies', path: '/hoodies' },
     bottoms: { name: 'Bottoms', path: '/bottoms' },
     accessories: { name: 'Accessories', path: '/accessories' }
@@ -58,10 +58,7 @@ function resolveAbsoluteImage(src, baseUrl = SITE_URL) {
 
 function replaceMetaTag(html, attrName, attrValue, newContent) {
     const escapedAttr = attrValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = new RegExp(
-        `<meta\\s+${attrName}=["']${escapedAttr}["']\\s+content=["'][^"']*["']\\s*/?>`,
-        'i'
-    );
+    const pattern = new RegExp(`<meta\\s+${attrName}=["']${escapedAttr}["']\\s+content=["'][^"']*["']\\s*/?>`, 'i');
     const replacement = `<meta ${attrName}="${attrValue}" content="${escapeHtml(newContent)}">`;
     if (pattern.test(html)) {
         return html.replace(pattern, () => replacement);
@@ -86,10 +83,7 @@ export function buildProductStructuredData(product, options = {}) {
     const primaryImage = images[0] || `${baseUrl}/la-vague-red-wordmark.png`;
 
     const inventory = parseJsonField(product.inventory, {});
-    const totalStock = Object.values(inventory).reduce(
-        (sum, count) => sum + (Number.parseInt(count, 10) || 0),
-        0
-    );
+    const totalStock = Object.values(inventory).reduce((sum, count) => sum + (Number.parseInt(count, 10) || 0), 0);
 
     const categoryMeta = CATEGORY_MAP[product.category] || { name: 'Shop', path: '/shop' };
 
@@ -108,10 +102,7 @@ export function buildProductStructuredData(product, options = {}) {
             url: canonicalUrl,
             priceCurrency: 'NGN',
             price: String(product.price),
-            availability:
-                totalStock > 0
-                    ? 'https://schema.org/InStock'
-                    : 'https://schema.org/OutOfStock',
+            availability: totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             itemCondition: 'https://schema.org/NewCondition',
             seller: {
                 '@type': 'Organization',
