@@ -3,8 +3,8 @@
  * Keep navigations fresh while caching immutable/static assets safely.
  */
 
-const STATIC_CACHE = 'la-vague-static-v18';
-const IMAGE_CACHE = 'la-vague-images-v18';
+const STATIC_CACHE = 'la-vague-static-v19';
+const IMAGE_CACHE = 'la-vague-images-v19';
 
 const APP_SHELL = ['/', '/index.html', '/assets/logo-wordmark.webp', '/favicon.png', '/site.webmanifest'];
 
