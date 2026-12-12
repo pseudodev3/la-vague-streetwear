@@ -92,7 +92,7 @@ textarea:focus-visible {
 
 /* Announcement ---------------------------------------------------------- */
 
-body .announcement-bar {
+body .lv-top-bar {
   height: 40px;
   min-height: 40px;
   padding: 0 1rem;
@@ -115,11 +115,11 @@ body .announcement-bar {
    top:0 is handled further down (after the .nav rules) so source order
    keeps it winning. `body.no-announcement` is the default on every page;
    the settings script removes it only while a scheduled campaign is live. */
-body.no-announcement .announcement-bar {
+body.no-announcement .lv-top-bar {
   display: none;
 }
 
-body .announcement-content {
+body .lv-top-bar-content {
   width: 100%;
   min-width: 0;
   display: flex;
@@ -1752,7 +1752,7 @@ body.no-announcement .nav:not(.scrolled) {
     --container-padding: 1.1rem;
   }
 
-  body .announcement-bar {
+  body .lv-top-bar {
     height: 32px;
     min-height: 32px;
     padding: 0 .75rem;
@@ -1760,12 +1760,12 @@ body.no-announcement .nav:not(.scrolled) {
     letter-spacing: .075em;
   }
 
-  body .announcement-content {
+  body .lv-top-bar-content {
     gap: 0;
     overflow: hidden;
   }
 
-  body .announcement-content .dynamic-free-shipping {
+  body .lv-top-bar-content .dynamic-free-shipping {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -648,13 +648,13 @@ const GlobalSettings = {
         const message = active ? campaign.message.trim() : '';
 
         // Toggle the bar visibility: when no campaign is active, hide the
-        // announcement bar and lift the fixed nav to the top of the viewport
+        // top banner and lift the fixed nav to the top of the viewport
         // (see `body.no-announcement` rules in storefront-system.css). The
         // class is set on <body> by default in the HTML, so this only needs
         // to remove it while a campaign is live and restore it when it ends.
         document.body.classList.toggle('no-announcement', !active);
 
-        document.querySelectorAll('.announcement-content').forEach(element => {
+        document.querySelectorAll('.lv-top-bar-content, .announcement-content').forEach(element => {
             // Use textContent so campaign copy cannot inject executable markup.
             if (element.textContent !== message) element.textContent = message;
         });
@@ -662,6 +662,28 @@ const GlobalSettings = {
         document.querySelectorAll('[data-campaign-message]').forEach(element => {
             if (element.textContent !== campaignMessage) element.textContent = campaignMessage;
         });
+
+        // Avoid repeating the free-delivery line in the homepage marquee when
+        // the active campaign message already announces free delivery/shipping.
+        const marqueeFreeShippingEl = document.querySelector('.marquee .dynamic-free-shipping');
+        const marqueeFreeText = (marqueeFreeShippingEl?.textContent || '').trim().toLowerCase();
+        const campaignCoversFreeDelivery =
+            Boolean(active) &&
+            (/\bfree\s+(delivery|shipping)\b/i.test(message) ||
+                (marqueeFreeText.length > 0 && message.toLowerCase() === marqueeFreeText));
+
+        document.querySelectorAll('.marquee .dynamic-free-shipping').forEach(element => {
+            if (element.hidden !== campaignCoversFreeDelivery) {
+                element.hidden = campaignCoversFreeDelivery;
+            }
+            const trailingDot = element.nextElementSibling;
+            if (trailingDot && trailingDot.classList.contains('marquee-dot')) {
+                if (trailingDot.hidden !== campaignCoversFreeDelivery) {
+                    trailingDot.hidden = campaignCoversFreeDelivery;
+                }
+            }
+        });
+
         if (active) {
             this.announcementTimer = window.setTimeout(
                 () => this.updateAnnouncements(),

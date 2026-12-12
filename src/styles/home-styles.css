@@ -937,7 +937,7 @@ body .collections .collection-card:not(.featured) .collection-link {
 
 /* Responsive */
 @media (max-width: 768px) {
-    .announcement-bar {
+    .lv-top-bar {
         font-size: 0.65rem;
         padding: 0.5rem 0;
     }

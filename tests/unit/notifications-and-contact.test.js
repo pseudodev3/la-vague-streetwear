@@ -132,6 +132,12 @@ describe('official support email & recipient resolution', () => {
         const css = fs.readFileSync(path.join(process.cwd(), 'src/styles/storefront-system.css'), 'utf8');
         expect(css).not.toContain('.shipping-option');
     });
+
+    it('displays the official WhatsApp number on contact.html', () => {
+        const html = fs.readFileSync(path.join(process.cwd(), 'contact.html'), 'utf8');
+        expect(html).toContain('https://wa.me/2348100864527');
+        expect(html).toContain('+234 810 086 4527');
+    });
 });
 
 describe('contact form delivery (POST /api/config/contact)', () => {

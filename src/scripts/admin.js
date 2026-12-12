@@ -3127,7 +3127,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 showToast('Settings saved successfully', 'success');
             } catch (error) {
-                showToast('Failed to save settings', 'error');
+                showToast(error?.message || 'Failed to save settings', 'error');
             }
         });
     }

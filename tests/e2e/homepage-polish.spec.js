@@ -189,7 +189,7 @@ test.describe('Homepage visual polish', () => {
         const floorState = await page.evaluate(() => {
             const htmlOverflowX = getComputedStyle(document.documentElement).overflowX;
             const bodyOverflowX = getComputedStyle(document.body).overflowX;
-            const announcementBgImage = getComputedStyle(document.querySelector('.announcement-bar')).backgroundImage;
+            const announcementBgImage = getComputedStyle(document.querySelector('.lv-top-bar')).backgroundImage;
             const logoOutlineStyle = getComputedStyle(document.querySelector('.nav-logo-img')).outlineStyle;
             const cartCountNumeric = getComputedStyle(document.getElementById('cartCount')).fontVariantNumeric;
             const statNumberNumeric = getComputedStyle(document.querySelector('.stat-number')).fontVariantNumeric;
