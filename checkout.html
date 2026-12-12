@@ -20,7 +20,7 @@
     
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
     <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.0">
-    <link rel="stylesheet" href="src/styles/checkout-styles.css?v=9.4">
+    <link rel="stylesheet" href="src/styles/checkout-styles.css?v=9.5">
     <link rel="stylesheet" href="src/styles/storefront-system.css?v=11.2">
 </head>
 <body class="no-announcement">
@@ -121,6 +121,17 @@
                                 <input type="text" id="zip" autocomplete="postal-code" inputmode="text" placeholder="e.g. 100001" required>
                             </div>
                         </div>
+                        <div class="form-group lagos-area-group" id="lagosAreaGroup" hidden>
+                            <label for="deliveryZone">Lagos Delivery Area <span class="required-mark" aria-hidden="true">*</span></label>
+                            <select id="deliveryZone">
+                                <option value="">Select your Lagos area</option>
+                                <option value="lagos_core_island">Core Island (VI, Ikoyi, Lekki Phase 1, Oniru, Ikate)</option>
+                                <option value="lagos_outer_island">Outer Island (Chevron, VGC, Ajah, Sangotedo, Lakowe)</option>
+                                <option value="lagos_central_mainland">Central Mainland (Ikeja, Yaba, Surulere, Maryland, Gbagada, Mushin, Oshodi, Festac)</option>
+                                <option value="lagos_outer_mainland">Outer Mainland (Ogba, Agege, Ojodu/Berger, Alimosho, Egbeda, Iyana Ipaja, Ikorodu, Ojo)</option>
+                                <option value="lagos_far_outskirts">Far Outskirts (Epe, Badagry, Ibeju-Lekki)</option>
+                            </select>
+                        </div>
                         <div class="form-group">
                             <label for="phone">Phone <span class="required-mark" aria-hidden="true">*</span></label>
                             <input type="tel" id="phone" autocomplete="tel" placeholder="e.g. 0801 234 5678 (for delivery updates)" required>
@@ -128,24 +139,13 @@
                     </div>
 
                     <div class="checkout-section" id="shippingMethodSection">
-                        <h2 class="checkout-title">Shipping Method</h2>
-                        <div class="shipping-options">
-                            <label class="shipping-option">
-                                <input type="radio" name="shipping" value="standard" checked>
-                                <div class="shipping-info">
-                                    <span class="shipping-name">Standard Shipping</span>
-                                    <span class="shipping-time">3-5 business days</span>
-                                </div>
-                                <span class="shipping-price" id="standardShipping">₦10,000</span>
-                            </label>
-                            <label class="shipping-option">
-                                <input type="radio" name="shipping" value="express">
-                                <div class="shipping-info">
-                                    <span class="shipping-name">Express Shipping</span>
-                                    <span class="shipping-time">1-2 business days</span>
-                                </div>
-                                <span class="shipping-price" id="expressShipping">₦25,000</span>
-                            </label>
+                        <h2 class="checkout-title">Delivery</h2>
+                        <div class="delivery-summary-card is-pending" id="deliverySummaryCard" aria-live="polite">
+                            <div class="delivery-summary-info">
+                                <span class="delivery-summary-name" id="deliveryMethodName">Calculated by location</span>
+                                <span class="delivery-summary-time" id="deliveryMethodTime">Select your state above to view delivery fee and timeline</span>
+                            </div>
+                            <span class="delivery-summary-price" id="deliveryMethodPrice">Select state</span>
                         </div>
                     </div>
 
@@ -204,8 +204,8 @@
                                 <span id="summarySubtotal">₦0</span>
                             </div>
                             <div class="summary-line">
-                                <span>Shipping</span>
-                                <span id="summaryShipping">₦10,000</span>
+                                <span>Delivery</span>
+                                <span id="summaryShipping">Select state</span>
                             </div>
                             <div class="summary-line discount" id="discountLine" style="display: none;">
                                 <span>Discount</span>
@@ -235,13 +235,13 @@
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <script defer src="src/scripts/products.js?v=9.1"></script>
-    <script defer src="src/scripts/utils.js?v=10.3"></script>
+    <script defer src="src/scripts/products.js?v=9.2"></script>
+    <script defer src="src/scripts/utils.js?v=10.6"></script>
     <script defer src="src/scripts/cart.js?v=10.2"></script>
-    <script defer src="src/scripts/components.js?v=11.3"></script>
+    <script defer src="src/scripts/components.js?v=11.4"></script>
     <script defer src="src/scripts/checkout-config.js?v=9.0"></script>
-    <script defer src="src/scripts/checkout-paystack.js?v=9.4"></script>
-    <script defer src="src/scripts/checkout.js?v=9.5"></script>
+    <script defer src="src/scripts/checkout-paystack.js?v=9.5"></script>
+    <script defer src="src/scripts/checkout.js?v=10.0"></script>
     <script defer src="src/scripts/cookie-consent.js?v=9.0"></script>
     <script defer src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>

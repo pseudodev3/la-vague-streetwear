@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     
-    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.4">
+    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.5">
 </head>
 <body>
     <!-- Login Screen -->
@@ -534,19 +534,45 @@
                                     </div>
                                 </div>
                                 <div class="form-section">
-                                    <h4>Shipping</h4>
+                                    <h4>Delivery Fees by Location</h4>
+                                    <p class="text-muted">One clear delivery fee calculated from the customer's state and Lagos area (3-5 business days in Lagos, 5-7 business days interstate). Tip: set each Lagos zone ₦500-₦1,000 above average rider fare to absorb surge pricing.</p>
                                     <div class="form-row">
                                         <div class="form-group">
-                                            <label>Free Shipping Threshold (₦)</label>
-                                            <input type="number" id="settingFreeShipping" class="input" value="0">
+                                            <label for="settingFreeShipping">Free Delivery Threshold (₦)</label>
+                                            <input type="number" id="settingFreeShipping" class="input" min="0" inputmode="numeric" value="150000">
+                                            <small class="text-muted">Orders at or above this subtotal ship free across Nigeria. Set 0 for free delivery on all orders.</small>
                                         </div>
                                         <div class="form-group">
-                                            <label>Standard Shipping (₦)</label>
-                                            <input type="number" id="settingStandardShippingRate" class="input" value="0">
+                                            <label for="settingRateInterstate">Interstate Delivery (₦) · 5-7 days</label>
+                                            <input type="number" id="settingRateInterstate" class="input" min="0" inputmode="numeric" value="5000">
+                                            <small class="text-muted">Fixed fee for all states outside Lagos (35 states &amp; FCT).</small>
                                         </div>
-                                        <div class="form-group">
-                                            <label>Express Shipping (₦)</label>
-                                            <input type="number" id="settingExpressShippingRate" class="input" value="0">
+                                    </div>
+                                    <div class="shipping-zones-grid">
+                                        <div class="shipping-zone-field">
+                                            <label for="settingRateLagosCoreIsland">Lagos Core Island (₦)</label>
+                                            <span class="shipping-zone-areas">VI, Ikoyi, Lekki Phase 1, Oniru, Ikate</span>
+                                            <input type="number" id="settingRateLagosCoreIsland" class="input" min="0" inputmode="numeric" value="3500">
+                                        </div>
+                                        <div class="shipping-zone-field">
+                                            <label for="settingRateLagosOuterIsland">Lagos Outer Island (₦)</label>
+                                            <span class="shipping-zone-areas">Chevron, VGC, Ajah, Sangotedo, Lakowe</span>
+                                            <input type="number" id="settingRateLagosOuterIsland" class="input" min="0" inputmode="numeric" value="5000">
+                                        </div>
+                                        <div class="shipping-zone-field">
+                                            <label for="settingRateLagosCentralMainland">Lagos Central Mainland (₦)</label>
+                                            <span class="shipping-zone-areas">Ikeja, Yaba, Surulere, Maryland, Gbagada, Mushin, Oshodi, Festac</span>
+                                            <input type="number" id="settingRateLagosCentralMainland" class="input" min="0" inputmode="numeric" value="4500">
+                                        </div>
+                                        <div class="shipping-zone-field">
+                                            <label for="settingRateLagosOuterMainland">Lagos Outer Mainland (₦)</label>
+                                            <span class="shipping-zone-areas">Ogba, Agege, Ojodu/Berger, Alimosho, Egbeda, Iyana Ipaja, Ikorodu, Ojo</span>
+                                            <input type="number" id="settingRateLagosOuterMainland" class="input" min="0" inputmode="numeric" value="6000">
+                                        </div>
+                                        <div class="shipping-zone-field">
+                                            <label for="settingRateLagosFarOutskirts">Lagos Far Outskirts (₦)</label>
+                                            <span class="shipping-zone-areas">Epe, Badagry, Ibeju-Lekki</span>
+                                            <input type="number" id="settingRateLagosFarOutskirts" class="input" min="0" inputmode="numeric" value="8000">
                                         </div>
                                     </div>
                                 </div>
@@ -850,7 +876,7 @@
                                     <option value="">Select Category</option>
                                     <option value="tracksuits">Tracksuits</option>
                                     <option value="hoodies">Hoodies</option>
-                                    <option value="tees">T-Shirts</option>
+                                    <option value="tees">Tops</option>
                                     <option value="bottoms">Bottoms</option>
                                     <option value="accessories">Accessories</option>
                                 </select>
@@ -1040,6 +1066,6 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <script defer src="src/scripts/admin.js?v=10.6"></script>
+    <script defer src="src/scripts/admin.js?v=10.8"></script>
 </body>
 </html>

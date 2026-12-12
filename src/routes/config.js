@@ -8,6 +8,7 @@ import { validateContactForm } from '../middleware/validation.js';
 import { sendContactNotification } from '../../email-templates/index.js';
 import { getActiveAnnouncement } from '../utils/announcements.js';
 import { cacheService } from '../utils/cache.js';
+import { SHIPPING_ZONES, normalizeShippingRates, getMinLagosRate } from '../utils/shippingZones.js';
 
 const router = express.Router();
 
@@ -131,12 +132,16 @@ router.get(
             const parsed = Number.parseInt(value, 10);
             return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
         };
+        const shippingRates = normalizeShippingRates(settings.shippingRates);
+        const minLagosShippingRate = getMinLagosRate(shippingRates);
         res.set('Cache-Control', 'no-store');
         res.json({
             success: true,
             settings: {
-                shippingRate: amount(settings.standardShippingRate, 10000),
-                expressShippingRate: amount(settings.expressShippingRate, 25000),
+                shippingRate: shippingRates.interstate,
+                minLagosShippingRate,
+                shippingRates,
+                shippingZones: SHIPPING_ZONES,
                 freeShippingThreshold: amount(settings.freeShippingThreshold, 150000),
                 storeName: settings.storeName || 'LA VAGUE',
                 announcement: getActiveAnnouncement(settings),

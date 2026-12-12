@@ -5,8 +5,8 @@
 
 // Brand colors
 const BRAND = {
-    primary: '#dc2626',      // LA VAGUE primary red
-    secondary: '#0a0a0a',    // Deep black
+    primary: '#dc2626', // LA VAGUE primary red
+    secondary: '#0a0a0a', // Deep black
     text: '#111111',
     textLight: '#666666',
     bg: '#fcfcfc',
@@ -47,7 +47,9 @@ function generateOrderItems(items) {
         return '<tr><td style="padding: 20px; text-align: center; color: #999;">No items found</td></tr>';
     }
 
-    return items.map(item => `
+    return items
+        .map(
+            item => `
         <tr>
             <td style="padding: 20px 0; border-bottom: 1px solid ${BRAND.border};">
                 <table cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -67,7 +69,9 @@ function generateOrderItems(items) {
                 </table>
             </td>
         </tr>
-    `).join('');
+    `
+        )
+        .join('');
 }
 
 /**
@@ -75,19 +79,21 @@ function generateOrderItems(items) {
  */
 function generateShippingAddress(address) {
     if (!address) return 'N/A';
-    
+
     // Support both snake_case and camelCase
     const name = address.fullName || address.full_name || '';
     const addr = address.address || '';
     const city = address.city || '';
     const state = address.state || '';
-    
+    const zoneLabel = address.deliveryZoneLabel || '';
+    const eta = address.deliveryEta || '';
+
     return `
         <p style="margin: 0; font-size: 14px; line-height: 1.6; color: ${BRAND.text};">
-            <strong>${name}</strong><br>
+            ${name ? `<strong>${name}</strong><br>` : ''}
             ${addr}<br>
             ${city}${state ? `, ${state}` : ''}<br>
-            Nigeria
+            Nigeria${zoneLabel ? `<br><span style="color: ${BRAND.textLight}; font-size: 12px;">Delivery Zone: ${zoneLabel}${eta ? ` (${eta})` : ''}</span>` : ''}
         </p>
     `;
 }
@@ -169,12 +175,12 @@ function baseTemplate(content, subject, orderId) {
  */
 export function generateOrderEmail(order, status) {
     const isConfirmation = status === 'pending' || status === 'processing';
-    const subject = isConfirmation 
-        ? `Order Confirmed - ${order.id}` 
+    const subject = isConfirmation
+        ? `Order Confirmed - ${order.id}`
         : `Order Status Update: ${status.toUpperCase()} - ${order.id}`;
 
     const title = isConfirmation ? 'ORDER CONFIRMED' : `ORDER ${status.toUpperCase()}`;
-    const message = isConfirmation 
+    const message = isConfirmation
         ? `Hi ${order.customer_name || 'there'}, your order has been received and is being processed. We'll notify you as soon as it ships.`
         : `Hi ${order.customer_name || 'there'}, your order status has been updated to ${status}.`;
 
@@ -237,14 +243,18 @@ export function generateOrderEmail(order, status) {
                                     <td style="padding-bottom: 8px; text-align: right;"><p style="margin: 0; font-size: 13px; color: ${BRAND.secondary};">${formatPrice(order.subtotal)}</p></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-bottom: 8px;"><p style="margin: 0; font-size: 13px; color: ${BRAND.textLight};">Shipping</p></td>
+                                    <td style="padding-bottom: 8px;"><p style="margin: 0; font-size: 13px; color: ${BRAND.textLight};">Delivery</p></td>
                                     <td style="padding-bottom: 8px; text-align: right;"><p style="margin: 0; font-size: 13px; color: ${BRAND.secondary};">${formatPrice(order.shipping_cost || order.shippingCost || 0)}</p></td>
                                 </tr>
-                                ${order.discount ? `
+                                ${
+                                    order.discount
+                                        ? `
                                 <tr>
                                     <td style="padding-bottom: 8px;"><p style="margin: 0; font-size: 13px; color: ${BRAND.primary};">Discount</p></td>
                                     <td style="padding-bottom: 8px; text-align: right;"><p style="margin: 0; font-size: 13px; color: ${BRAND.primary};">-${formatPrice(order.discount)}</p></td>
-                                </tr>` : ''}
+                                </tr>`
+                                        : ''
+                                }
                                 <tr>
                                     <td style="padding-top: 10px; border-top: 1px solid ${BRAND.border};"><p style="margin: 0; font-size: 15px; font-weight: 700; color: ${BRAND.secondary};">TOTAL</p></td>
                                     <td style="padding-top: 10px; border-top: 1px solid ${BRAND.border}; text-align: right;"><p style="margin: 0; font-size: 18px; font-weight: 700; color: ${BRAND.secondary};">${formatPrice(order.total)}</p></td>

@@ -222,7 +222,7 @@ test.describe('Homepage visual polish', () => {
             await expect(menuBtn).toBeVisible();
             await menuBtn.click();
             await expect(page.locator('#mobileNavDrawer')).toHaveClass(/\bactive\b/);
-            await expect(page.locator('#mobileNavDrawer a[href="/t-shirts"]')).toBeVisible();
+            await expect(page.locator('#mobileNavDrawer a[href="/tops"]')).toBeVisible();
             await page.locator('#mobileNavClose').click();
             await expect(page.locator('#mobileNavDrawer')).not.toHaveClass(/\bactive\b/);
         } else {

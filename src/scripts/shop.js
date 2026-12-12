@@ -30,7 +30,7 @@ const ShopAPI = {
             return null;
         }
     },
-    
+
     async getProductBySlug(slug) {
         try {
             const response = await fetch(`${API_URL}/products/${encodeURIComponent(slug)}`);
@@ -41,10 +41,12 @@ const ShopAPI = {
             return null;
         }
     },
-    
+
     async checkStock(productId, color, size) {
         try {
-            const response = await fetch(`${API_URL}/products/inventory/check/${productId}?color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`);
+            const response = await fetch(
+                `${API_URL}/products/inventory/check/${productId}?color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`
+            );
             const data = await response.json();
             return data;
         } catch (error) {
@@ -67,7 +69,8 @@ function transformProduct(dbProduct) {
         images: Array.isArray(dbProduct.images) ? dbProduct.images : JSON.parse(dbProduct.images || '[]'),
         colors: Array.isArray(dbProduct.colors) ? dbProduct.colors : JSON.parse(dbProduct.colors || '[]'),
         sizes: Array.isArray(dbProduct.sizes) ? dbProduct.sizes : JSON.parse(dbProduct.sizes || '[]'),
-        inventory: typeof dbProduct.inventory === 'object' ? dbProduct.inventory : JSON.parse(dbProduct.inventory || '{}'),
+        inventory:
+            typeof dbProduct.inventory === 'object' ? dbProduct.inventory : JSON.parse(dbProduct.inventory || '{}'),
         tags: Array.isArray(dbProduct.tags) ? dbProduct.tags : JSON.parse(dbProduct.tags || '[]'),
         badge: dbProduct.badge,
         createdAt: dbProduct.created_at || dbProduct.createdAt,
@@ -109,8 +112,8 @@ const state = {
 let elements = {};
 let eventsBound = false;
 
-const getCart = () => typeof CartState !== 'undefined' ? CartState.cart : [];
-const getWishlist = () => typeof CartState !== 'undefined' ? CartState.wishlist : [];
+const getCart = () => (typeof CartState !== 'undefined' ? CartState.cart : []);
+const getWishlist = () => (typeof CartState !== 'undefined' ? CartState.wishlist : []);
 
 async function initShop() {
     // ==========================================
@@ -172,9 +175,16 @@ async function initShop() {
     bindEvents();
 
     const urlParams = new URLSearchParams(window.location.search);
-    const requestedCategory = urlParams.get('category') || document.body.dataset.defaultCategory;
+    // Friendly aliases: the stored category id stays `tees` so existing products keep working.
+    const CATEGORY_ALIASES = { tops: 'tees', top: 'tees', 't-shirts': 'tees', tshirts: 'tees' };
+    const rawCategory = (urlParams.get('category') || document.body.dataset.defaultCategory || '').toLowerCase();
+    const requestedCategory = CATEGORY_ALIASES[rawCategory] || rawCategory;
     const applyRequestedCategory = () => {
-        if (requestedCategory && typeof CATEGORIES !== 'undefined' && CATEGORIES.find(c => c.id === requestedCategory)) {
+        if (
+            requestedCategory &&
+            typeof CATEGORIES !== 'undefined' &&
+            CATEGORIES.find(c => c.id === requestedCategory)
+        ) {
             setCategory(requestedCategory);
         } else {
             renderProducts();
@@ -204,7 +214,8 @@ async function initShop() {
         state.products = [];
         state.filteredProducts = [];
         if (elements.emptyState) {
-            elements.emptyState.innerHTML = '<h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p>';
+            elements.emptyState.innerHTML =
+                '<h3>Store temporarily unavailable</h3><p>We could not load live products right now. Please refresh in a moment.</p>';
         }
         hideLoading();
         renderProducts();
@@ -240,48 +251,46 @@ function renderProducts() {
     elements.emptyState.style.display = 'none';
     elements.resultsCount.textContent = `${state.filteredProducts.length} product${state.filteredProducts.length !== 1 ? 's' : ''}`;
 
-    const optimizeGridImg = url =>
-        window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
+    const optimizeGridImg = url => window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
     const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
 
-    elements.productsGrid.innerHTML = state.filteredProducts.map(product => {
-        const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
-        const secondImage = product.images?.[1] || null;
-        const inventory = typeof product.inventory === 'string'
-            ? JSON.parse(product.inventory || '{}')
-            : (product.inventory || {});
-        const totalStock = Object.values(inventory).reduce(
-            (total, value) => total + (Number.parseInt(value, 10) || 0),
-            0
-        );
-        const isSoldOut = totalStock === 0;
+    elements.productsGrid.innerHTML = state.filteredProducts
+        .map(product => {
+            const firstImage = product.images?.[0] || { src: fallbackLogo, alt: product.name };
+            const secondImage = product.images?.[1] || null;
+            const inventory =
+                typeof product.inventory === 'string' ? JSON.parse(product.inventory || '{}') : product.inventory || {};
+            const totalStock = Object.values(inventory).reduce(
+                (total, value) => total + (Number.parseInt(value, 10) || 0),
+                0
+            );
+            const isSoldOut = totalStock === 0;
 
-        const safeId = shopEscapeHTML(product.id);
-        const safeSlug = shopEscapeHTML(product.slug);
-        const safeName = shopEscapeHTML(product.name);
-        const categoryName = CATEGORIES.find(category => category.id === product.category)?.name || product.category;
-        const safeCategory = shopEscapeHTML(categoryName);
-        const validatedFirst = shopSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
-        const firstSrc = shopEscapeHTML(optimizeGridImg(validatedFirst));
-        const firstAlt = shopEscapeHTML(firstImage.alt || product.name);
-        const validatedSecond = secondImage
-            ? shopSafeURL(secondImage.src, { allowDataImage: true })
-            : '';
-        const secondSrc = validatedSecond ? shopEscapeHTML(optimizeGridImg(validatedSecond)) : '';
-        const secondAlt = secondImage ? shopEscapeHTML(secondImage.alt || product.name) : '';
-        const badge = String(product.badge || '').trim();
-        const safeBadge = shopEscapeHTML(badge);
-        const badgeClass = shopSafeClassToken(badge);
-        const reviewCount = Math.max(0, Number.parseInt(product.review_count, 10) || 0);
+            const safeId = shopEscapeHTML(product.id);
+            const safeSlug = shopEscapeHTML(product.slug);
+            const safeName = shopEscapeHTML(product.name);
+            const categoryName =
+                CATEGORIES.find(category => category.id === product.category)?.name || product.category;
+            const safeCategory = shopEscapeHTML(categoryName);
+            const validatedFirst = shopSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
+            const firstSrc = shopEscapeHTML(optimizeGridImg(validatedFirst));
+            const firstAlt = shopEscapeHTML(firstImage.alt || product.name);
+            const validatedSecond = secondImage ? shopSafeURL(secondImage.src, { allowDataImage: true }) : '';
+            const secondSrc = validatedSecond ? shopEscapeHTML(optimizeGridImg(validatedSecond)) : '';
+            const secondAlt = secondImage ? shopEscapeHTML(secondImage.alt || product.name) : '';
+            const badge = String(product.badge || '').trim();
+            const safeBadge = shopEscapeHTML(badge);
+            const badgeClass = shopSafeClassToken(badge);
+            const reviewCount = Math.max(0, Number.parseInt(product.review_count, 10) || 0);
 
-        let badgeHtml = '';
-        if (isSoldOut) {
-            badgeHtml = '<span class="product-badge soldout">Sold Out</span>';
-        } else if (badge && badge.toLowerCase() !== 'null') {
-            badgeHtml = `<span class="product-badge ${badgeClass}">${safeBadge}</span>`;
-        }
+            let badgeHtml = '';
+            if (isSoldOut) {
+                badgeHtml = '<span class="product-badge soldout">Sold Out</span>';
+            } else if (badge && badge.toLowerCase() !== 'null') {
+                badgeHtml = `<span class="product-badge ${badgeClass}">${safeBadge}</span>`;
+            }
 
-        return `
+            return `
         <article class="product-card reveal-up ${isSoldOut ? 'sold-out' : ''}" data-product-id="${safeId}" data-shop-action="open-product" data-slug="${safeSlug}" role="link" tabindex="0">
             <div class="product-image-wrapper" data-shop-action="open-product" data-slug="${safeSlug}">
                 ${badgeHtml}
@@ -313,16 +322,21 @@ function renderProducts() {
                     <span class="current-price">${CurrencyConfig.formatPrice(Number(product.price) || 0)}</span>
                     ${product.compareAtPrice ? `<span class="original-price">${CurrencyConfig.formatPrice(Number(product.compareAtPrice) || 0)}</span>` : ''}
                 </div>
-                ${product.average_rating ? `
+                ${
+                    product.average_rating
+                        ? `
                     <div class="product-rating">
                         <span class="star-rating-small">${renderStarRating(Number(product.average_rating) || 0)}</span>
                         <span class="rating-text">(${reviewCount})</span>
                     </div>
-                ` : ''}
+                `
+                        : ''
+                }
             </div>
         </article>
     `;
-    }).join('');
+        })
+        .join('');
 
     initRevealAnimations();
 }
@@ -342,11 +356,11 @@ function hideLoading() {
 // ==========================================
 function filterProducts() {
     let filtered = [...state.products];
-    
+
     if (state.currentCategory !== 'all') {
         filtered = filtered.filter(p => p.category === state.currentCategory);
     }
-    
+
     if (state.filters.sale) {
         filtered = filtered.filter(p => Number(p.compareAtPrice) > Number(p.price));
     }
@@ -356,16 +370,24 @@ function filterProducts() {
     if (state.filters.bestseller) {
         filtered = filtered.filter(p => p.tags.includes('bestseller'));
     }
-    
+
     filtered = filtered.filter(p => p.price <= state.filters.maxPrice);
-    
+
     switch (state.sortBy) {
-        case 'price-low': filtered.sort((a, b) => a.price - b.price); break;
-        case 'price-high': filtered.sort((a, b) => b.price - a.price); break;
-        case 'name': filtered.sort((a, b) => a.name.localeCompare(b.name)); break;
-        case 'newest': filtered.sort((a, b) => (b.tags.includes('new') ? 1 : 0) - (a.tags.includes('new') ? 1 : 0)); break;
+        case 'price-low':
+            filtered.sort((a, b) => a.price - b.price);
+            break;
+        case 'price-high':
+            filtered.sort((a, b) => b.price - a.price);
+            break;
+        case 'name':
+            filtered.sort((a, b) => a.name.localeCompare(b.name));
+            break;
+        case 'newest':
+            filtered.sort((a, b) => (b.tags.includes('new') ? 1 : 0) - (a.tags.includes('new') ? 1 : 0));
+            break;
     }
-    
+
     state.filteredProducts = filtered;
     renderProducts();
 }
@@ -373,42 +395,48 @@ function filterProducts() {
 const CATEGORY_SEO = {
     all: {
         title: 'Shop LA VAGUE | Official Nigerian Streetwear & Limited Drops',
-        description: 'Shop official LA VAGUE streetwear crafted in Nigeria: tracksuits, 100% organic cotton graphic tees, heavyweight hoodies, bottoms, accessories, and limited drops.',
+        description:
+            'Shop official LA VAGUE streetwear crafted in Nigeria: tracksuits, 100% organic cotton graphic tees, heavyweight hoodies, bottoms, accessories, and limited drops.',
         canonical: 'https://la-vague.store/shop',
         heading: 'Shop All',
         subtitle: 'Premium streetwear crafted in Nigeria'
     },
     tracksuits: {
         title: 'LA VAGUE Tracksuits | Streetwear Track Sets Crafted in Nigeria',
-        description: 'Shop official LA VAGUE streetwear tracksuits and matching track sets designed in Lagos, Nigeria. Contrast piping, relaxed wide-leg silhouettes, and limited drops.',
+        description:
+            'Shop official LA VAGUE streetwear tracksuits and matching track sets designed in Lagos, Nigeria. Contrast piping, relaxed wide-leg silhouettes, and limited drops.',
         canonical: 'https://la-vague.store/tracksuits',
         heading: 'LA VAGUE Tracksuits',
         subtitle: 'Matching streetwear track jackets and wide-leg track pants designed in Lagos'
     },
     tees: {
-        title: 'LA VAGUE T-Shirts | Graphic Tees & Oversized Streetwear Shirts',
-        description: 'Shop official LA VAGUE t-shirts and graphic tees crafted in Nigeria from 100% organic cotton. Intentional oversized fit, limited drops, and nationwide delivery.',
-        canonical: 'https://la-vague.store/t-shirts',
-        heading: 'LA VAGUE T-Shirts',
-        subtitle: 'Graphic tees and oversized streetwear shirts crafted in Nigeria from 100% organic cotton'
+        title: 'LA VAGUE Tops | Graphic Tees, Shirts & Streetwear Tops',
+        description:
+            'Shop official LA VAGUE tops: graphic tees, shirts, and everyday streetwear tops crafted in Nigeria from 100% organic cotton. Intentional oversized fit, limited drops, and nationwide delivery.',
+        canonical: 'https://la-vague.store/tops',
+        heading: 'LA VAGUE Tops',
+        subtitle: 'Graphic tees, shirts, and everyday streetwear tops crafted in Nigeria from 100% organic cotton'
     },
     hoodies: {
         title: 'LA VAGUE Hoodies | Heavyweight Streetwear Hoodies from Nigeria',
-        description: 'Shop official LA VAGUE heavyweight hoodies designed in Lagos and crafted in Nigeria from 100% organic cotton. Relaxed oversized silhouettes and limited runs.',
+        description:
+            'Shop official LA VAGUE heavyweight hoodies designed in Lagos and crafted in Nigeria from 100% organic cotton. Relaxed oversized silhouettes and limited runs.',
         canonical: 'https://la-vague.store/hoodies',
         heading: 'LA VAGUE Hoodies',
         subtitle: 'Heavyweight organic cotton hoodies designed in Lagos for everyday wear'
     },
     bottoms: {
         title: 'LA VAGUE Bottoms | Streetwear Cargos, Trousers & Denim',
-        description: 'Shop official LA VAGUE bottoms: tailored streetwear cargos, relaxed trousers, and denim crafted in Nigeria. True-to-size fit and nationwide delivery.',
+        description:
+            'Shop official LA VAGUE bottoms: tailored streetwear cargos, relaxed trousers, and denim crafted in Nigeria. True-to-size fit and nationwide delivery.',
         canonical: 'https://la-vague.store/bottoms',
         heading: 'LA VAGUE Bottoms',
         subtitle: 'True-to-size streetwear cargos, trousers, and denim made in Nigeria'
     },
     accessories: {
         title: 'LA VAGUE Accessories | Streetwear Caps, Bags & Essentials',
-        description: 'Complete the look with official LA VAGUE streetwear accessories. Limited-run headwear, bags, and everyday essentials designed in Lagos, Nigeria.',
+        description:
+            'Complete the look with official LA VAGUE streetwear accessories. Limited-run headwear, bags, and everyday essentials designed in Lagos, Nigeria.',
         canonical: 'https://la-vague.store/accessories',
         heading: 'LA VAGUE Accessories',
         subtitle: 'Limited-run streetwear headwear and everyday essentials designed in Lagos'
@@ -471,29 +499,25 @@ function getQuickViewColorStock(product, colorName) {
 }
 
 function getQuickViewPreferredColor(product) {
-    const available = (product?.colors || []).find(
-        color => getQuickViewColorStock(product, color.name) > 0
-    );
+    const available = (product?.colors || []).find(color => getQuickViewColorStock(product, color.name) > 0);
     return available?.name || product?.colors?.[0]?.name || 'Default';
 }
 
 function getQuickViewPreferredSize(product, colorName) {
     const sizes = Array.isArray(product?.sizes) && product.sizes.length ? product.sizes : ['OS'];
-    const available = sizes.find(
-        size => (Number.parseInt(product?.inventory?.[`${colorName}-${size}`], 10) || 0) > 0
-    );
+    const available = sizes.find(size => (Number.parseInt(product?.inventory?.[`${colorName}-${size}`], 10) || 0) > 0);
     return available || sizes[0] || 'OS';
 }
 
-window.quickView = function(productId) {
+window.quickView = function (productId) {
     const product = state.products.find(p => p.id === productId);
     if (!product) return;
-    
+
     state.quickViewProduct = product;
     state.selectedColor = getQuickViewPreferredColor(product);
     state.selectedSize = getQuickViewPreferredSize(product, state.selectedColor);
     state.selectedQuantity = 1;
-    
+
     renderQuickView();
     openQuickView();
 };
@@ -518,9 +542,7 @@ function renderQuickView() {
     }
 
     const validatedQv = shopSafeURL(firstImage.src, { allowDataImage: true }) || fallbackLogo;
-    const safeImage = shopEscapeHTML(
-        window.BrowserMedia?.optimizeImageURL(validatedQv, { width: 900 }) || validatedQv
-    );
+    const safeImage = shopEscapeHTML(window.BrowserMedia?.optimizeImageURL(validatedQv, { width: 900 }) || validatedQv);
     const safeAlt = shopEscapeHTML(firstImage.alt || product.name);
     const categoryName = CATEGORIES.find(category => category.id === product.category)?.name || product.category;
     const safeCategory = shopEscapeHTML(categoryName);
@@ -562,18 +584,21 @@ function renderQuickView() {
             <p class="quick-view-description">${safeDescription}</p>
 
             <div class="quick-view-options">
-                ${product.colors?.length > 1 ? `
+                ${
+                    product.colors?.length > 1
+                        ? `
                     <div class="option-section">
                         <span class="option-label">Color: <strong>${safeSelectedColor}</strong>${selectedColorStock <= 0 ? ' <span class="color-soldout-note">Sold out</span>' : ''}</span>
                         <div class="color-options">
-                            ${product.colors.map(color => {
-                                const isSoldOut = getQuickViewColorStock(product, color.name) <= 0;
-                                const safeColorName = shopEscapeHTML(color.name);
-                                const label = isSoldOut ? `${safeColorName} — Sold out` : safeColorName;
-                                const swatchBg = shopSwatchBackground
-                                    ? shopSwatchBackground(color)
-                                    : shopSafeColor(color.value);
-                                return `
+                            ${product.colors
+                                .map(color => {
+                                    const isSoldOut = getQuickViewColorStock(product, color.name) <= 0;
+                                    const safeColorName = shopEscapeHTML(color.name);
+                                    const label = isSoldOut ? `${safeColorName} — Sold out` : safeColorName;
+                                    const swatchBg = shopSwatchBackground
+                                        ? shopSwatchBackground(color)
+                                        : shopSafeColor(color.value);
+                                    return `
                                 <button type="button" class="color-option ${state.selectedColor === color.name ? 'active' : ''} ${isSoldOut ? 'is-soldout' : ''}"
                                         style="background: ${swatchBg}"
                                         data-quick-action="select-color"
@@ -582,11 +607,14 @@ function renderQuickView() {
                                         aria-pressed="${state.selectedColor === color.name ? 'true' : 'false'}"
                                         title="${label}"></button>
                             `;
-                            }).join('')}
+                                })
+                                .join('')}
                         </div>
                         ${unavailableColorNotice}
                     </div>
-                ` : ''}
+                `
+                        : ''
+                }
 
                 <div class="option-section">
                     <span class="option-label">
@@ -594,9 +622,12 @@ function renderQuickView() {
                         ${product.sizeGuide ? `<button type="button" class="size-guide-link" data-quick-action="size-guide" data-value="${shopEscapeHTML(product.sizeGuide)}">Size Guide</button>` : ''}
                     </span>
                     <div class="size-options">
-                        ${product.sizes?.map(size => {
-                            const inStock = Number(product.inventory?.[`${state.selectedColor}-${size}`] || 0) > 0;
-                            return `
+                        ${
+                            product.sizes
+                                ?.map(size => {
+                                    const inStock =
+                                        Number(product.inventory?.[`${state.selectedColor}-${size}`] || 0) > 0;
+                                    return `
                                 <button type="button" class="size-option ${state.selectedSize === size ? 'active' : ''} ${!inStock ? 'disabled' : ''}"
                                         data-quick-action="select-size"
                                         data-value="${shopEscapeHTML(size)}"
@@ -604,7 +635,9 @@ function renderQuickView() {
                                     ${shopEscapeHTML(size)}
                                 </button>
                             `;
-                        }).join('') || ''}
+                                })
+                                .join('') || ''
+                        }
                     </div>
                 </div>
             </div>
@@ -630,7 +663,7 @@ function renderQuickView() {
     `;
 }
 
-window.selectColor = function(colorName) {
+window.selectColor = function (colorName) {
     state.selectedColor = colorName;
     const product = state.quickViewProduct;
     if (product) {
@@ -643,16 +676,16 @@ window.selectColor = function(colorName) {
     renderQuickView();
 };
 
-window.selectSize = function(size) {
+window.selectSize = function (size) {
     state.selectedSize = size;
     renderQuickView();
 };
 
-window.updateQuantity = function(delta) {
+window.updateQuantity = function (delta) {
     const product = state.quickViewProduct;
     const variantKey = `${state.selectedColor}-${state.selectedSize}`;
     const stock = product.inventory?.[variantKey] || 0;
-    
+
     const newQty = state.selectedQuantity + delta;
     if (newQty >= 1 && newQty <= stock) {
         state.selectedQuantity = newQty;
@@ -662,7 +695,7 @@ window.updateQuantity = function(delta) {
     }
 };
 
-window.addToCartFromQuickView = async function() {
+window.addToCartFromQuickView = async function () {
     const product = state.quickViewProduct;
     if (!product) return;
 
@@ -694,14 +727,12 @@ function closeQuickView() {
 // ==========================================
 // SIZE GUIDE
 // ==========================================
-window.openSizeGuide = function(type) {
+window.openSizeGuide = function (type) {
     const guide = ProductAPI.getSizeGuide(type);
     if (!guide || !elements.sizeGuideContent) return;
 
     const measurements = Array.isArray(guide.measurements) ? guide.measurements : [];
-    const columns = measurements[0]
-        ? Object.keys(measurements[0]).filter(key => key !== 'size')
-        : [];
+    const columns = measurements[0] ? Object.keys(measurements[0]).filter(key => key !== 'size') : [];
 
     elements.sizeGuideContent.innerHTML = `
         <h4>${shopEscapeHTML(guide.name)}</h4>
@@ -711,12 +742,16 @@ window.openSizeGuide = function(type) {
                 <tr><th>Size</th>${columns.map(key => `<th>${shopEscapeHTML(key.charAt(0).toUpperCase() + key.slice(1))}</th>`).join('')}</tr>
             </thead>
             <tbody>
-                ${measurements.map(measurement => `
+                ${measurements
+                    .map(
+                        measurement => `
                     <tr>
                         <td><strong>${shopEscapeHTML(measurement.size)}</strong></td>
                         ${columns.map(key => `<td>${shopEscapeHTML(measurement[key])}</td>`).join('')}
                     </tr>
-                `).join('')}
+                `
+                    )
+                    .join('')}
             </tbody>
         </table>
     `;
@@ -732,7 +767,7 @@ function closeSizeGuide() {
 // ==========================================
 // CART & WISHLIST HELPERS
 // ==========================================
-window.addToCartFromCard = async function(productId) {
+window.addToCartFromCard = async function (productId) {
     const product = state.products.find(item => item.id === productId);
     if (!product) return;
 
@@ -750,7 +785,7 @@ window.addToCartFromCard = async function(productId) {
     });
 };
 
-window.toggleWishlist = function(productId) {
+window.toggleWishlist = function (productId) {
     CartState.addToWishlist(productId);
     renderProducts();
 };
@@ -778,9 +813,9 @@ function handleSearch(query) {
     }
 
     const searchTerm = query.toLowerCase();
-    const results = state.products.filter(product =>
-        product.name?.toLowerCase().includes(searchTerm) ||
-        product.category?.toLowerCase().includes(searchTerm)
+    const results = state.products.filter(
+        product =>
+            product.name?.toLowerCase().includes(searchTerm) || product.category?.toLowerCase().includes(searchTerm)
     );
 
     if (results.length === 0) {
@@ -791,19 +826,21 @@ function handleSearch(query) {
         return;
     }
 
-    elements.searchResults.innerHTML = results.map(product => {
-        const image = shopEscapeHTML(shopSafeURL(product.images?.[0]?.src, { allowDataImage: true }));
-        const safeName = shopEscapeHTML(product.name);
-        const safeCategory = shopEscapeHTML(product.category);
-        const slug = encodeURIComponent(String(product.slug || product.id || ''));
-        return `
+    elements.searchResults.innerHTML = results
+        .map(product => {
+            const image = shopEscapeHTML(shopSafeURL(product.images?.[0]?.src, { allowDataImage: true }));
+            const safeName = shopEscapeHTML(product.name);
+            const safeCategory = shopEscapeHTML(product.category);
+            const slug = encodeURIComponent(String(product.slug || product.id || ''));
+            return `
             <a class="search-result-item" href="/product.html?slug=${slug}">
                 ${image ? `<img src="${image}" alt="${safeName}">` : ''}
                 <div class="search-result-info"><h4>${safeName}</h4><p>${safeCategory}</p></div>
                 <span class="search-result-price">${CurrencyConfig.formatPrice(Number(product.price) || 0)}</span>
             </a>
         `;
-    }).join('');
+        })
+        .join('');
 }
 
 function showToast(message, type = 'success') {
@@ -823,7 +860,7 @@ function showToast(message, type = 'success') {
     }, 4000);
 }
 
-window.openProductPage = function(slug) {
+window.openProductPage = function (slug) {
     const skeleton = document.getElementById('pageSkeleton');
     if (skeleton) skeleton.style.display = 'flex';
     setTimeout(() => {
@@ -875,13 +912,13 @@ function bindEvents() {
         if (action === 'add-to-cart') void window.addToCartFromQuickView();
     });
 
-    elements.categoryFilters?.addEventListener('click', (e) => {
+    elements.categoryFilters?.addEventListener('click', e => {
         if (e.target.classList.contains('filter-btn')) setCategory(e.target.dataset.category);
     });
-    elements.mobileCategoryFilters?.addEventListener('change', (e) => {
+    elements.mobileCategoryFilters?.addEventListener('change', e => {
         if (e.target.name === 'mobile-category') setCategory(e.target.value);
     });
-    elements.sortSelect?.addEventListener('change', (e) => setSort(e.target.value));
+    elements.sortSelect?.addEventListener('change', e => setSort(e.target.value));
     elements.filterToggle?.addEventListener('click', () => {
         elements.filterSidebar?.classList.add('active');
         elements.filterOverlay?.classList.add('active');
@@ -892,7 +929,7 @@ function bindEvents() {
     };
     elements.filterClose?.addEventListener('click', closeFilter);
     elements.filterOverlay?.addEventListener('click', closeFilter);
-    elements.priceRange?.addEventListener('input', (e) => {
+    elements.priceRange?.addEventListener('input', e => {
         if (elements.priceValue) elements.priceValue.textContent = `₦${parseInt(e.target.value).toLocaleString()}`;
     });
     elements.applyFilters?.addEventListener('click', () => {
@@ -904,8 +941,12 @@ function bindEvents() {
         closeFilter();
     });
     elements.clearFilters?.addEventListener('click', () => {
-        const s = document.getElementById('filterSale'), n = document.getElementById('filterNew'), b = document.getElementById('filterBestseller');
-        if (s) s.checked = false; if (n) n.checked = false; if (b) b.checked = false;
+        const s = document.getElementById('filterSale'),
+            n = document.getElementById('filterNew'),
+            b = document.getElementById('filterBestseller');
+        if (s) s.checked = false;
+        if (n) n.checked = false;
+        if (b) b.checked = false;
         if (elements.priceRange) elements.priceRange.value = 500000;
         if (elements.priceValue) elements.priceValue.textContent = '₦500,000';
     });
@@ -921,22 +962,33 @@ function bindEvents() {
     elements.sizeGuideOverlay?.addEventListener('click', closeSizeGuide);
     elements.searchBtn?.addEventListener('click', openSearch);
     elements.searchClose?.addEventListener('click', closeSearch);
-    
+
     if (typeof SearchHelper !== 'undefined') {
         SearchHelper.init(elements.searchInput, handleSearch, 300);
     }
 
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) elements.nav?.classList.add('scrolled');
-        else elements.nav?.classList.remove('scrolled');
-    }, { passive: true });
+    window.addEventListener(
+        'scroll',
+        () => {
+            if (window.scrollY > 50) elements.nav?.classList.add('scrolled');
+            else elements.nav?.classList.remove('scrolled');
+        },
+        { passive: true }
+    );
 
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-            closeQuickView(); closeSearch(); closeSizeGuide(); closeFilter();
-            window.closeCart(); window.closeWishlist();
+            closeQuickView();
+            closeSearch();
+            closeSizeGuide();
+            closeFilter();
+            window.closeCart();
+            window.closeWishlist();
         }
-        if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
+        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+            e.preventDefault();
+            openSearch();
+        }
     });
 }
 

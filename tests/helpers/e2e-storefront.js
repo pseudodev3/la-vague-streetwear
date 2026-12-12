@@ -131,8 +131,16 @@ export async function mockStorefrontAPI(page) {
             body: JSON.stringify({
                 success: true,
                 settings: {
-                    shippingRate: 10000,
-                    expressShippingRate: 25000,
+                    shippingRate: 5000,
+                    minLagosShippingRate: 3500,
+                    shippingRates: {
+                        lagos_core_island: 3500,
+                        lagos_outer_island: 5000,
+                        lagos_central_mainland: 4500,
+                        lagos_outer_mainland: 6000,
+                        lagos_far_outskirts: 8000,
+                        interstate: 5000
+                    },
                     freeShippingThreshold: 150000,
                     storeName: 'LA VAGUE'
                 }

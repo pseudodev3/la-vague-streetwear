@@ -2163,3 +2163,60 @@ input[type="number"] {
     min-height: 44px;
   }
 }
+
+/* Location-Based Shipping Zones Settings */
+.form-section > .text-muted {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  margin-bottom: 1rem;
+}
+
+.shipping-zones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-top: 0.9rem;
+}
+
+.shipping-zone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--admin-r-sm, 10px);
+  border: 1px solid var(--admin-border-strong, rgba(255, 255, 255, 0.1));
+  background: var(--admin-surface-raised, rgba(255, 255, 255, 0.03));
+}
+
+.shipping-zone-field label {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--admin-text, #f5f3ef);
+}
+
+.shipping-zone-areas {
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: var(--admin-muted, rgba(245, 243, 239, 0.62));
+  margin-bottom: 0.25rem;
+}
+
+.order-zone-badge {
+  display: inline-block;
+  margin-top: 0.45rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--admin-text-soft, #e5e2dc);
+}
+
+@media (max-width: 768px) {
+  .shipping-zones-grid {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+}

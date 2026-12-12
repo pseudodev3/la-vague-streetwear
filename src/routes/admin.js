@@ -7,7 +7,12 @@ import { csrfProtection } from '../middleware/csrf.js';
 import { query, USE_POSTGRES } from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
 import { cacheService } from '../utils/cache.js';
-import { validateUpdateOrderStatus, validateAdminLogin, validateAdminPasswordChange } from '../middleware/validation.js';
+import { normalizeShippingRates, validateShippingRatesPayload } from '../utils/shippingZones.js';
+import {
+    validateUpdateOrderStatus,
+    validateAdminLogin,
+    validateAdminPasswordChange
+} from '../middleware/validation.js';
 import { upload, validateUploadedImages } from '../middleware/upload.js';
 import { campaignKeys, validateAnnouncementSettings } from '../utils/announcements.js';
 import {
@@ -152,14 +157,18 @@ export default function (productService, inventoryService) {
     );
 
     // Session state
-    router.get('/session', verifyAdminSession, asyncHandler(async (req, res) => {
-        const stored = await getStoredAdminPasswordRecord();
-        res.json({
-            success: true,
-            authenticated: true,
-            customPasswordConfigured: Boolean(stored)
-        });
-    }));
+    router.get(
+        '/session',
+        verifyAdminSession,
+        asyncHandler(async (req, res) => {
+            const stored = await getStoredAdminPasswordRecord();
+            res.json({
+                success: true,
+                authenticated: true,
+                customPasswordConfigured: Boolean(stored)
+            });
+        })
+    );
 
     // Change admin password (handover / owner credential rotation)
     router.post(
@@ -190,10 +199,10 @@ export default function (productService, inventoryService) {
                 );
                 await query('DELETE FROM admin_sessions WHERE session_key != $1', [req.adminSessionKey]);
             } else {
-                await query(
-                    "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))",
-                    ['admin_password_hash', payload]
-                );
+                await query("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))", [
+                    'admin_password_hash',
+                    payload
+                ]);
                 await query('DELETE FROM admin_sessions WHERE session_key != ?', [req.adminSessionKey]);
             }
 
@@ -548,6 +557,7 @@ export default function (productService, inventoryService) {
                 }
             });
             settings.prelaunchPasswordConfigured = String(prelaunchPasswordConfigured);
+            settings.shippingRates = normalizeShippingRates(settings.shippingRates);
             res.json({ success: true, settings });
         })
     );
@@ -577,11 +587,26 @@ export default function (productService, inventoryService) {
                     prelaunch_password_version: String(Date.now())
                 };
             }
+            if (Object.hasOwn(safeSettings, 'shippingRates')) {
+                try {
+                    const validatedRates = validateShippingRatesPayload(safeSettings.shippingRates);
+                    settingsToSave = {
+                        ...settingsToSave,
+                        shippingRates: JSON.stringify(validatedRates),
+                        standardShippingRate: String(validatedRates.interstate)
+                    };
+                } catch (error) {
+                    throw new APIError(error.message, 400, 'VALIDATION_ERROR');
+                }
+            }
             if (campaignKeys.some(key => Object.hasOwn(safeSettings, key))) {
                 const result = await query('SELECT * FROM settings');
                 const existing = Object.fromEntries(result.rows.map(row => [row.key, row.value]));
                 try {
-                    settingsToSave = { ...settingsToSave, ...validateAnnouncementSettings({ ...existing, ...safeSettings }) };
+                    settingsToSave = {
+                        ...settingsToSave,
+                        ...validateAnnouncementSettings({ ...existing, ...safeSettings })
+                    };
                 } catch (error) {
                     throw new APIError(error.message, 400, 'VALIDATION_ERROR');
                 }
@@ -636,9 +661,15 @@ export default function (productService, inventoryService) {
                 applicable_categories,
                 applicable_products
             } = req.body;
-            const normalizedCode = String(code || '').trim().toUpperCase();
+            const normalizedCode = String(code || '')
+                .trim()
+                .toUpperCase();
             if (!normalizedCode || !/^[A-Z0-9_-]{2,50}$/.test(normalizedCode)) {
-                throw new APIError('Coupon code must be 2–50 letters, numbers, hyphens, or underscores', 400, 'VALIDATION_ERROR');
+                throw new APIError(
+                    'Coupon code must be 2–50 letters, numbers, hyphens, or underscores',
+                    400,
+                    'VALIDATION_ERROR'
+                );
             }
             if (!['percentage', 'fixed', 'free_shipping'].includes(type)) {
                 throw new APIError('Invalid coupon discount type', 400, 'VALIDATION_ERROR');
@@ -677,7 +708,14 @@ export default function (productService, inventoryService) {
                     isActive
                 ]
             );
-            await logAudit('CREATE_COUPON', 'coupon', id, null, { code: normalizedCode, type, value: numericValue }, req);
+            await logAudit(
+                'CREATE_COUPON',
+                'coupon',
+                id,
+                null,
+                { code: normalizedCode, type, value: numericValue },
+                req
+            );
             res.json({ success: true, coupon: { id, code: normalizedCode } });
         })
     );
@@ -725,7 +763,9 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { id } = req.params;
-            const status = String(req.body?.status || '').trim().toLowerCase();
+            const status = String(req.body?.status || '')
+                .trim()
+                .toLowerCase();
             if (!ALLOWED_REVIEW_STATUSES.has(status)) {
                 throw new APIError('Invalid review status', 400, 'VALIDATION_ERROR');
             }
@@ -1132,9 +1172,7 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const result = await query('SELECT * FROM products ORDER BY name');
-            const csvRows = result.rows.map(p =>
-                [p.id, p.name, p.price, p.inventory].map(escapeCsvCell).join(',')
-            );
+            const csvRows = result.rows.map(p => [p.id, p.name, p.price, p.inventory].map(escapeCsvCell).join(','));
             const csv = `ID,Name,Price,Inventory\n${csvRows.join('\n')}`;
             res.setHeader('Content-Type', 'text/csv');
             res.setHeader('Content-Disposition', 'attachment; filename=products.csv');

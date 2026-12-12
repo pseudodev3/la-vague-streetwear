@@ -4,19 +4,23 @@ import { APIError } from '../middleware/errorHandler.js';
 import { initializeTransaction } from './paymentService.js';
 import { normalizeEmail, legacyGmailDotStripped } from '../utils/sanitization.js';
 import { RESERVATION_TTL_MINUTES } from './inventory.js';
+import { normalizeShippingRates, resolveLocationShipping } from '../utils/shippingZones.js';
 
 async function getCheckoutSettings() {
     const result = await query(
-        "SELECT key, value FROM settings WHERE key IN ('standardShippingRate', 'expressShippingRate', 'freeShippingThreshold')"
+        "SELECT key, value FROM settings WHERE key IN ('shippingRates', 'freeShippingThreshold')"
     );
-    const settings = Object.fromEntries(result.rows.map(row => [row.key, Number(row.value)]));
+    const settings = Object.fromEntries(result.rows.map(row => [row.key, row.value]));
 
-    const parseAmount = (value, fallback) =>
-        Number.isFinite(value) && value >= 0 ? value : fallback;
+    const parseAmount = (value, fallback) => {
+        const numeric = Number(value);
+        return Number.isFinite(numeric) && numeric >= 0 ? numeric : fallback;
+    };
+
+    const shippingRates = normalizeShippingRates(settings.shippingRates);
 
     return {
-        standardShippingRate: parseAmount(settings.standardShippingRate, 10000),
-        expressShippingRate: parseAmount(settings.expressShippingRate, 25000),
+        shippingRates,
         freeShippingThreshold: parseAmount(settings.freeShippingThreshold, 150000)
     };
 }
@@ -63,11 +67,19 @@ function assertCouponApplicableToItems(coupon, validatedItems = []) {
     if (!Array.isArray(validatedItems) || validatedItems.length === 0) return;
 
     const allowedCategories = parseJsonArray(coupon.applicable_categories)
-        .map(c => String(c || '').trim().toLowerCase())
+        .map(c =>
+            String(c || '')
+                .trim()
+                .toLowerCase()
+        )
         .filter(Boolean);
     if (allowedCategories.length > 0) {
         const matchesCategory = validatedItems.some(item =>
-            allowedCategories.includes(String(item.category || '').trim().toLowerCase())
+            allowedCategories.includes(
+                String(item.category || '')
+                    .trim()
+                    .toLowerCase()
+            )
         );
         if (!matchesCategory) {
             throw new APIError('Coupon does not apply to items in your cart.', 400, 'INVALID_COUPON');
@@ -78,9 +90,7 @@ function assertCouponApplicableToItems(coupon, validatedItems = []) {
         .map(id => String(id || '').trim())
         .filter(Boolean);
     if (allowedProducts.length > 0) {
-        const matchesProduct = validatedItems.some(item =>
-            allowedProducts.includes(String(item.id || '').trim())
-        );
+        const matchesProduct = validatedItems.some(item => allowedProducts.includes(String(item.id || '').trim()));
         if (!matchesProduct) {
             throw new APIError('Coupon does not apply to items in your cart.', 400, 'INVALID_COUPON');
         }
@@ -98,10 +108,10 @@ export async function getValidCoupon(
 
     const isActive = USE_POSTGRES ? true : 1;
     const lockClause = USE_POSTGRES && lockRow ? ' FOR UPDATE' : '';
-    const result = await runner(
-        `SELECT * FROM coupons WHERE code = $1 AND is_active = $2${lockClause}`,
-        [String(discountCode).trim().toUpperCase(), isActive]
-    );
+    const result = await runner(`SELECT * FROM coupons WHERE code = $1 AND is_active = $2${lockClause}`, [
+        String(discountCode).trim().toUpperCase(),
+        isActive
+    ]);
     const coupon = result.rows[0];
     if (!coupon) throw new APIError('Invalid coupon code.', 400, 'INVALID_COUPON');
 
@@ -128,11 +138,7 @@ export async function getValidCoupon(
     if (coupon.per_customer_limit && customerEmail) {
         const customerUses = await countActiveCouponUses(coupon.id, customerEmail, runner);
         if (customerUses >= Number(coupon.per_customer_limit)) {
-            throw new APIError(
-                'Coupon usage limit reached for this customer.',
-                400,
-                'INVALID_COUPON'
-            );
+            throw new APIError('Coupon usage limit reached for this customer.', 400, 'INVALID_COUPON');
         }
     }
 
@@ -143,9 +149,7 @@ function calculateCouponDiscount(coupon, subtotal) {
     if (!coupon || coupon.type === 'free_shipping') return 0;
 
     let discount =
-        coupon.type === 'percentage'
-            ? Math.round(subtotal * (Number(coupon.value) / 100))
-            : Number(coupon.value);
+        coupon.type === 'percentage' ? Math.round(subtotal * (Number(coupon.value) / 100)) : Number(coupon.value);
 
     if (coupon.max_discount_amount) {
         discount = Math.min(discount, Number(coupon.max_discount_amount));
@@ -179,8 +183,7 @@ export async function createOrder(orderData, productService, inventoryService, o
         total: requestTotal,
         paymentMethod,
         discountCode,
-        notes,
-        shippingMethod = 'standard'
+        notes
     } = orderData;
 
     let calculatedSubtotal = 0;
@@ -207,32 +210,35 @@ export async function createOrder(orderData, productService, inventoryService, o
     }
 
     const settings = await getCheckoutSettings();
-    const normalizedShippingMethod = shippingMethod === 'express' ? 'express' : 'standard';
     const coupon = await getValidCoupon(discountCode, calculatedSubtotal, customerEmail, validatedItems);
     const calculatedDiscount = calculateCouponDiscount(coupon, calculatedSubtotal);
 
-    let calculatedShipping;
-    if (coupon?.type === 'free_shipping') {
-        calculatedShipping = 0;
-    } else if (normalizedShippingMethod === 'express') {
-        calculatedShipping = settings.expressShippingRate;
-    } else {
-        calculatedShipping =
-            calculatedSubtotal >= settings.freeShippingThreshold
-                ? 0
-                : settings.standardShippingRate;
+    const shippingResolution = resolveLocationShipping({
+        shippingAddress,
+        subtotal: calculatedSubtotal,
+        shippingRates: settings.shippingRates,
+        freeShippingThreshold: settings.freeShippingThreshold,
+        isFreeShippingCoupon: coupon?.type === 'free_shipping'
+    });
+
+    if (shippingResolution.requiresState) {
+        throw new APIError('Please select a delivery state.', 400, 'VALIDATION_ERROR');
+    }
+    if (shippingResolution.requiresLagosArea) {
+        throw new APIError('Please select your Lagos delivery area.', 400, 'VALIDATION_ERROR');
     }
 
-    const calculatedTotal = Math.max(
-        0,
-        calculatedSubtotal + calculatedShipping - calculatedDiscount
-    );
+    const calculatedShipping = shippingResolution.shippingCost;
+    const persistedShippingAddress = {
+        ...shippingAddress,
+        deliveryZone: shippingResolution.zoneId,
+        deliveryZoneLabel: shippingResolution.zoneLabel,
+        deliveryEta: shippingResolution.eta
+    };
+
+    const calculatedTotal = Math.max(0, calculatedSubtotal + calculatedShipping - calculatedDiscount);
     if (Number(requestTotal) !== calculatedTotal) {
-        throw new APIError(
-            'Price mismatch detected. Please refresh checkout.',
-            400,
-            'PRICE_MISMATCH'
-        );
+        throw new APIError('Price mismatch detected. Please refresh checkout.', 400, 'PRICE_MISMATCH');
     }
 
     let couponCountIncremented = false;
@@ -260,7 +266,7 @@ export async function createOrder(orderData, productService, inventoryService, o
                         customerName,
                         customerEmail,
                         customerPhone,
-                        JSON.stringify(shippingAddress),
+                        JSON.stringify(persistedShippingAddress),
                         JSON.stringify(validatedItems),
                         calculatedSubtotal,
                         calculatedShipping,
@@ -295,7 +301,7 @@ export async function createOrder(orderData, productService, inventoryService, o
                     customerName,
                     customerEmail,
                     customerPhone,
-                    JSON.stringify(shippingAddress),
+                    JSON.stringify(persistedShippingAddress),
                     JSON.stringify(validatedItems),
                     calculatedSubtotal,
                     calculatedShipping,
@@ -316,19 +322,11 @@ export async function createOrder(orderData, productService, inventoryService, o
 
         let paystackData = null;
         if (paymentMethod === 'paystack') {
-            paystackData = await initializeTransaction(
-                orderId,
-                customerEmail,
-                calculatedTotal,
-                origin
-            );
+            paystackData = await initializeTransaction(orderId, customerEmail, calculatedTotal, origin);
         } else {
             await inventoryService.confirmReservation(orderId);
             if (coupon) {
-                await query(
-                    'UPDATE coupons SET usage_count = usage_count + 1 WHERE id = $1',
-                    [coupon.id]
-                );
+                await query('UPDATE coupons SET usage_count = usage_count + 1 WHERE id = $1', [coupon.id]);
                 couponCountIncremented = true;
             }
         }
@@ -344,12 +342,7 @@ export async function createOrder(orderData, productService, inventoryService, o
             }
         };
     } catch (error) {
-        await rollbackCreatedOrder(
-            orderId,
-            coupon?.id || null,
-            couponCountIncremented,
-            inventoryService
-        );
+        await rollbackCreatedOrder(orderId, coupon?.id || null, couponCountIncremented, inventoryService);
         throw error;
     }
 }
@@ -359,12 +352,8 @@ export async function lookupOrder(orderId, email) {
     // orders store the email verbatim (dots and `+tag` preserved), so this
     // exact match is the common path.
     const normalizedEmail = normalizeEmail(email);
-    let order = (
-        await query(
-            'SELECT * FROM orders WHERE id = $1 AND customer_email = $2',
-            [orderId, normalizedEmail]
-        )
-    ).rows[0];
+    let order = (await query('SELECT * FROM orders WHERE id = $1 AND customer_email = $2', [orderId, normalizedEmail]))
+        .rows[0];
 
     // Legacy fallback: orders created before the normalizeEmail fix were stored
     // with Gmail dots stripped (e.g. `prvda.xo@gmail.com` -> `prvdaxo@gmail.com`).
@@ -374,12 +363,8 @@ export async function lookupOrder(orderId, email) {
     if (!order) {
         const legacyEmail = legacyGmailDotStripped(normalizedEmail);
         if (legacyEmail && legacyEmail !== normalizedEmail) {
-            order = (
-                await query(
-                    'SELECT * FROM orders WHERE id = $1 AND customer_email = $2',
-                    [orderId, legacyEmail]
-                )
-            ).rows[0];
+            order = (await query('SELECT * FROM orders WHERE id = $1 AND customer_email = $2', [orderId, legacyEmail]))
+                .rows[0];
         }
     }
 
@@ -389,8 +374,6 @@ export async function lookupOrder(orderId, email) {
         ...order,
         items: typeof order.items === 'string' ? JSON.parse(order.items) : order.items,
         shippingAddress:
-            typeof order.shipping_address === 'string'
-                ? JSON.parse(order.shipping_address)
-                : order.shipping_address
+            typeof order.shipping_address === 'string' ? JSON.parse(order.shipping_address) : order.shipping_address
     };
 }

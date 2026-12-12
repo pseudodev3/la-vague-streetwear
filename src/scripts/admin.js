@@ -9,6 +9,19 @@
 const API_URL = '/api';
 let adminCSRFToken = null;
 
+// Stored category ids never change (existing products keep working); only labels are friendly.
+const ADMIN_CATEGORY_LABELS = {
+    tracksuits: 'Tracksuits',
+    hoodies: 'Hoodies',
+    tees: 'Tops',
+    bottoms: 'Bottoms',
+    accessories: 'Accessories'
+};
+
+function categoryLabel(categoryId) {
+    return ADMIN_CATEGORY_LABELS[categoryId] || categoryId || '';
+}
+
 function readCSRFCookie() {
     const match = document.cookie.match(/(?:^|;\s*)csrf_token=([a-f0-9]{64})/i);
     return match ? match[1] : null;
@@ -443,14 +456,39 @@ async function loadSettings() {
         const storeName = document.getElementById('settingStoreName');
         const supportEmail = document.getElementById('settingSupportEmail');
         const freeShipping = document.getElementById('settingFreeShipping');
-        const standardShipping = document.getElementById('settingStandardShippingRate');
-        const expressShipping = document.getElementById('settingExpressShippingRate');
+        const shippingRates =
+            settings.shippingRates && typeof settings.shippingRates === 'object' ? settings.shippingRates : {};
+        const rateDefaults = {
+            interstate: 5000,
+            lagos_core_island: 3500,
+            lagos_outer_island: 5000,
+            lagos_central_mainland: 4500,
+            lagos_outer_mainland: 6000,
+            lagos_far_outskirts: 8000
+        };
+        const rateInputs = {
+            interstate: document.getElementById('settingRateInterstate'),
+            lagos_core_island: document.getElementById('settingRateLagosCoreIsland'),
+            lagos_outer_island: document.getElementById('settingRateLagosOuterIsland'),
+            lagos_central_mainland: document.getElementById('settingRateLagosCentralMainland'),
+            lagos_outer_mainland: document.getElementById('settingRateLagosOuterMainland'),
+            lagos_far_outskirts: document.getElementById('settingRateLagosFarOutskirts')
+        };
 
         if (storeName) storeName.value = settings.storeName || 'LA VAGUE';
         if (supportEmail) supportEmail.value = settings.supportEmail || 'support@la-vague.store';
-        if (freeShipping) freeShipping.value = settings.freeShippingThreshold || '0';
-        if (standardShipping) standardShipping.value = settings.standardShippingRate || '0';
-        if (expressShipping) expressShipping.value = settings.expressShippingRate || '0';
+        if (freeShipping) {
+            freeShipping.value =
+                settings.freeShippingThreshold !== undefined && settings.freeShippingThreshold !== ''
+                    ? settings.freeShippingThreshold
+                    : '150000';
+        }
+        Object.entries(rateInputs).forEach(([zoneKey, inputEl]) => {
+            if (!inputEl) return;
+            const val = shippingRates[zoneKey];
+            inputEl.value =
+                val !== undefined && val !== null && val !== '' ? String(val) : String(rateDefaults[zoneKey]);
+        });
         document.getElementById('settingAnnouncementEnabled').checked = settings.announcementEnabled === 'true';
         document.getElementById('settingAnnouncementMessage').value = settings.announcementMessage || '';
         document.getElementById('settingAnnouncementStartsAt').value = localDateTimeInput(
@@ -817,7 +855,10 @@ function renderProductsTable(products) {
 
     if (search) {
         filtered = filtered.filter(
-            p => (p.name || '').toLowerCase().includes(search) || (p.category || '').toLowerCase().includes(search)
+            p =>
+                (p.name || '').toLowerCase().includes(search) ||
+                (p.category || '').toLowerCase().includes(search) ||
+                categoryLabel(p.category).toLowerCase().includes(search)
         );
     }
 
@@ -863,7 +904,7 @@ function renderProductsTable(products) {
         );
 
         // Category
-        tr.appendChild(createElement('td', { 'data-label': 'Category' }, product.category));
+        tr.appendChild(createElement('td', { 'data-label': 'Category' }, categoryLabel(product.category)));
 
         // Price
         tr.appendChild(
@@ -1138,6 +1179,7 @@ window.viewOrder = async function (orderId) {
 
     const address = shippingAddress.address || order.address || 'N/A';
     const apartment = shippingAddress.apartment || order.apartment || '';
+    const deliveryZoneLabel = shippingAddress.deliveryZoneLabel || '';
     const city = shippingAddress.city || order.city || '';
     const stateName = shippingAddress.state || order.state || '';
     const zip = shippingAddress.zip || order.zip || '';
@@ -1149,6 +1191,11 @@ window.viewOrder = async function (orderId) {
     const cityStateZip = `${city}${city && stateName ? ', ' : ''}${stateName} ${zip}`.trim();
     if (cityStateZip) {
         addressSection.appendChild(createElement('p', {}, cityStateZip));
+    }
+    if (deliveryZoneLabel) {
+        addressSection.appendChild(
+            createElement('p', { className: 'order-zone-badge' }, `Delivery Zone: ${deliveryZoneLabel}`)
+        );
     }
     container.appendChild(addressSection);
 
@@ -3031,16 +3078,26 @@ document.addEventListener('DOMContentLoaded', () => {
             const countdownTarget = document.getElementById('settingLaunchCountdownTarget')?.value;
             const prelaunchPassword = document.getElementById('settingPrelaunchAccessPassword')?.value || '';
 
+            const parseSettingInt = (id, fallback) => {
+                const raw = document.getElementById(id)?.value;
+                if (raw === undefined || raw === null || String(raw).trim() === '') return fallback;
+                const parsed = Number.parseInt(raw, 10);
+                return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+            };
+            const shippingRates = {
+                interstate: parseSettingInt('settingRateInterstate', 5000),
+                lagos_core_island: parseSettingInt('settingRateLagosCoreIsland', 3500),
+                lagos_outer_island: parseSettingInt('settingRateLagosOuterIsland', 5000),
+                lagos_central_mainland: parseSettingInt('settingRateLagosCentralMainland', 4500),
+                lagos_outer_mainland: parseSettingInt('settingRateLagosOuterMainland', 6000),
+                lagos_far_outskirts: parseSettingInt('settingRateLagosFarOutskirts', 8000)
+            };
+
             const settings = {
                 storeName: document.getElementById('settingStoreName')?.value,
                 supportEmail: document.getElementById('settingSupportEmail')?.value,
-                freeShippingThreshold: String(parseInt(document.getElementById('settingFreeShipping')?.value) || 0),
-                standardShippingRate: String(
-                    parseInt(document.getElementById('settingStandardShippingRate')?.value) || 0
-                ),
-                expressShippingRate: String(
-                    parseInt(document.getElementById('settingExpressShippingRate')?.value) || 0
-                ),
+                freeShippingThreshold: String(parseSettingInt('settingFreeShipping', 150000)),
+                shippingRates,
                 announcementEnabled: String(announcementEnabled),
                 announcementMessage: document.getElementById('settingAnnouncementMessage').value.trim(),
                 announcementStartsAt: start ? new Date(start).toISOString() : '',
@@ -3450,7 +3507,7 @@ async function exportProductsCSV() {
         const rows = products.map(product => [
             product.id,
             product.name,
-            product.category,
+            categoryLabel(product.category),
             product.price,
             product.compareAtPrice || '',
             product.badge || ''

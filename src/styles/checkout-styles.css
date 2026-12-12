@@ -216,53 +216,79 @@
     accent-color: var(--color-text);
 }
 
-/* Shipping Options */
-.shipping-options {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+/* Location-Based Delivery Summary */
+.lagos-area-group[hidden] {
+    display: none;
 }
 
-.shipping-option {
+.delivery-summary-card {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 1rem;
-    padding: 1rem;
-    border: 1px solid var(--color-border);
-    cursor: pointer;
-    transition: var(--transition-fast);
+    padding: 1.05rem 1.15rem;
+    border-radius: var(--lv-r-sm, 10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--color-bg-secondary, #121215);
+    transition: border-color 180ms ease, background-color 180ms ease;
 }
 
-.shipping-option:hover,
-.shipping-option:has(input:checked) {
-    border-color: var(--color-text);
-    background: var(--color-bg-secondary);
+.delivery-summary-card.is-pending {
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.02);
 }
 
-.shipping-option input {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--color-text);
+.delivery-summary-card.is-resolved {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.04);
 }
 
-.shipping-info {
-    flex: 1;
+.delivery-summary-info {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.24rem;
 }
 
-.shipping-name {
+.delivery-summary-name {
     font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    color: var(--color-text, #f5f3ef);
 }
 
-.shipping-time {
-    font-size: 0.875rem;
-    color: var(--color-text-muted);
+.delivery-summary-time {
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: var(--color-text-muted, rgba(245, 243, 239, 0.65));
 }
 
-.shipping-price {
-    font-weight: 600;
+.delivery-summary-price {
+    flex: 0 0 auto;
+    font-weight: 700;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: #fff;
+}
+
+.delivery-summary-price.is-pending {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-text-muted, rgba(245, 243, 239, 0.55));
+}
+
+.delivery-summary-price.is-free {
+    color: #4ade80;
+    letter-spacing: 0.04em;
+}
+
+#summaryShipping.is-muted {
+    color: var(--color-text-muted, rgba(245, 243, 239, 0.55));
+    font-size: 0.85rem;
+    font-weight: 500;
 }
 
 /* Payment Section */
@@ -680,35 +706,21 @@
         box-sizing: border-box;
     }
     
-    .shipping-option {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        padding: 1rem;
-        gap: 0.875rem;
+    .delivery-summary-card {
+        padding: 0.95rem 1rem;
+        gap: 0.75rem;
     }
 
-    .shipping-info {
-        min-width: 0;
-        gap: 0.2rem;
+    .delivery-summary-name {
+        font-size: 0.92rem;
     }
 
-    .shipping-name {
-        font-size: 0.9375rem;
-        line-height: 1.25;
+    .delivery-summary-time {
+        font-size: 0.8rem;
     }
 
-    .shipping-time {
-        font-size: 0.8125rem;
-        line-height: 1.35;
-    }
-
-    .shipping-price {
-        flex: 0 0 auto;
-        font-size: 0.9375rem;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        margin-left: auto;
+    .delivery-summary-price {
+        font-size: 0.92rem;
     }
 
     .payment-method {
