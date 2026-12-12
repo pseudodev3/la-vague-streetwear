@@ -432,7 +432,7 @@ body .hero-slide[data-hero-slide="0"] .hero-frame--secondary img {
 }
 
 body .hero-slide[data-hero-slide="1"] .hero-frame--primary img {
-  object-position: center 26%;
+  object-position: 35% 15%;
 }
 
 body .hero-slide[data-hero-slide="1"] .hero-frame--secondary img {
@@ -596,7 +596,7 @@ body .hero-slide-bar.is-active span {
   }
 
   body .hero-slide[data-hero-slide="1"] .hero-frame--primary img {
-    object-position: center 24%;
+    object-position: 38% 8%;
   }
 
   body .hero-gradient {

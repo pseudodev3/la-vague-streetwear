@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     
-    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.5">
+    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.6">
 </head>
 <body>
     <!-- Login Screen -->
@@ -516,175 +516,239 @@
 
                 <!-- Settings Section -->
                 <section id="settingsSection" class="section">
-                    <div class="card">
-                        <div class="card-header">
-                            <h3>Store Settings</h3>
-                        </div>
-                        <div class="card-body">
-                            <form id="settingsForm">
-                                <div class="form-section">
-                                    <h4>General</h4>
-                                    <div class="form-group">
-                                        <label>Store Name</label>
-                                        <input type="text" id="settingStoreName" class="input" value="LA VAGUE">
+                    <div class="settings-shell">
+                        <nav class="settings-jump-nav" aria-label="Settings sections">
+                            <a href="#settingsCardStore" class="settings-jump-pill">Store</a>
+                            <a href="#settingsCardDelivery" class="settings-jump-pill">Delivery</a>
+                            <a href="#settingsCardStorefront" class="settings-jump-pill">Banner &amp; Launch</a>
+                            <a href="#settingsCardAlerts" class="settings-jump-pill">Email Alerts</a>
+                            <a href="#settingsCardTools" class="settings-jump-pill">Coupons &amp; Data</a>
+                            <a href="#settingsCardSecurity" class="settings-jump-pill">Security</a>
+                        </nav>
+
+                        <form id="settingsForm" class="settings-stack">
+                            <!-- 1. Store Details -->
+                            <div class="card settings-card" id="settingsCardStore">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <h3>Store Details</h3>
+                                        <p class="settings-card-subtitle">Your brand identity and official inbox for customer inquiries and admin notifications.</p>
                                     </div>
-                                    <div class="form-group">
-                                        <label>Support Email</label>
-                                        <input type="email" id="settingSupportEmail" class="input" placeholder="lavaguewears@gmail.com">
-                                    </div>
+                                    <span class="settings-pill">NGN · ₦</span>
                                 </div>
-                                <div class="form-section">
-                                    <h4>Delivery Fees by Location</h4>
-                                    <p class="text-muted">One clear delivery fee calculated from the customer's state and Lagos area (3-5 business days in Lagos, 5-7 business days interstate). Tip: set each Lagos zone ₦500-₦1,000 above average rider fare to absorb surge pricing.</p>
+                                <div class="settings-card-body">
                                     <div class="form-row">
                                         <div class="form-group">
-                                            <label for="settingFreeShipping">Free Delivery Threshold (₦)</label>
-                                            <input type="number" id="settingFreeShipping" class="input" min="0" inputmode="numeric" value="150000">
-                                            <small class="text-muted">Orders at or above this subtotal ship free across Nigeria. Set 0 for free delivery on all orders.</small>
+                                            <label for="settingStoreName">Store Name</label>
+                                            <input type="text" id="settingStoreName" class="input" value="LA VAGUE">
                                         </div>
                                         <div class="form-group">
-                                            <label for="settingRateInterstate">Interstate Delivery (₦) · 5-7 days</label>
-                                            <input type="number" id="settingRateInterstate" class="input" min="0" inputmode="numeric" value="5000">
-                                            <small class="text-muted">Fixed fee for all states outside Lagos (35 states &amp; FCT).</small>
+                                            <label for="settingSupportEmail">Official Support Email</label>
+                                            <input type="email" id="settingSupportEmail" class="input" placeholder="lavaguewears@gmail.com">
+                                            <small class="settings-field-hint">Receives contact form messages, paid order alerts, and low-stock warnings.</small>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Delivery Fees -->
+                            <div class="card settings-card" id="settingsCardDelivery">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <h3>Delivery &amp; Free Shipping</h3>
+                                        <p class="settings-card-subtitle">Single delivery fee by location. Lagos orders arrive in 3-5 business days; interstate orders take 5-7 business days.</p>
+                                    </div>
+                                </div>
+                                <div class="settings-card-body">
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="settingFreeShipping">Free Delivery Above (₦)</label>
+                                            <input type="number" id="settingFreeShipping" class="input" min="0" inputmode="numeric" value="150000">
+                                            <small class="settings-field-hint">Orders at or above this subtotal ship free nationwide. Enter 0 for free delivery on all orders.</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settingRateInterstate">Interstate Flat Fee (₦)</label>
+                                            <input type="number" id="settingRateInterstate" class="input" min="0" inputmode="numeric" value="5000">
+                                            <small class="settings-field-hint">Applies to all 35 states outside Lagos plus FCT (5-7 business days).</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="settings-subgroup-header">
+                                        <div>
+                                            <h4>Lagos Delivery Zones</h4>
+                                            <p class="settings-field-hint">Set each zone ₦500 to ₦1,000 above average rider fare to cover dispatch surge pricing.</p>
+                                        </div>
+                                        <span class="settings-pill settings-pill--muted">3-5 business days</span>
+                                    </div>
+
                                     <div class="shipping-zones-grid">
                                         <div class="shipping-zone-field">
-                                            <label for="settingRateLagosCoreIsland">Lagos Core Island (₦)</label>
+                                            <label for="settingRateLagosCoreIsland">Core Island (₦)</label>
                                             <span class="shipping-zone-areas">VI, Ikoyi, Lekki Phase 1, Oniru, Ikate</span>
                                             <input type="number" id="settingRateLagosCoreIsland" class="input" min="0" inputmode="numeric" value="3500">
                                         </div>
                                         <div class="shipping-zone-field">
-                                            <label for="settingRateLagosOuterIsland">Lagos Outer Island (₦)</label>
+                                            <label for="settingRateLagosOuterIsland">Outer Island (₦)</label>
                                             <span class="shipping-zone-areas">Chevron, VGC, Ajah, Sangotedo, Lakowe</span>
                                             <input type="number" id="settingRateLagosOuterIsland" class="input" min="0" inputmode="numeric" value="5000">
                                         </div>
                                         <div class="shipping-zone-field">
-                                            <label for="settingRateLagosCentralMainland">Lagos Central Mainland (₦)</label>
+                                            <label for="settingRateLagosCentralMainland">Central Mainland (₦)</label>
                                             <span class="shipping-zone-areas">Ikeja, Yaba, Surulere, Maryland, Gbagada, Mushin, Oshodi, Festac</span>
                                             <input type="number" id="settingRateLagosCentralMainland" class="input" min="0" inputmode="numeric" value="4500">
                                         </div>
                                         <div class="shipping-zone-field">
-                                            <label for="settingRateLagosOuterMainland">Lagos Outer Mainland (₦)</label>
+                                            <label for="settingRateLagosOuterMainland">Outer Mainland (₦)</label>
                                             <span class="shipping-zone-areas">Ogba, Agege, Ojodu/Berger, Alimosho, Egbeda, Iyana Ipaja, Ikorodu, Ojo</span>
                                             <input type="number" id="settingRateLagosOuterMainland" class="input" min="0" inputmode="numeric" value="6000">
                                         </div>
                                         <div class="shipping-zone-field">
-                                            <label for="settingRateLagosFarOutskirts">Lagos Far Outskirts (₦)</label>
+                                            <label for="settingRateLagosFarOutskirts">Far Outskirts (₦)</label>
                                             <span class="shipping-zone-areas">Epe, Badagry, Ibeju-Lekki</span>
                                             <input type="number" id="settingRateLagosFarOutskirts" class="input" min="0" inputmode="numeric" value="8000">
                                         </div>
                                     </div>
                                 </div>
-                                <div class="form-section">
-                                    <h4>Store announcement</h4>
-                                    <p class="text-muted">Shows in the red top banner and homepage ticker during the scheduled dates. Outside its dates, the red top banner stays hidden (your free-delivery threshold still shows automatically in the ticker, product pages, and checkout).</p>
-                                    <div class="form-group">
-                                        <label class="checkbox-label" for="settingAnnouncementEnabled">
-                                            <input type="checkbox" id="settingAnnouncementEnabled">
-                                            Enable campaign announcement
-                                        </label>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="settingAnnouncementMessage">Announcement message</label>
-                                        <input type="text" id="settingAnnouncementMessage" class="input" maxlength="80" placeholder="Example: New collection available through Sunday">
-                                        <small class="text-muted">Keep it short: 80 characters maximum.</small>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="settingAnnouncementStartsAt">Start (optional)</label>
-                                            <input type="datetime-local" id="settingAnnouncementStartsAt" class="input">
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="settingAnnouncementEndsAt">End</label>
-                                            <input type="datetime-local" id="settingAnnouncementEndsAt" class="input">
-                                        </div>
-                                    </div>
-                                    <p class="text-muted">Dates use your device's local time. Leave the start blank to begin immediately. An enabled campaign needs an end date and stops automatically.</p>
-                                </div>
-                                <div class="form-section">
-                                    <h4>Website Pre-Launch Lock</h4>
-                                    <p class="text-muted">Lock the storefront behind an early-access password until your website launch date. API product/order routes are blocked server-side until unlocked.</p>
-                                    <div class="form-group">
-                                        <label class="checkbox-label" for="settingPrelaunchLockEnabled">
-                                            <input type="checkbox" id="settingPrelaunchLockEnabled">
-                                            Lock website until website launch day (require early-access password)
-                                        </label>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="settingPrelaunchTitle">Website lock heading</label>
-                                            <input type="text" id="settingPrelaunchTitle" class="input" maxlength="60" placeholder="WEBSITE LAUNCHES IN">
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="settingPrelaunchTarget">Website launch date &amp; time</label>
-                                            <input type="datetime-local" id="settingPrelaunchTarget" class="input">
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="settingPrelaunchAccessPassword">Early-Access Visitor Password</label>
-                                        <input type="password" id="settingPrelaunchAccessPassword" class="input" placeholder="Leave blank to keep existing password" autocomplete="new-password">
-                                        <small id="prelaunchPasswordHint" class="text-muted">Visitors enter this password to preview the website before launch.</small>
+                            </div>
+
+                            <!-- 3. Banner & Launch Controls -->
+                            <div class="card settings-card" id="settingsCardStorefront">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <h3>Storefront Banner &amp; Launch</h3>
+                                        <p class="settings-card-subtitle">Three independent controls: a promo banner, a hero drop timer, and an optional full-site launch lock.</p>
                                     </div>
                                 </div>
-                                <div class="form-section">
-                                    <h4>Product / Drop Launch Countdown (Hero Banner)</h4>
-                                    <p class="text-muted">Show a live countdown timer in the homepage hero for your next product drop, independent of the website pre-launch lock.</p>
-                                    <div class="form-group">
-                                        <label class="checkbox-label" for="settingLaunchCountdownEnabled">
-                                            <input type="checkbox" id="settingLaunchCountdownEnabled" checked>
-                                            Enable product drop countdown
-                                        </label>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="settingLaunchCountdownTitle">Drop countdown label</label>
-                                            <input type="text" id="settingLaunchCountdownTitle" class="input" maxlength="60" placeholder="DROP 001 LAUNCHES IN">
+                                <div class="settings-card-body settings-subcards">
+                                    <!-- Top Announcement Banner -->
+                                    <div class="settings-subcard">
+                                        <div class="settings-toggle-row">
+                                            <label class="settings-toggle-copy" for="settingAnnouncementEnabled">
+                                                <span class="settings-toggle-title">Top Announcement Banner</span>
+                                                <span class="settings-toggle-desc">Displays a red banner at the top of every page and updates the homepage ticker during scheduled dates.</span>
+                                            </label>
+                                            <input type="checkbox" id="settingAnnouncementEnabled" class="settings-switch">
                                         </div>
-                                        <div class="form-group">
-                                            <label for="settingLaunchCountdownTarget">Drop launch date &amp; time</label>
-                                            <input type="datetime-local" id="settingLaunchCountdownTarget" class="input">
+                                        <div class="settings-subcard-fields">
+                                            <div class="form-group">
+                                                <label for="settingAnnouncementMessage">Banner Message</label>
+                                                <input type="text" id="settingAnnouncementMessage" class="input" maxlength="80" placeholder="Example: New collection available through Sunday">
+                                                <small class="settings-field-hint">Max 80 characters. Stays hidden outside your chosen dates.</small>
+                                            </div>
+                                            <div class="form-row">
+                                                <div class="form-group">
+                                                    <label for="settingAnnouncementStartsAt">Start Date (optional)</label>
+                                                    <input type="datetime-local" id="settingAnnouncementStartsAt" class="input">
+                                                    <small class="settings-field-hint">Leave blank to go live right away.</small>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="settingAnnouncementEndsAt">End Date</label>
+                                                    <input type="datetime-local" id="settingAnnouncementEndsAt" class="input">
+                                                    <small class="settings-field-hint">Required when enabled. Stops automatically.</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Hero Drop Countdown -->
+                                    <div class="settings-subcard">
+                                        <div class="settings-toggle-row">
+                                            <label class="settings-toggle-copy" for="settingLaunchCountdownEnabled">
+                                                <span class="settings-toggle-title">Homepage Drop Countdown</span>
+                                                <span class="settings-toggle-desc">Shows a live timer inside the homepage hero for your next drop. Visitors can still browse and shop.</span>
+                                            </label>
+                                            <input type="checkbox" id="settingLaunchCountdownEnabled" class="settings-switch" checked>
+                                        </div>
+                                        <div class="settings-subcard-fields">
+                                            <div class="form-row">
+                                                <div class="form-group">
+                                                    <label for="settingLaunchCountdownTitle">Countdown Label</label>
+                                                    <input type="text" id="settingLaunchCountdownTitle" class="input" maxlength="60" placeholder="DROP 001 LAUNCHES IN">
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="settingLaunchCountdownTarget">Drop Date &amp; Time</label>
+                                                    <input type="datetime-local" id="settingLaunchCountdownTarget" class="input">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Pre-Launch Site Lock -->
+                                    <div class="settings-subcard settings-subcard--warn">
+                                        <div class="settings-toggle-row">
+                                            <label class="settings-toggle-copy" for="settingPrelaunchLockEnabled">
+                                                <span class="settings-toggle-title">
+                                                    Pre-Launch Site Lock
+                                                    <span class="settings-pill settings-pill--warn">Locks Store</span>
+                                                </span>
+                                                <span class="settings-toggle-desc">Hides the storefront behind a password screen and blocks public catalog/checkout APIs until launch day.</span>
+                                            </label>
+                                            <input type="checkbox" id="settingPrelaunchLockEnabled" class="settings-switch">
+                                        </div>
+                                        <div class="settings-subcard-fields">
+                                            <div class="form-row">
+                                                <div class="form-group">
+                                                    <label for="settingPrelaunchTitle">Lock Screen Heading</label>
+                                                    <input type="text" id="settingPrelaunchTitle" class="input" maxlength="60" placeholder="WEBSITE LAUNCHES IN">
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="settingPrelaunchTarget">Unlock Date &amp; Time</label>
+                                                    <input type="datetime-local" id="settingPrelaunchTarget" class="input">
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="settingPrelaunchAccessPassword">Early-Access Visitor Password</label>
+                                                <input type="password" id="settingPrelaunchAccessPassword" class="input" placeholder="Leave blank to keep existing password" autocomplete="new-password">
+                                                <small id="prelaunchPasswordHint" class="settings-field-hint">Visitors enter this password to preview the website before launch.</small>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="form-section">
-                                    <h4>Currency Settings</h4>
-                                    <p style="color: var(--color-text-muted); margin-bottom: 1rem; font-size: 0.9rem;">
-                                        LA VAGUE uses Nigerian Naira (₦) as the base currency for all transactions.
-                                    </p>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label>Base Currency</label>
-                                            <input type="text" class="input" value="NGN (₦)" readonly style="background: var(--color-bg-secondary);">
+                            </div>
+
+                            <!-- 4. Email Alerts -->
+                            <div class="card settings-card" id="settingsCardAlerts">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <h3>Email Alerts</h3>
+                                        <p class="settings-card-subtitle">Automated notifications sent straight to your Official Support Email above.</p>
+                                    </div>
+                                </div>
+                                <div class="settings-card-body settings-alerts-list">
+                                    <div class="settings-toggle-row settings-toggle-row--card">
+                                        <label class="settings-toggle-copy" for="settingNewOrderEmail">
+                                            <span class="settings-toggle-title">New Paid Order Alert</span>
+                                            <span class="settings-toggle-desc">Receive an itemized order summary every time a customer completes payment.</span>
+                                        </label>
+                                        <input type="checkbox" id="settingNewOrderEmail" class="settings-switch" checked>
+                                    </div>
+                                    <div class="settings-toggle-row settings-toggle-row--card">
+                                        <label class="settings-toggle-copy" for="settingLowStockEmail">
+                                            <span class="settings-toggle-title">Low Stock Alert</span>
+                                            <span class="settings-toggle-desc">Get alerted when a purchased size or color drops to 5 or fewer units left (including sold out).</span>
+                                        </label>
+                                        <input type="checkbox" id="settingLowStockEmail" class="settings-switch" checked>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 5. Coupons & Data Export -->
+                            <div class="card settings-card" id="settingsCardTools">
+                                <div class="settings-card-header">
+                                    <div>
+                                        <h3>Coupons &amp; Data Export</h3>
+                                        <p class="settings-card-subtitle">Create discount codes or download CSV backups of your orders and product catalog.</p>
+                                    </div>
+                                </div>
+                                <div class="settings-card-body">
+                                    <div class="settings-tool-row">
+                                        <div>
+                                            <h4>Discount Coupons</h4>
+                                            <p class="settings-field-hint">Manage percentage discounts, fixed ₦ discounts, and free-delivery promo codes.</p>
                                         </div>
-                                    </div>
-                                    <p style="color: var(--color-success); margin-top: 1rem; font-size: 0.9rem;">
-                                        All prices are displayed and charged in NGN.
-                                    </p>
-                                </div>
-                                <div class="form-section">
-                                    <h4>Notifications</h4>
-                                    <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.9rem;">
-                                        Order alerts, low-stock alerts (5 or fewer left), and contact form messages are sent to your Support Email above.
-                                    </p>
-                                    <div class="form-group">
-                                        <label class="checkbox-label">
-                                            <input type="checkbox" id="settingNewOrderEmail" checked>
-                                            Email on new order
-                                        </label>
-                                    </div>
-                                    <div class="form-group">
-                                        <label class="checkbox-label">
-                                            <input type="checkbox" id="settingLowStockEmail" checked>
-                                            Email on low stock
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="form-section">
-                                    <h4>Coupon Management</h4>
-                                    <div class="form-group">
                                         <button type="button" id="manageCouponsBtn" class="btn btn-secondary">Manage Coupons</button>
                                     </div>
+
                                     <div id="couponManagementPanel" class="coupon-panel" style="display: none;">
                                         <h5 class="coupon-panel-heading">Active Coupons</h5>
                                         <div id="couponsList" class="coupon-list-wrap">
@@ -702,18 +766,18 @@
                                                 <select id="couponType" class="input">
                                                     <option value="percentage">Percentage Off (%)</option>
                                                     <option value="fixed">Fixed Amount Off (₦)</option>
-                                                    <option value="free_shipping">Free Shipping</option>
+                                                    <option value="free_shipping">Free Delivery</option>
                                                 </select>
                                             </div>
                                         </div>
                                         <div id="couponFreeShippingNote" class="coupon-type-note" hidden>
-                                            Customers will get <strong>₦0 shipping</strong> automatically at checkout. No discount amount needed.
+                                            Customers will get <strong>₦0 delivery</strong> automatically at checkout. No discount amount needed.
                                         </div>
                                         <div class="form-row">
                                             <div class="form-group" id="couponValueGroup">
                                                 <label for="couponValue" id="couponValueLabel">Discount Percentage (%) *</label>
                                                 <input type="number" id="couponValue" class="input" inputmode="numeric" placeholder="e.g., 15" min="1" max="100">
-                                                <small class="form-hint" id="couponValueHint">Percentage taken off the order subtotal (1–100%).</small>
+                                                <small class="form-hint" id="couponValueHint">Percentage taken off the order subtotal (1-100%).</small>
                                             </div>
                                             <div class="form-group" id="couponMaxDiscountGroup">
                                                 <label for="couponMaxDiscount">Max Discount Cap (₦)</label>
@@ -748,43 +812,58 @@
                                         </div>
                                         <button type="button" id="createCouponBtn" class="btn btn-primary">Create Coupon</button>
                                     </div>
-                                </div>
-                                <div class="form-section">
-                                    <h4>Data Management</h4>
-                                    <div class="form-group">
-                                        <button type="button" id="exportOrdersBtn" class="btn btn-secondary">Export Orders (CSV)</button>
-                                        <button type="button" id="exportProductsBtn" class="btn btn-secondary" style="margin-left: 0.5rem;">Export Products (CSV)</button>
+
+                                    <hr class="settings-divider">
+
+                                    <div class="settings-tool-row">
+                                        <div>
+                                            <h4>Export Store Data</h4>
+                                            <p class="settings-field-hint">Download spreadsheets for bookkeeping, fulfillment, or inventory audits.</p>
+                                        </div>
+                                        <div class="settings-export-actions">
+                                            <button type="button" id="exportOrdersBtn" class="btn btn-secondary">Export Orders (CSV)</button>
+                                            <button type="button" id="exportProductsBtn" class="btn btn-secondary">Export Products (CSV)</button>
+                                        </div>
                                     </div>
                                 </div>
+                            </div>
+
+                            <!-- Sticky Save Bar -->
+                            <div class="settings-save-bar">
+                                <span class="settings-save-note">Changes apply to your live store immediately after saving.</span>
                                 <button type="submit" class="btn btn-primary">Save Settings</button>
-                            </form>
-                        </div>
-                    </div>
-                    <div class="card" style="margin-top: 1.5rem;">
-                        <div class="card-header">
-                            <h3>Admin Security &amp; Handover</h3>
-                        </div>
-                        <div class="card-body">
-                            <p id="adminPasswordStatus" class="text-muted" style="margin-bottom: 1rem;">
-                                Set your own private admin password. Once updated, the initial setup password is permanently disabled.
-                            </p>
-                            <form id="changePasswordForm">
-                                <div class="form-row">
-                                    <div class="form-group">
-                                        <label for="currentAdminPassword">Current Password</label>
-                                        <input type="password" id="currentAdminPassword" class="input" required autocomplete="current-password">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="newAdminPassword">New Password (min 12 chars)</label>
-                                        <input type="password" id="newAdminPassword" class="input" required minlength="12" autocomplete="new-password">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="confirmAdminPassword">Confirm New Password</label>
-                                        <input type="password" id="confirmAdminPassword" class="input" required minlength="12" autocomplete="new-password">
-                                    </div>
+                            </div>
+                        </form>
+
+                        <!-- 6. Admin Security (independent form) -->
+                        <div class="card settings-card" id="settingsCardSecurity">
+                            <div class="settings-card-header">
+                                <div>
+                                    <h3>Admin Security</h3>
+                                    <p id="adminPasswordStatus" class="settings-card-subtitle">Set your own private admin password. Once updated, the initial setup password is permanently disabled.</p>
                                 </div>
-                                <button type="submit" class="btn btn-primary">Update Admin Password</button>
-                            </form>
+                            </div>
+                            <div class="settings-card-body">
+                                <form id="changePasswordForm">
+                                    <div class="form-row settings-password-row">
+                                        <div class="form-group">
+                                            <label for="currentAdminPassword">Current Password</label>
+                                            <input type="password" id="currentAdminPassword" class="input" required autocomplete="current-password">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="newAdminPassword">New Password (min 12 chars)</label>
+                                            <input type="password" id="newAdminPassword" class="input" required minlength="12" autocomplete="new-password">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="confirmAdminPassword">Confirm New Password</label>
+                                            <input type="password" id="confirmAdminPassword" class="input" required minlength="12" autocomplete="new-password">
+                                        </div>
+                                    </div>
+                                    <div class="settings-security-actions">
+                                        <button type="submit" class="btn btn-secondary">Update Admin Password</button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </section>
