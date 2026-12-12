@@ -1561,14 +1561,59 @@ window.removeImage = function(index) {
 // ==========================================
 // VARIANT MANAGEMENT
 // ==========================================
-function togglePresetColor(colorName, colorValue) {
+function getAdminSwatchBackground(color) {
+    const NAMED = {
+        black: '#111111', white: '#f5f5f5', red: '#e3262e', crimson: '#c81e24',
+        burgundy: '#6e1d2a', maroon: '#6b1d28', green: '#2d6a4f', forest: '#1f4d36',
+        olive: '#4b5320', sage: '#87987a', mint: '#74c69d', emerald: '#10b981',
+        blue: '#2563eb', navy: '#1e3a5f', sky: '#60a5fa', grey: '#6b7280',
+        gray: '#6b7280', charcoal: '#374151', cream: '#ede6d6', beige: '#d4c5a9',
+        sand: '#c8b698', brown: '#5c4033', orange: '#ea580c', yellow: '#eab308',
+        gold: '#ca8a04', purple: '#7c3aed', pink: '#ec4899', teal: '#0d9488'
+    };
+    const isSafeHex = val => /^#[0-9a-f]{3,8}$/i.test(String(val || '').trim());
+    const safeHex = (val, fallback = '#111111') => (isSafeHex(val) ? String(val).trim() : fallback);
+    if (!color) return '#111111';
+
+    const primary = String(color.value || '').trim();
+    const secondary = String(color.secondaryValue || color.secondaryColor || '').trim();
+    if (secondary) {
+        const c1 = safeHex(primary);
+        const c2 = safeHex(secondary);
+        return c1.toLowerCase() !== c2.toLowerCase()
+            ? `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`
+            : c1;
+    }
+
+    const parts = String(color.name || '')
+        .split(/\s*(?:&|\/|\+|\band\b|\s-\s)\s*/i)
+        .map(p => p.trim().toLowerCase())
+        .filter(Boolean);
+    if (parts.length >= 2) {
+        const lookup = token => NAMED[token] || NAMED[token.split(/\s+/).pop()] || null;
+        const n1 = lookup(parts[0]);
+        const n2 = lookup(parts[1]);
+        if (n1 && n2) {
+            const isDefaultDark = /^#(?:000000|000|0a0a0a|111111|111)$/i.test(primary);
+            const c1 = isSafeHex(primary) && !isDefaultDark ? primary : n1;
+            if (c1.toLowerCase() !== n2.toLowerCase()) {
+                return `linear-gradient(135deg, ${c1} 50%, ${n2} 50%)`;
+            }
+        }
+    }
+    return safeHex(primary);
+}
+
+function togglePresetColor(colorName, colorValue, secondaryValue = '') {
     const existingIdx = state.productForm.colors.findIndex(
         c => (c.name || '').toLowerCase() === colorName.toLowerCase()
     );
     if (existingIdx >= 0) {
         state.productForm.colors.splice(existingIdx, 1);
     } else {
-        state.productForm.colors.push({ name: colorName, value: colorValue || '#111111' });
+        const entry = { name: colorName, value: colorValue || '#111111' };
+        if (secondaryValue) entry.secondaryValue = secondaryValue;
+        state.productForm.colors.push(entry);
     }
     renderVariantInputs();
 }
@@ -1588,6 +1633,8 @@ function togglePresetSize(sizeValue) {
 window.addColorInput = function() {
     const nameInput = document.getElementById('customColorName');
     const colorInput = document.getElementById('customColorValue');
+    const colorInput2 = document.getElementById('customColorValue2');
+    const twoToneToggle = document.getElementById('customColorTwoToneToggle');
     const colorName = (nameInput?.value || '').trim();
     if (!colorName) {
         nameInput?.focus();
@@ -1595,11 +1642,16 @@ window.addColorInput = function() {
         return;
     }
     const colorValue = colorInput?.value || '#111111';
+    const isTwoTone = twoToneToggle?.getAttribute('aria-pressed') === 'true';
     const exists = state.productForm.colors.some(
         c => (c.name || '').toLowerCase() === colorName.toLowerCase()
     );
     if (!exists) {
-        state.productForm.colors.push({ name: colorName, value: colorValue });
+        const entry = { name: colorName, value: colorValue };
+        if (isTwoTone && colorInput2?.value) {
+            entry.secondaryValue = colorInput2.value;
+        }
+        state.productForm.colors.push(entry);
     }
     if (nameInput) nameInput.value = '';
     renderVariantInputs();
@@ -1658,7 +1710,7 @@ function renderVariantInputs() {
         const chip = createElement('div', { className: 'variant-chip' });
         const dot = createElement('span', { 
             className: 'color-dot',
-            style: `background-color: ${escapeAttr(color.value)}`
+            style: `background: ${escapeAttr(getAdminSwatchBackground(color))}`
         });
         const name = createElement('span', {}, color.name);
         const removeBtn = createElement('button', { 
@@ -1725,7 +1777,7 @@ function renderInventoryGrid() {
             const tdVariant = createElement('td');
             const colorDot = createElement('span', { 
                 className: 'color-dot',
-                style: `background-color: ${escapeAttr(color.value || '#ccc')}`
+                style: `background: ${escapeAttr(getAdminSwatchBackground(color))}`
             });
             tdVariant.appendChild(colorDot);
             tdVariant.appendChild(document.createTextNode(` ${color.name} / ${size}`));
@@ -2604,7 +2656,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('colorPresets')?.addEventListener('click', e => {
         const chip = e.target.closest('[data-preset-color]');
         if (!chip) return;
-        togglePresetColor(chip.dataset.presetColor, chip.dataset.presetHex);
+        togglePresetColor(
+            chip.dataset.presetColor,
+            chip.dataset.presetHex,
+            chip.dataset.presetHex2 || ''
+        );
+    });
+    document.getElementById('customColorTwoToneToggle')?.addEventListener('click', e => {
+        const btn = e.currentTarget;
+        const nextActive = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', String(nextActive));
+        btn.classList.toggle('is-active', nextActive);
+        const secondPicker = document.getElementById('customColorValue2');
+        if (secondPicker) secondPicker.hidden = !nextActive;
     });
     document.getElementById('sizePresets')?.addEventListener('click', e => {
         const chip = e.target.closest('[data-preset-size]');

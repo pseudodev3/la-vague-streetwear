@@ -47,6 +47,150 @@ const BrowserSecurity = Object.freeze({
         if (/^(?:rgb|hsl)a?\([0-9.%\s,+-]+\)$/i.test(color)) return color;
         if (/^[a-z]{3,24}$/i.test(color)) return color;
         return fallback;
+    },
+
+    swatchBackground(color, fallback = '#111111') {
+        const NAMED_COLORS = {
+            black: '#111111',
+            obsidian: '#111111',
+            onyx: '#141416',
+            white: '#f5f5f5',
+            chalk: '#f0eee9',
+            ivory: '#f4efe6',
+            cream: '#ede6d6',
+            ecru: '#e6dec8',
+            'off white': '#f0ece2',
+            'off-white': '#f0ece2',
+            red: '#e3262e',
+            crimson: '#c81e24',
+            scarlet: '#dc2626',
+            burgundy: '#6e1d2a',
+            maroon: '#6b1d28',
+            wine: '#6e1d2a',
+            green: '#2d6a4f',
+            forest: '#1f4d36',
+            'forest green': '#1f4d36',
+            olive: '#4b5320',
+            'olive green': '#4b5320',
+            army: '#4b5320',
+            'army green': '#4b5320',
+            sage: '#87987a',
+            mint: '#74c69d',
+            emerald: '#10b981',
+            lime: '#84cc16',
+            khaki: '#b8a98a',
+            blue: '#2563eb',
+            navy: '#1e3a5f',
+            'navy blue': '#1e3a5f',
+            royal: '#1d4ed8',
+            cobalt: '#1d4ed8',
+            sky: '#60a5fa',
+            'sky blue': '#60a5fa',
+            'light blue': '#60a5fa',
+            grey: '#6b7280',
+            gray: '#6b7280',
+            charcoal: '#374151',
+            ash: '#9ca3af',
+            silver: '#cbd5e1',
+            heather: '#9ca3af',
+            beige: '#d4c5a9',
+            sand: '#c8b698',
+            stone: '#a8a29e',
+            tan: '#c29b6c',
+            brown: '#5c4033',
+            chocolate: '#4a2c20',
+            mocha: '#6f4e37',
+            orange: '#ea580c',
+            rust: '#a44a2a',
+            yellow: '#eab308',
+            gold: '#ca8a04',
+            mustard: '#ca8a04',
+            purple: '#7c3aed',
+            violet: '#7c3aed',
+            lilac: '#c4b5fd',
+            lavender: '#c4b5fd',
+            pink: '#ec4899',
+            rose: '#f43f5e',
+            teal: '#0d9488',
+            cyan: '#06b6d4'
+        };
+
+        const resolveNamed = token => {
+            const key = String(token || '')
+                .trim()
+                .toLowerCase()
+                .replace(/\s+/g, ' ');
+            if (!key) return null;
+            if (NAMED_COLORS[key]) return NAMED_COLORS[key];
+            // Also check trailing/leading word for compound labels like "Dark Green" or "Washed Black"
+            const words = key.split(' ');
+            if (words.length >= 2 && NAMED_COLORS[words[words.length - 1]]) {
+                return NAMED_COLORS[words[words.length - 1]];
+            }
+            return null;
+        };
+
+        if (!color) return fallback;
+        if (typeof color === 'string') {
+            const parts = color.split(/\s*(?:,|\/)\s*/).filter(Boolean);
+            if (parts.length >= 2) {
+                const c1 = BrowserSecurity.safeColor(parts[0], fallback);
+                const c2 = BrowserSecurity.safeColor(parts[1], fallback);
+                if (c1.toLowerCase() !== c2.toLowerCase()) {
+                    return `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`;
+                }
+            }
+            return BrowserSecurity.safeColor(color, fallback);
+        }
+
+        const rawPrimary = String(color.value ?? '').trim();
+        const rawSecondary = String(color.secondaryValue ?? color.secondaryColor ?? '').trim();
+
+        // 1. Explicit two-tone via secondaryValue or comma/slash pair in value
+        if (rawSecondary) {
+            const c1 = BrowserSecurity.safeColor(rawPrimary, fallback);
+            const c2 = BrowserSecurity.safeColor(rawSecondary, fallback);
+            if (c1.toLowerCase() !== c2.toLowerCase()) {
+                return `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`;
+            }
+            return c1;
+        }
+        if (rawPrimary.includes(',') || rawPrimary.includes('/')) {
+            const parts = rawPrimary.split(/\s*(?:,|\/)\s*/).filter(Boolean);
+            if (parts.length >= 2) {
+                const c1 = BrowserSecurity.safeColor(parts[0], fallback);
+                const c2 = BrowserSecurity.safeColor(parts[1], fallback);
+                if (c1.toLowerCase() !== c2.toLowerCase()) {
+                    return `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`;
+                }
+            }
+        }
+
+        // 2. Smart auto-detection from two-tone names like "Black & green", "Black/Red", "White + Navy"
+        const name = String(color.name ?? '').trim();
+        if (name) {
+            const nameParts = name
+                .split(/\s*(?:&|\/|\+|\band\b|\s-\s)\s*/i)
+                .map(part => part.trim())
+                .filter(Boolean);
+            if (nameParts.length >= 2) {
+                const named1 = resolveNamed(nameParts[0]);
+                const named2 = resolveNamed(nameParts[1]);
+                if (named1 && named2) {
+                    const isDefaultDark = /^#(?:000000|000|0a0a0a|111111|111)$/i.test(rawPrimary);
+                    const c1 =
+                        rawPrimary && !isDefaultDark
+                            ? BrowserSecurity.safeColor(rawPrimary, named1)
+                            : named1;
+                    const c2 = named2;
+                    if (c1.toLowerCase() !== c2.toLowerCase()) {
+                        return `linear-gradient(135deg, ${c1} 50%, ${c2} 50%)`;
+                    }
+                }
+            }
+        }
+
+        return BrowserSecurity.safeColor(rawPrimary, fallback);
     }
 });
 

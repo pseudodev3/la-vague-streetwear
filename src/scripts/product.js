@@ -2,7 +2,13 @@
  * LA VAGUE - Product Detail Page JavaScript
  */
 
-const { escapeHTML: productEscapeHTML, safeURL: productSafeURL, safeClassToken: productSafeClassToken, safeColor: productSafeColor } = window.BrowserSecurity;
+const {
+    escapeHTML: productEscapeHTML,
+    safeURL: productSafeURL,
+    safeClassToken: productSafeClassToken,
+    safeColor: productSafeColor,
+    swatchBackground: productSwatchBackground
+} = window.BrowserSecurity;
 
 // API Client for Product Detail
 const ProductDetailAPI = {
@@ -415,10 +421,13 @@ function renderProduct() {
                 const isColorSoldOut = getColorStock(p, color.name) <= 0;
                 const safeName = productEscapeHTML(color.name);
                 const label = isColorSoldOut ? `${safeName} — Sold out` : safeName;
+                const swatchBg = productSwatchBackground
+                    ? productSwatchBackground(color)
+                    : productSafeColor(color.value);
                 return `
                     <button type="button"
                             class="color-btn ${state.selectedColor === color.name ? 'active' : ''} ${isColorSoldOut ? 'is-soldout' : ''}"
-                            style="background-color: ${productSafeColor(color.value)}"
+                            style="background: ${swatchBg}"
                             data-product-action="select-color"
                             data-value="${safeName}"
                             aria-label="${label}"

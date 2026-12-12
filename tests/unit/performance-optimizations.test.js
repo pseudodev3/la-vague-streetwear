@@ -89,4 +89,36 @@ describe('Storefront performance optimizations', () => {
             expect(html).toContain('worth $&amp; and $100 in quality.');
         });
     });
+
+    describe('BrowserSecurity.swatchBackground (two-tone color swatches)', () => {
+        const swatchBackground = window.BrowserSecurity.swatchBackground;
+
+        it('renders diagonal split gradient when secondaryValue is provided', () => {
+            expect(
+                swatchBackground({ name: 'Black & Olive', value: '#111111', secondaryValue: '#4b5320' })
+            ).toBe('linear-gradient(135deg, #111111 50%, #4b5320 50%)');
+        });
+
+        it('auto-detects two-tone split swatches from existing color names like "Black & green"', () => {
+            expect(swatchBackground({ name: 'Black & green', value: '#0a0a0a' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #2d6a4f 50%)'
+            );
+            expect(swatchBackground({ name: 'Black & Red', value: '#111111' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #e3262e 50%)'
+            );
+            expect(swatchBackground({ name: 'Black / White', value: '#111111' })).toBe(
+                'linear-gradient(135deg, #111111 50%, #f5f5f5 50%)'
+            );
+            expect(swatchBackground({ name: 'Red & White', value: '#111111' })).toBe(
+                'linear-gradient(135deg, #e3262e 50%, #f5f5f5 50%)'
+            );
+        });
+
+        it('keeps single-tone colors solid and sanitizes unsafe values', () => {
+            expect(swatchBackground({ name: 'Crimson', value: '#e3262e' })).toBe('#e3262e');
+            expect(
+                swatchBackground({ name: 'Bad', value: 'red; background-image: url(javascript:alert(1))' })
+            ).toBe('#111111');
+        });
+    });
 });
