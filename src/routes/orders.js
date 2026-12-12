@@ -7,10 +7,10 @@ import { createOrder, lookupOrder, getValidCoupon } from '../services/orderServi
 import {
     markOrderPaid,
     verifyTransaction,
-    transactionMatchesOrder
+    transactionMatchesOrder,
+    notifyOrderPaid
 } from '../services/paymentService.js';
 import { query } from '../config/db.js';
-import { sendOrderConfirmation, isEmailConfigured } from '../../email-templates/index.js';
 
 const router = express.Router();
 
@@ -26,29 +26,6 @@ const lookupLimiter = rateLimit({
     message: { success: false, error: 'Too many lookup attempts, please try again later.' }
 });
 
-const EMAIL_ENABLED = process.env.EMAIL_TEST_MODE !== 'true' && isEmailConfigured();
-const EMAIL_TEST_MODE = process.env.EMAIL_TEST_MODE === 'true';
-
-async function sendOrderConfirmationSafely(order) {
-    if (EMAIL_TEST_MODE) {
-        console.log('[EMAIL TEST MODE] Would send confirmation email:', {
-            to: order.customer_email || order.customerEmail,
-            orderId: order.id
-        });
-        return { success: true, testMode: true };
-    }
-
-    if (!EMAIL_ENABLED) return { success: false, reason: 'email_not_configured' };
-
-    try {
-        await sendOrderConfirmation(order);
-        return { success: true };
-    } catch (error) {
-        console.error('[EMAIL] Failed to send:', error.message);
-        return { success: false, error: error.message };
-    }
-}
-
 export default function orderRoutes(productService, inventoryService) {
     router.post(
         '/',
@@ -56,12 +33,7 @@ export default function orderRoutes(productService, inventoryService) {
         csrfProtection,
         validateCreateOrder,
         asyncHandler(async (req, res) => {
-            const result = await createOrder(
-                req.body,
-                productService,
-                inventoryService,
-                req.headers.origin
-            );
+            const result = await createOrder(req.body, productService, inventoryService, req.headers.origin);
             res.json({ success: true, ...result });
         })
     );
@@ -148,11 +120,7 @@ export default function orderRoutes(productService, inventoryService) {
                 paystackRef !== order.payment_reference &&
                 paystackRef !== String(order.id)
             ) {
-                throw new APIError(
-                    'Payment reference does not belong to this order',
-                    400,
-                    'PAYMENT_MISMATCH'
-                );
+                throw new APIError('Payment reference does not belong to this order', 400, 'PAYMENT_MISMATCH');
             }
 
             let transaction;
@@ -160,35 +128,26 @@ export default function orderRoutes(productService, inventoryService) {
                 transaction = await verifyTransaction(paystackRef);
             } catch (error) {
                 console.error('[PAYMENT VERIFY] Paystack verification failed:', error.message);
-                throw new APIError(
-                    'Payment verification failed',
-                    502,
-                    'PAYMENT_VERIFY_ERROR'
-                );
+                throw new APIError('Payment verification failed', 502, 'PAYMENT_VERIFY_ERROR');
             }
 
             if (!transactionMatchesOrder(transaction, order)) {
-                throw new APIError(
-                    'Payment details do not match this order',
-                    400,
-                    'PAYMENT_MISMATCH'
-                );
+                throw new APIError('Payment details do not match this order', 400, 'PAYMENT_MISMATCH');
             }
 
-            const result = await markOrderPaid(
-                order,
-                transaction.reference,
-                inventoryService
-            );
+            const result = await markOrderPaid(order, transaction.reference, inventoryService);
 
             if (result.transitioned) {
-                await sendOrderConfirmationSafely({
-                    ...order,
-                    items: result.items,
-                    shipping_address: result.shippingAddress,
-                    payment_status: 'paid',
-                    payment_reference: transaction.reference
-                });
+                await notifyOrderPaid(
+                    {
+                        ...order,
+                        items: result.items,
+                        shipping_address: result.shippingAddress,
+                        payment_status: 'paid',
+                        payment_reference: transaction.reference
+                    },
+                    inventoryService
+                );
             }
 
             return res.json({

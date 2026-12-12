@@ -14,7 +14,7 @@ const state = {
         { src: '/assets/downtown.jpg', title: 'Downtown', number: '04' },
         { src: '/assets/afterhours.jpg', title: 'After Hours', number: '05' },
         { src: '/assets/hey.jpg', title: 'Look 06', number: '06' },
-        { src: '/assets/urbannights.jpg', title: 'Urban Nights', number: '07' }
+        { src: '/assets/lookbook-olive-script.webp', title: 'Script Detail', number: '07' }
     ]
 };
 

@@ -937,7 +937,7 @@ body .collections .collection-card:not(.featured) .collection-link {
 
 /* Responsive */
 @media (max-width: 768px) {
-    .announcement-bar {
+    .lv-top-bar {
         font-size: 0.65rem;
         padding: 0.5rem 0;
     }
@@ -1097,15 +1097,14 @@ body .collections .collection-card:not(.featured) .collection-link {
     margin-inline: auto;
 }
 .lookbook-masthead { position: relative; margin-bottom: clamp(3rem, 7vw, 6.5rem); }
-.lookbook-edition, .lookbook-outro-top, .lookbook-outro-bottom {
+.lookbook-edition {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
 }
 .lookbook-kicker, .lookbook-edition-line, .lookbook-title-index,
-.lookbook-frame figcaption, .lookbook-side-meta, .lookbook-outro-top,
-.lookbook-shop-link {
+.lookbook-frame figcaption, .lookbook-side-meta {
     font-family: var(--font-body, sans-serif);
     font-size: .64rem;
     font-weight: 700;
@@ -1308,32 +1307,52 @@ body .collections .collection-card:not(.featured) .collection-link {
     line-height: .72;
     transform: rotate(-12deg);
 }
-.lookbook-outro { margin-top: clamp(4rem, 8vw, 7rem); padding: 1.25rem 3% 0; border-top: 1px solid rgba(255,255,255,.2); }
-.lookbook-outro-top { color: rgba(255,255,255,.52); font-size: .58rem; }
-.lookbook-built {
-    margin: clamp(1.4rem, 3vw, 2.5rem) 0;
-    color: #f2f0eb;
-    font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
-    font-size: clamp(3.5rem, 12vw, 10.5rem);
-    font-weight: 900;
-    letter-spacing: -.055em;
-    line-height: .78;
-    text-align: center;
+.lookbook-outro {
+    margin-top: clamp(2.75rem, 5.5vw, 4.5rem);
+    display: flex;
+    justify-content: center;
 }
-.lookbook-built span { color: #d83b30; }
-.lookbook-outro-bottom p { margin: 0; color: rgba(255,255,255,.58); font-size: .76rem; line-height: 1.5; }
+
 .lookbook-shop-link {
     display: inline-flex;
     align-items: center;
-    gap: 1.1rem;
-    padding: .95rem 1.15rem;
-    border: 1px solid rgba(255,255,255,.6);
-    color: #f4f1eb;
+    justify-content: center;
+    gap: 0.7rem;
+    min-height: 48px;
+    padding: 0.85rem 2.1rem;
+    border: 1px solid #f5f3ef;
+    border-radius: 12px;
+    background: #f5f3ef;
+    color: #080808;
+    font-family: var(--font-body, sans-serif);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     text-decoration: none;
-    transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
+    white-space: nowrap;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
 }
-.lookbook-shop-link:hover { border-color: #d83b30; color: #fff; background: #d83b30; }
-.lookbook-shop-link span { font-size: 1rem; }
+
+.lookbook-shop-link svg {
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lookbook-shop-link:hover,
+.lookbook-shop-link:focus-visible {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #080808;
+    transform: translateY(-1px);
+}
+
+.lookbook-shop-link:active {
+    transform: scale(0.97);
+}
+
+.lookbook-shop-link:hover svg {
+    transform: translateX(4px);
+}
 @media (max-width: 900px) {
     .lookbook-collage { grid-template-rows: repeat(19, minmax(32px, 5.4vw)); }
     .lookbook-frame--hero { grid-column: 1 / 8; }
@@ -1372,12 +1391,7 @@ body .collections .collection-card:not(.featured) .collection-link {
     .lookbook-collage-scribble { grid-column: 4 / 7; grid-row: 19 / 21; font-size: 1.8rem; }
     .lookbook-frame figcaption { right: .5rem; bottom: .5rem; left: .5rem; font-size: .42rem; letter-spacing: .1em; }
     .lookbook-frame-stamp { top: .6rem; left: .6rem; width: 2.4rem; font-size: .65rem; }
-    .lookbook-outro { margin-top: 3.5rem; padding-inline: 0; }
-    .lookbook-outro-top { font-size: .45rem; }
-    .lookbook-built { font-size: clamp(3.2rem, 14vw, 5.8rem); }
-    .lookbook-outro-bottom { align-items: flex-start; }
-    .lookbook-outro-bottom p { font-size: .65rem; }
-    .lookbook-shop-link { gap: .5rem; padding: .8rem .65rem; font-size: .5rem; letter-spacing: .1em; }
+    .lookbook-outro { margin-top: 2.75rem; padding-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .lookbook-frame img, .lookbook-annotation, .lookbook-shop-link { transition: none; }
@@ -1444,20 +1458,12 @@ body .collections .collection-card:not(.featured) .collection-link {
     .lookbook-annotation::after { max-width: 8.5rem; font-size: .55rem; }
     .lookbook-frame figcaption { right: .45rem; bottom: .45rem; left: 2.6rem; gap: .25rem; font-size: .43rem; letter-spacing: .08em; }
     .lookbook-number { bottom: .55rem; left: .55rem; font-size: .75rem; }
-    .lookbook-outro { margin-top: 5.5rem; padding: 1.1rem 0 0; }
-    .lookbook { padding-bottom: 6.5rem; }
-    .lookbook-outro-top { gap: .6rem; font-size: .43rem; letter-spacing: .09em; }
-    .lookbook-built { margin: 1.7rem 0; font-size: clamp(3rem, 13.5vw, 4.8rem); letter-spacing: -.06em; }
-    .lookbook-outro-bottom { align-items: center; gap: .8rem; }
-    .lookbook-outro-bottom p { max-width: 7rem; font-size: .62rem; }
-    .lookbook-shop-link { gap: .4rem; padding: .75rem .6rem; font-size: .47rem; letter-spacing: .08em; white-space: nowrap; }
-    .lookbook-shop-link span { display: none; }
+    .lookbook-outro { margin-top: 2.25rem; }
+    .lookbook { padding-bottom: 4rem; }
 }
 @media (max-width: 380px) {
     .lookbook-kicker { font-size: .43rem; }
     .lookbook-frame figcaption { font-size: .38rem; }
-    .lookbook-outro-top { font-size: .39rem; }
-    .lookbook-shop-link { font-size: .42rem; }
 }
 
 
@@ -1574,14 +1580,6 @@ body .collections .collection-card:not(.featured) .collection-link {
     .lookbook-mobile-statement {
         display: inline-flex;
         align-items: center;
-        gap: .6rem;
-    }
-
-    .lookbook-mobile-rule {
-        width: 22px;
-        height: 1px;
-        background: var(--lv-red, #e3262e);
-        flex-shrink: 0;
     }
 
     .lookbook-mobile-statement p {
@@ -1598,13 +1596,46 @@ body .collections .collection-card:not(.featured) .collection-link {
         color: var(--lv-red, #e3262e);
     }
 
+    @keyframes lookbook-swipe-nudge {
+        0%, 100% {
+            transform: translateX(0);
+            opacity: 0.65;
+        }
+        50% {
+            transform: translateX(6px);
+            opacity: 1;
+        }
+    }
+
     .lookbook-mobile-hint {
-        font-size: .58rem;
-        font-weight: 600;
-        letter-spacing: .14em;
-        text-transform: uppercase;
-        color: var(--color-text-muted, #a1a1aa);
-        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-shrink: 0;
+        padding-right: 0.25rem;
+        color: #f5f3ef;
+    }
+
+    .lookbook-swipe-track {
+        display: inline-flex;
+        align-items: center;
+        overflow: visible;
+    }
+
+    .lookbook-swipe-arrow {
+        display: block;
+        color: #f5f3ef;
+        animation: lookbook-swipe-nudge 1.65s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    }
+
+    .lookbook-swipe-head {
+        color: var(--lv-red, #e3262e);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lookbook-swipe-arrow {
+            animation: none;
+        }
     }
 
     /* Horizontal swipe filmstrip: 82vw cards so the next look peeks in */
@@ -1675,38 +1706,12 @@ body .collections .collection-card:not(.featured) .collection-link {
     }
 
     .lookbook-outro {
-        margin-top: 2.25rem;
-        padding: 1rem 1.25rem 0;
-    }
-
-    .lookbook-outro-top {
-        gap: .5rem;
-        font-size: .42rem;
-        letter-spacing: .07em;
-    }
-
-    .lookbook-built {
-        margin: 1.5rem 0;
-        font-size: clamp(2.8rem, 12vw, 4.5rem);
-        line-height: .9;
-    }
-
-    .lookbook-outro-bottom {
-        align-items: center;
-        gap: .75rem;
-    }
-
-    .lookbook-outro-bottom p {
-        max-width: 8rem;
-        font-size: .62rem;
+        margin-top: 1.75rem;
+        padding: 0 1.25rem;
     }
 
     .lookbook-shop-link {
-        gap: .35rem;
-        padding: .75rem .6rem;
-        font-size: .46rem;
-        letter-spacing: .06em;
-        white-space: nowrap;
+        width: 100%;
     }
 }
 
@@ -1716,6 +1721,4 @@ body .collections .collection-card:not(.featured) .collection-link {
     .lookbook-collage { gap: .65rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
     .lookbook-outro { padding-inline: 1rem; }
     .lookbook-frame figcaption { font-size: .5rem; }
-    .lookbook-outro-top { font-size: .37rem; }
-    .lookbook-shop-link { font-size: .4rem; padding-inline: .45rem; }
 }

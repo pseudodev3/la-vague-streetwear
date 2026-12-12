@@ -8,7 +8,7 @@ const privacyRequestUnavailable = (req, res) => {
         success: false,
         error: 'Self-service privacy requests are unavailable until requester identity can be verified.',
         code: 'PRIVACY_IDENTITY_VERIFICATION_REQUIRED',
-        contact: 'support@la-vague.store'
+        contact: 'lavaguewears@gmail.com'
     });
 };
 

@@ -558,6 +558,12 @@ export default function (productService, inventoryService) {
             });
             settings.prelaunchPasswordConfigured = String(prelaunchPasswordConfigured);
             settings.shippingRates = normalizeShippingRates(settings.shippingRates);
+            settings.supportEmail =
+                settings.supportEmail && settings.supportEmail !== 'support@la-vague.store'
+                    ? settings.supportEmail
+                    : 'lavaguewears@gmail.com';
+            settings.notifyNewOrderEmail = settings.notifyNewOrderEmail !== 'false' ? 'true' : 'false';
+            settings.notifyLowStockEmail = settings.notifyLowStockEmail !== 'false' ? 'true' : 'false';
             res.json({ success: true, settings });
         })
     );
@@ -585,6 +591,18 @@ export default function (productService, inventoryService) {
                     ...settingsToSave,
                     prelaunch_password_hash: JSON.stringify({ salt, hash, updatedAt: new Date().toISOString() }),
                     prelaunch_password_version: String(Date.now())
+                };
+            }
+            if (Object.hasOwn(safeSettings, 'notifyNewOrderEmail')) {
+                settingsToSave = {
+                    ...settingsToSave,
+                    notifyNewOrderEmail: String(safeSettings.notifyNewOrderEmail) === 'false' ? 'false' : 'true'
+                };
+            }
+            if (Object.hasOwn(safeSettings, 'notifyLowStockEmail')) {
+                settingsToSave = {
+                    ...settingsToSave,
+                    notifyLowStockEmail: String(safeSettings.notifyLowStockEmail) === 'false' ? 'false' : 'true'
                 };
             }
             if (Object.hasOwn(safeSettings, 'shippingRates')) {

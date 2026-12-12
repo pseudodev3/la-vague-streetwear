@@ -476,10 +476,12 @@ async function initAuditTables() {
 async function seedSettings() {
     const defaultSettings = [
         { key: 'storeName', value: 'LA VAGUE' },
-        { key: 'supportEmail', value: 'support@la-vague.store' },
+        { key: 'supportEmail', value: 'lavaguewears@gmail.com' },
         { key: 'freeShippingThreshold', value: '150000' },
         { key: 'standardShippingRate', value: String(DEFAULT_SHIPPING_RATES.interstate) },
         { key: 'shippingRates', value: JSON.stringify(DEFAULT_SHIPPING_RATES) },
+        { key: 'notifyNewOrderEmail', value: 'true' },
+        { key: 'notifyLowStockEmail', value: 'true' },
         { key: 'announcementEnabled', value: 'false' },
         { key: 'announcementMessage', value: '' },
         { key: 'announcementStartsAt', value: '' },
@@ -493,6 +495,11 @@ async function seedSettings() {
                 s.value
             ]);
         }
+        // One-time upgrade for untouched placeholder supportEmail from earlier seed
+        await db.query(
+            "UPDATE settings SET value = $1, updated_at = CURRENT_TIMESTAMP WHERE key = 'supportEmail' AND value = $2",
+            ['lavaguewears@gmail.com', 'support@la-vague.store']
+        );
     } else {
         const insert = db.prepare(
             "INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))"
@@ -500,6 +507,9 @@ async function seedSettings() {
         for (const s of defaultSettings) {
             insert.run(s.key, s.value);
         }
+        db.prepare(
+            "UPDATE settings SET value = ?, updated_at = datetime('now') WHERE key = 'supportEmail' AND value = ?"
+        ).run('lavaguewears@gmail.com', 'support@la-vague.store');
     }
 }
 

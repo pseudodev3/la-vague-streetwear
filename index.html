@@ -108,9 +108,9 @@
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
-    <div class="announcement-bar">
-        <div class="announcement-content">
-            <span class="dynamic-free-shipping">FREE SHIPPING ON ORDERS OVER ₦150,000</span>
+    <div class="lv-top-bar">
+        <div class="lv-top-bar-content">
+            <span class="dynamic-free-shipping">FREE DELIVERY ON ORDERS OVER ₦150,000</span>
         </div>
     </div>
 
@@ -138,8 +138,8 @@
                 <div class="hero-slide" data-hero-slide="1">
                     <div class="hero-frame hero-frame--primary">
                         <picture>
-                            <source srcset="/assets/urbannights.webp" type="image/webp">
-                            <img src="/assets/urbannights.jpg" alt="" width="633" height="956" loading="lazy" decoding="async">
+                            <source srcset="/assets/hero-lagos-tee.webp" type="image/webp">
+                            <img src="/assets/hero-lagos-tee.jpg" alt="" width="682" height="1024" loading="lazy" decoding="async">
                         </picture>
                     </div>
                     <div class="hero-frame hero-frame--secondary">
@@ -279,8 +279,8 @@
                 <a href="/bottoms" class="collection-card reveal-scale">
                     <div class="collection-image">
                         <picture>
-                            <source srcset="/assets/bottoms.webp" type="image/webp">
-                            <img src="/assets/bottoms.jpg" alt="LA VAGUE streetwear cargo pants and denim bottoms crafted in Nigeria" width="960" height="676" loading="lazy" decoding="async">
+                            <source srcset="/assets/bottoms.webp?v=2" type="image/webp">
+                            <img src="/assets/bottoms.jpg?v=2" alt="LA VAGUE red embroidered fleece shorts and streetwear bottoms crafted in Nigeria" width="1200" height="900" loading="lazy" decoding="async">
                         </picture>
                     </div>
                     <div class="collection-info">
@@ -322,10 +322,16 @@
 
             <div class="lookbook-mobile-kicker" aria-hidden="true">
                 <div class="lookbook-mobile-statement">
-                    <span class="lookbook-mobile-rule"></span>
                     <p>NOT MADE TO BLEND IN.</p>
                 </div>
-                <span class="lookbook-mobile-hint">Swipe 01 — 07</span>
+                <span class="lookbook-mobile-hint">
+                    <span class="lookbook-swipe-track">
+                        <svg class="lookbook-swipe-arrow" width="28" height="14" viewBox="0 0 28 14" fill="none" aria-hidden="true">
+                            <line class="lookbook-swipe-line" x1="1" y1="7" x2="24" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
+                            <path class="lookbook-swipe-head" d="M19.5 2.5L25 7L19.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                    </span>
+                </span>
             </div>
 
             <div class="lookbook-collage" aria-label="LA VAGUE streetwear editorial">
@@ -396,21 +402,22 @@
 
                 <figure class="lookbook-frame lookbook-frame--seven lookbook-item reveal-up" data-look="7" role="button" tabindex="0" aria-label="Open look 7 in the lookbook viewer">
                     <picture>
-                        <source srcset="/assets/urbannights.webp" type="image/webp">
-                        <img src="/assets/urbannights.jpg" alt="LA VAGUE night editorial look 07 — Urban Nights limited-drop Nigerian streetwear" width="633" height="956" loading="lazy" decoding="async">
+                        <source srcset="/assets/lookbook-olive-script.webp" type="image/webp">
+                        <img src="/assets/lookbook-olive-script.jpg" alt="LA VAGUE editorial look 07 featuring olive embroidered La Vague script bottoms" width="609" height="1024" loading="lazy" decoding="async">
                     </picture>
-                    <span class="lookbook-number">07</span><figcaption><span>URBAN NIGHTS</span></figcaption>
+                    <span class="lookbook-number">07</span><figcaption><span>SCRIPT DETAIL</span></figcaption>
                 </figure>
 
             </div>
 
             <footer class="lookbook-outro">
-                <div class="lookbook-outro-top"><span>THE LA VAGUE ATTITUDE</span><span>EST. IN MOTION 001 OF 007</span></div>
-                <p class="lookbook-built">BUILT <span>DIFFERENT.</span></p>
-                <div class="lookbook-outro-bottom">
-                    <p>Make your own rules.<br>Wear your own story.</p>
-                    <a class="lookbook-shop-link" href="#collections">SHOP THE COLLECTION </a>
-                </div>
+                <a class="lookbook-shop-link" href="/shop">
+                    <span>Shop Collection</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"></path>
+                        <path d="m13 6 6 6-6 6"></path>
+                    </svg>
+                </a>
             </footer>
         </div>
     </section>
@@ -486,11 +493,11 @@
 
     <!-- Scripts -->
     <script defer src="src/scripts/products.js?v=9.2"></script>
-    <script defer src="src/scripts/utils.js?v=10.6"></script>
+    <script defer src="src/scripts/utils.js?v=10.7"></script>
     <script defer src="src/scripts/cart.js?v=10.2"></script>
     <script defer src="src/scripts/components.js?v=11.4"></script>
 <script defer src="src/scripts/cookie-consent.js?v=9.0"></script>
-    <script defer src="src/scripts/home.js?v=9.9"></script>
+    <script defer src="src/scripts/home.js?v=10.0"></script>
     <script defer src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>
 </html>

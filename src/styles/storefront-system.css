@@ -92,7 +92,7 @@ textarea:focus-visible {
 
 /* Announcement ---------------------------------------------------------- */
 
-body .announcement-bar {
+body .lv-top-bar {
   height: 40px;
   min-height: 40px;
   padding: 0 1rem;
@@ -115,11 +115,11 @@ body .announcement-bar {
    top:0 is handled further down (after the .nav rules) so source order
    keeps it winning. `body.no-announcement` is the default on every page;
    the settings script removes it only while a scheduled campaign is live. */
-body.no-announcement .announcement-bar {
+body.no-announcement .lv-top-bar {
   display: none;
 }
 
-body .announcement-content {
+body .lv-top-bar-content {
   width: 100%;
   min-width: 0;
   display: flex;
@@ -294,7 +294,6 @@ body .input:focus {
 /* Checkout selection controls */
 
 .checkbox-label input[type="checkbox"],
-.shipping-option input[type="radio"],
 .payment-method input[type="radio"] {
   appearance: none;
   -webkit-appearance: none;
@@ -312,11 +311,9 @@ body .input:focus {
 }
 
 .checkbox-label input[type="checkbox"] { border-radius: 7px; }
-.shipping-option input[type="radio"],
 .payment-method input[type="radio"] { border-radius: 50%; }
 
 .checkbox-label input[type="checkbox"]::after,
-.shipping-option input[type="radio"]::after,
 .payment-method input[type="radio"]::after {
   content: '✓';
   color: #fff;
@@ -332,7 +329,6 @@ body .input:focus {
 }
 
 .checkbox-label input[type="checkbox"]:checked,
-.shipping-option input[type="radio"]:checked,
 .payment-method input[type="radio"]:checked {
   border-color: var(--lv-red);
   background: var(--lv-red);
@@ -340,14 +336,12 @@ body .input:focus {
 }
 
 .checkbox-label input[type="checkbox"]:checked::after,
-.shipping-option input[type="radio"]:checked::after,
 .payment-method input[type="radio"]:checked::after {
   transform: scale(1);
   opacity: 1;
   filter: blur(0);
 }
 
-.shipping-option,
 .payment-method {
   border-radius: 14px;
   transition-property: border-color, background-color, box-shadow, transform;
@@ -355,7 +349,6 @@ body .input:focus {
   transition-timing-function: var(--lv-ease);
 }
 
-.shipping-option:has(input:checked),
 .payment-method:has(input:checked) {
   border-color: rgba(227,38,46,.62);
   background: rgba(227,38,46,.055);
@@ -439,7 +432,7 @@ body .hero-slide[data-hero-slide="0"] .hero-frame--secondary img {
 }
 
 body .hero-slide[data-hero-slide="1"] .hero-frame--primary img {
-  object-position: center 26%;
+  object-position: 35% 15%;
 }
 
 body .hero-slide[data-hero-slide="1"] .hero-frame--secondary img {
@@ -603,7 +596,7 @@ body .hero-slide-bar.is-active span {
   }
 
   body .hero-slide[data-hero-slide="1"] .hero-frame--primary img {
-    object-position: center 24%;
+    object-position: 38% 8%;
   }
 
   body .hero-gradient {
@@ -1176,7 +1169,6 @@ body .checkout .form-group select {
   background: #0d0d0f;
 }
 
-body .checkout .shipping-option,
 body .checkout .payment-method {
   border-radius: 14px;
   background: #0d0d0f;
@@ -1760,7 +1752,7 @@ body.no-announcement .nav:not(.scrolled) {
     --container-padding: 1.1rem;
   }
 
-  body .announcement-bar {
+  body .lv-top-bar {
     height: 32px;
     min-height: 32px;
     padding: 0 .75rem;
@@ -1768,12 +1760,12 @@ body.no-announcement .nav:not(.scrolled) {
     letter-spacing: .075em;
   }
 
-  body .announcement-content {
+  body .lv-top-bar-content {
     gap: 0;
     overflow: hidden;
   }
 
-  body .announcement-content .dynamic-free-shipping {
+  body .lv-top-bar-content .dynamic-free-shipping {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3317,7 +3309,6 @@ body .form-group select,
 body .form-group textarea,
 body .input,
 body .coupon-input-group input,
-body .shipping-option,
 body .payment-option,
 body .summary-item-image {
   border-radius: var(--lv-r-sm);

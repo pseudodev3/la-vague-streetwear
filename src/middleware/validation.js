@@ -134,11 +134,7 @@ export const validateUpdateOrderStatus = [
 ];
 
 export const validateContactForm = [
-    body('name')
-        .trim()
-        .isLength({ min: 2, max: 100 })
-        .escape()
-        .withMessage('Name must be between 2 and 100 characters'),
+    body('name').trim().isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters'),
     body('email')
         .trim()
         .isEmail()
@@ -146,15 +142,23 @@ export const validateContactForm = [
         .normalizeEmail({ gmail_remove_dots: false, gmail_remove_plus_address: false })
         .withMessage('Valid email is required'),
     body('subject')
-        .optional()
+        .optional({ values: 'falsy' })
         .trim()
         .isLength({ max: 200 })
-        .escape()
         .withMessage('Subject must be less than 200 characters'),
+    body('phone')
+        .optional({ values: 'falsy' })
+        .trim()
+        .matches(/^[\d\s\-+()]{7,25}$/)
+        .withMessage('Please enter a valid phone number'),
+    body('orderNumber')
+        .optional({ values: 'falsy' })
+        .trim()
+        .matches(/^[A-Za-z0-9_-]{3,40}$/)
+        .withMessage('Order number format is invalid'),
     body('message')
         .trim()
         .isLength({ min: 10, max: 5000 })
-        .escape()
         .withMessage('Message must be between 10 and 5000 characters'),
     handleValidationErrors
 ];
