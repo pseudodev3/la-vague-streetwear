@@ -6,11 +6,20 @@ import { getActiveAnnouncement, validateAnnouncementSettings } from '../../src/u
 const queryMock = vi.hoisted(() => vi.fn());
 vi.mock('../../src/config/db.js', () => ({ query: queryMock, db: {}, USE_POSTGRES: false }));
 vi.mock('../../email-templates/index.js', () => ({
-    ...Object.fromEntries([
-        'sendContactNotification', 'sendOrderConfirmation', 'sendOrderStatusUpdate',
-        'previewEmail', 'testEmailConfig', 'getEmailQueueStats', 'getEmailConfig',
-        'sendReviewConfirmationEmail', 'sendNewReviewNotification', 'sendTestEmail'
-    ].map(name => [name, vi.fn()])),
+    ...Object.fromEntries(
+        [
+            'sendContactNotification',
+            'sendOrderConfirmation',
+            'sendOrderStatusUpdate',
+            'previewEmail',
+            'testEmailConfig',
+            'getEmailQueueStats',
+            'getEmailConfig',
+            'sendReviewConfirmationEmail',
+            'sendNewReviewNotification',
+            'sendTestEmail'
+        ].map(name => [name, vi.fn()])
+    ),
     isEmailConfigured: () => false
 }));
 
@@ -48,10 +57,10 @@ describe('announcement scheduling', () => {
     });
 
     it('requires a future deadline when enabling a campaign', () => {
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2026-11-12T11:30:00Z' }, now))
-            .toThrow('future');
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementEndsAt: '' }, now))
-            .toThrow('end date');
+        expect(() =>
+            validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2026-11-12T11:30:00Z' }, now)
+        ).toThrow('future');
+        expect(() => validateAnnouncementSettings({ ...campaign, announcementEndsAt: '' }, now)).toThrow('end date');
     });
 
     it('allows disabling an expired campaign without erasing its draft', () => {
@@ -60,16 +69,28 @@ describe('announcement scheduling', () => {
     });
 
     it('rejects invalid calendar dates, reversed schedules and oversized copy', () => {
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2027-02-30T12:00:00Z' }, now)).toThrow('valid date');
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementStartsAt: campaign.announcementEndsAt }, now)).toThrow('after');
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementMessage: 'x'.repeat(81) }, now)).toThrow('80');
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementEnabled: 'yes' }, now)).toThrow('true or false');
+        expect(() =>
+            validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2027-02-30T12:00:00Z' }, now)
+        ).toThrow('valid date');
+        expect(() =>
+            validateAnnouncementSettings({ ...campaign, announcementStartsAt: campaign.announcementEndsAt }, now)
+        ).toThrow('after');
+        expect(() => validateAnnouncementSettings({ ...campaign, announcementMessage: 'x'.repeat(81) }, now)).toThrow(
+            '80'
+        );
+        expect(() => validateAnnouncementSettings({ ...campaign, announcementEnabled: 'yes' }, now)).toThrow(
+            'true or false'
+        );
     });
 
     it('requires an explicit timezone and normalizes timezone offsets', () => {
-        expect(() => validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2026-11-12T13:00' }, now)).toThrow('timezone');
-        expect(validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2026-11-12T14:00:00+01:00' }, now).announcementEndsAt)
-            .toBe('2026-11-12T13:00:00.000Z');
+        expect(() =>
+            validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2026-11-12T13:00' }, now)
+        ).toThrow('timezone');
+        expect(
+            validateAnnouncementSettings({ ...campaign, announcementEndsAt: '2026-11-12T14:00:00+01:00' }, now)
+                .announcementEndsAt
+        ).toBe('2026-11-12T13:00:00.000Z');
     });
 
     it('leaves announcement copy as plain text for the browser to render safely', () => {
@@ -86,7 +107,9 @@ describe('public announcement settings API', () => {
         const { default: router } = await import('../../src/routes/config.js');
         const app = express();
         app.use('/api/config', router);
-        await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
+        await new Promise(resolve => {
+            server = app.listen(0, '127.0.0.1', resolve);
+        });
         baseURL = `http://127.0.0.1:${server.address().port}/api/config/settings`;
     });
 
@@ -94,21 +117,49 @@ describe('public announcement settings API', () => {
         await new Promise(resolve => server.close(resolve));
     });
 
-    const setSettings = settings => queryMock.mockResolvedValue({ rows: Object.entries(settings).map(([key, value]) => ({ key, value })) });
+    const setSettings = settings =>
+        queryMock.mockResolvedValue({ rows: Object.entries(settings).map(([key, value]) => ({ key, value })) });
 
     it('returns active copy without exposing arbitrary admin settings', async () => {
         const deadline = new Date(Date.now() + 60000).toISOString();
-        setSettings({ ...campaign, announcementStartsAt: '', announcementEndsAt: deadline, supportEmail: 'internal@example.com' });
+        setSettings({
+            ...campaign,
+            announcementStartsAt: '',
+            announcementEndsAt: deadline,
+            supportEmail: 'internal@example.com'
+        });
         const response = await fetch(baseURL);
         expect(response.status).toBe(200);
         expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(response.headers.get('netlify-cdn-cache-control')).toContain('public');
+        expect(response.headers.get('netlify-cdn-cache-control')).toContain('durable');
         const { settings } = await response.json();
-        expect(settings.announcement).toEqual({ message: campaign.announcementMessage, startsAt: '', endsAt: deadline });
+        expect(settings.announcement).toEqual({
+            message: campaign.announcementMessage,
+            startsAt: '',
+            endsAt: deadline
+        });
         expect(settings.supportEmail).toBeUndefined();
     });
 
+    it('disables edge caching when pre-launch lock is active so visitor cookies cannot leak', async () => {
+        const futureTarget = new Date(Date.now() + 3600 * 1000).toISOString();
+        setSettings({ prelaunchLockEnabled: 'true', prelaunchTarget: futureTarget });
+        const response = await fetch(baseURL);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('private, no-store');
+        expect(response.headers.get('netlify-cdn-cache-control')).toBe('private, no-store');
+        const { settings } = await response.json();
+        expect(settings.prelaunchGate.lockEnabled).toBe(true);
+    });
+
     it('omits expired announcements and preserves a zero free-shipping threshold', async () => {
-        setSettings({ ...campaign, announcementEndsAt: '2020-01-01T00:00:00Z', announcementStartsAt: '', freeShippingThreshold: '0' });
+        setSettings({
+            ...campaign,
+            announcementEndsAt: '2020-01-01T00:00:00Z',
+            announcementStartsAt: '',
+            freeShippingThreshold: '0'
+        });
         const { settings } = await (await fetch(baseURL)).json();
         expect(settings.announcement).toBeNull();
         expect(settings.freeShippingThreshold).toBe(0);
@@ -133,12 +184,17 @@ describe('protected announcement settings updates', () => {
         app.use('/api/admin', adminRouter({}, {}));
         app.use('/api/config', configRouter);
         app.use(globalErrorHandler);
-        await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
+        await new Promise(resolve => {
+            server = app.listen(0, '127.0.0.1', resolve);
+        });
         baseURL = `http://127.0.0.1:${server.address().port}`;
     });
 
     beforeEach(() => {
-        saved = new Map([['storeName', 'LA VAGUE'], ['announcementEnabled', 'false']]);
+        saved = new Map([
+            ['storeName', 'LA VAGUE'],
+            ['announcementEnabled', 'false']
+        ]);
         queryMock.mockImplementation(async (sql, params) => {
             if (sql.includes('FROM admin_sessions')) return { rows: [{ session_key: session }] };
             if (sql === 'SELECT * FROM settings') return { rows: [...saved].map(([key, value]) => ({ key, value })) };
@@ -155,22 +211,31 @@ describe('protected announcement settings updates', () => {
         await new Promise(resolve => server.close(resolve));
     });
 
-    const update = (settings, headers = {}) => fetch(`${baseURL}/api/admin/settings`, {
-        method: 'POST',
-        headers: {
-            'content-type': 'application/json',
-            cookie: `la_vague_admin_session=${session}; csrf_token=${csrf}`,
-            'x-csrf-token': csrf,
-            ...headers
-        },
-        body: JSON.stringify({ settings })
-    });
+    const update = (settings, headers = {}) =>
+        fetch(`${baseURL}/api/admin/settings`, {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                cookie: `la_vague_admin_session=${session}; csrf_token=${csrf}`,
+                'x-csrf-token': csrf,
+                ...headers
+            },
+            body: JSON.stringify({ settings })
+        });
 
     it('rejects invalid campaigns before writing any general or campaign settings', async () => {
-        const response = await update({ storeName: 'Should not save', announcementEnabled: 'true', announcementMessage: 'A launch', announcementEndsAt: '' });
+        const response = await update({
+            storeName: 'Should not save',
+            announcementEnabled: 'true',
+            announcementMessage: 'A launch',
+            announcementEndsAt: ''
+        });
         expect(response.status).toBe(400);
         expect((await response.json()).code).toBe('VALIDATION_ERROR');
-        expect([...saved]).toEqual([['storeName', 'LA VAGUE'], ['announcementEnabled', 'false']]);
+        expect([...saved]).toEqual([
+            ['storeName', 'LA VAGUE'],
+            ['announcementEnabled', 'false']
+        ]);
     });
 
     it('persists valid campaigns and merges partial edits with their existing schedule', async () => {
@@ -185,7 +250,9 @@ describe('protected announcement settings updates', () => {
     });
 
     it('allows an expired campaign to be disabled without changing its draft', async () => {
-        Object.entries({ ...campaign, announcementStartsAt: '', announcementEndsAt: '2020-01-01T00:00:00Z' }).forEach(([key, value]) => saved.set(key, value));
+        Object.entries({ ...campaign, announcementStartsAt: '', announcementEndsAt: '2020-01-01T00:00:00Z' }).forEach(
+            ([key, value]) => saved.set(key, value)
+        );
         expect((await update({ announcementEnabled: 'false' })).status).toBe(200);
         expect(saved.get('announcementMessage')).toBe(campaign.announcementMessage);
         expect(saved.get('announcementEnabled')).toBe('false');

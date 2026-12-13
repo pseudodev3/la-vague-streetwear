@@ -140,4 +140,24 @@ describe('Storefront performance optimizations', () => {
             );
         });
     });
+
+    describe('activateAsyncStylesheets (CSP-safe non-blocking font activation)', () => {
+        it('switches media="print" async stylesheets to media="all" when load fires', () => {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.media = 'print';
+            link.setAttribute('data-async-stylesheet', '');
+            document.head.appendChild(link);
+
+            try {
+                window.activateAsyncStylesheets();
+                expect(link.media).toBe('print');
+
+                link.dispatchEvent(new Event('load'));
+                expect(link.media).toBe('all');
+            } finally {
+                link.remove();
+            }
+        });
+    });
 });

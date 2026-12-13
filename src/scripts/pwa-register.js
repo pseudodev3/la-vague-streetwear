@@ -3,7 +3,7 @@
  * Handles service worker registration and updates
  */
 
-(function() {
+(function () {
     'use strict';
 
     // Check if service workers are supported
@@ -21,30 +21,42 @@
     let refreshing = false;
 
     /**
-     * Register the service worker
+     * Register the service worker after initial page load completes so
+     * pre-caching never competes with critical hero/API requests.
      */
-    function registerServiceWorker() {
-        // Use a delay to not block initial page load
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', doRegistration);
+    function scheduleRegistration() {
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(doRegistration, { timeout: 2500 });
         } else {
-            // Small delay to prioritize critical rendering
-            setTimeout(doRegistration, 1000);
+            setTimeout(doRegistration, 1500);
+        }
+    }
+
+    function registerServiceWorker() {
+        if (document.readyState === 'complete') {
+            scheduleRegistration();
+        } else {
+            window.addEventListener('load', scheduleRegistration, { once: true });
         }
     }
 
     function doRegistration() {
-        navigator.serviceWorker.register('/sw.js')
+        navigator.serviceWorker
+            .register('/sw.js')
             .then(registration => {
+                if (!registration) return;
                 console.log('[PWA] Service worker registered:', registration.scope);
-                
+
                 // Handle updates
                 handleServiceWorkerUpdates(registration);
-                
+
                 // Check for updates periodically
-                setInterval(() => {
-                    registration.update();
-                }, 60 * 60 * 1000); // Check every hour
+                setInterval(
+                    () => {
+                        registration.update();
+                    },
+                    60 * 60 * 1000
+                ); // Check every hour
             })
             .catch(error => {
                 console.error('[PWA] Service worker registration failed:', error);
@@ -58,9 +70,9 @@
         // Listen for new service worker installation
         registration.addEventListener('updatefound', () => {
             const newWorker = registration.installing;
-            
+
             if (!newWorker) return;
-            
+
             newWorker.addEventListener('statechange', () => {
                 // New service worker is waiting
                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
@@ -116,24 +128,21 @@
     /**
      * Clear all caches (useful for debugging)
      */
-    window.clearPWACaches = function() {
+    window.clearPWACaches = function () {
         if (!navigator.serviceWorker.controller) {
             console.log('[PWA] No active service worker');
             return Promise.resolve(false);
         }
-        
-        return new Promise((resolve) => {
+
+        return new Promise(resolve => {
             const messageChannel = new MessageChannel();
-            messageChannel.port1.onmessage = (event) => {
+            messageChannel.port1.onmessage = event => {
                 if (event.data.success) {
                     console.log('[PWA] Caches cleared successfully');
                     resolve(true);
                 }
             };
-            navigator.serviceWorker.controller.postMessage(
-                { type: 'CLEAR_CACHES' },
-                [messageChannel.port2]
-            );
+            navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHES' }, [messageChannel.port2]);
         });
     };
 
@@ -146,5 +155,4 @@
         isRegistered: !!navigator.serviceWorker.controller,
         clearCaches: window.clearPWACaches
     };
-
 })();

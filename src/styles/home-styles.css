@@ -27,7 +27,14 @@ body .featured-products {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.35rem;
+    min-height: 440px;
     margin-bottom: 2.75rem;
+}
+
+@media (max-width: 768px) {
+    .featured-grid {
+        min-height: 540px;
+    }
 }
 
 .featured-grid.featured-grid-single {
