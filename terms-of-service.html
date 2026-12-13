@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <!-- Error Tracking (Sentry) -->
-    <script src="src/config/sentry-env.js"></script>
-    <script src="src/config/sentry-browser.js" async></script>
+    <script defer src="src/config/sentry-env.js"></script>
+    <script defer src="src/config/sentry-browser.js"></script>
     <link rel="icon" href="/favicon.png" sizes="512x512" type="image/png">
     <link rel="apple-touch-icon" href="/favicon.png">
     <link rel="manifest" href="/site.webmanifest">
@@ -28,7 +28,8 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" data-async-stylesheet>
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
     <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.0">
@@ -169,7 +170,7 @@
     <div id="wishlistSidebar" class="wishlist-sidebar"></div>
 
     <script defer src="src/scripts/products.js?v=9.2"></script>
-    <script defer src="src/scripts/utils.js?v=10.7"></script>
+    <script defer src="src/scripts/utils.js?v=10.8"></script>
     <script defer src="src/scripts/cart.js?v=10.2"></script>
     <script defer src="src/scripts/components.js?v=11.3"></script>
     <script defer src="src/scripts/search.js?v=1.0"></script>

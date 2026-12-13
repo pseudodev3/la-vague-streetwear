@@ -3,6 +3,29 @@
  * Shared browser safety, input masking, debouncing and UI helpers.
  */
 
+// CSP-safe activation for non-blocking stylesheets (e.g. Google Fonts loaded
+// with media="print" data-async-stylesheet, since script-src-attr 'none'
+// disallows inline onload handlers).
+function activateAsyncStylesheets() {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('link[data-async-stylesheet]').forEach(link => {
+        if (link.media === 'all') return;
+        const enable = () => {
+            link.media = 'all';
+        };
+        if (link.sheet) {
+            enable();
+        } else {
+            link.addEventListener('load', enable, { once: true });
+            window.addEventListener('load', enable, { once: true });
+        }
+    });
+}
+activateAsyncStylesheets();
+if (typeof window !== 'undefined') {
+    window.activateAsyncStylesheets = activateAsyncStylesheets;
+}
+
 const BrowserSecurity = Object.freeze({
     escapeHTML(value) {
         return String(value ?? '')

@@ -134,7 +134,16 @@ router.get(
         };
         const shippingRates = normalizeShippingRates(settings.shippingRates);
         const minLagosShippingRate = getMinLagosRate(shippingRates);
-        res.set('Cache-Control', 'no-store');
+        const locked = isPrelaunchLocked(settings);
+        if (locked) {
+            res.set('Cache-Control', 'private, no-store');
+            res.set('Netlify-CDN-Cache-Control', 'private, no-store');
+        } else {
+            // Keep browsers from storing stale announcement/shipping state locally
+            // while letting Netlify's durable edge cache absorb cold-start latency.
+            res.set('Cache-Control', 'no-store');
+            res.set('Netlify-CDN-Cache-Control', 'public, durable, max-age=30, stale-while-revalidate=180');
+        }
         res.json({
             success: true,
             settings: {
@@ -151,8 +160,8 @@ router.get(
                     targetDate: settings.launchCountdownTarget || DEFAULT_LAUNCH_TARGET
                 },
                 prelaunchGate: {
-                    lockEnabled: isPrelaunchLocked(settings),
-                    unlocked: !isPrelaunchLocked(settings) || hasValidPrelaunchCookie(req, settings),
+                    lockEnabled: locked,
+                    unlocked: !locked || hasValidPrelaunchCookie(req, settings),
                     title: settings.prelaunchTitle || 'WEBSITE LAUNCHES IN',
                     targetDate: settings.prelaunchTarget || DEFAULT_LAUNCH_TARGET
                 }

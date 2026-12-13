@@ -39,13 +39,14 @@
     <meta property="og:image" content="https://la-vague.store/la-vague-red-wordmark.png">
     
     <!-- Error Tracking (Sentry) -->
-    <script src="src/config/sentry-env.js"></script>
-    <script src="src/config/sentry-browser.js" async></script>
+    <script defer src="src/config/sentry-env.js"></script>
+    <script defer src="src/config/sentry-browser.js"></script>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" data-async-stylesheet>
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="preload" as="image" type="image/webp" href="/assets/downtown.webp" fetchpriority="high">
     <link rel="preload" as="image" type="image/webp" href="/assets/logo-wordmark.webp">
     
@@ -131,7 +132,7 @@
                     <div class="hero-frame hero-frame--secondary">
                         <picture>
                             <source srcset="/assets/hero-tracksuit.webp" type="image/webp">
-                            <img src="/assets/hero-tracksuit.jpg" alt="" width="900" height="1200" fetchpriority="high" decoding="async">
+                            <img src="/assets/hero-tracksuit.jpg" alt="" width="750" height="1000" loading="lazy" decoding="async">
                         </picture>
                     </div>
                 </div>
@@ -265,7 +266,7 @@
                     <div class="collection-image">
                         <picture>
                             <source srcset="/assets/tshirts.webp" type="image/webp">
-                            <img src="/assets/tshirts.jpg" alt="LA VAGUE oversized graphic top crafted in Nigeria from 100% organic cotton" width="960" height="968" loading="lazy" decoding="async">
+                            <img src="/assets/tshirts.jpg" alt="LA VAGUE oversized graphic top crafted in Nigeria from 100% organic cotton" width="720" height="726" loading="lazy" decoding="async">
                         </picture>
                     </div>
                     <div class="collection-info">
@@ -295,7 +296,7 @@
                     <div class="collection-image">
                         <picture>
                             <source srcset="/assets/accessories.webp" type="image/webp">
-                            <img src="/assets/accessories.jpg" alt="LA VAGUE limited-run streetwear caps and everyday accessories designed in Lagos" width="960" height="485" loading="lazy" decoding="async">
+                            <img src="/assets/accessories.jpg" alt="LA VAGUE limited-run streetwear caps and everyday accessories designed in Lagos" width="760" height="384" loading="lazy" decoding="async">
                         </picture>
                     </div>
                     <div class="collection-info">
@@ -493,7 +494,7 @@
 
     <!-- Scripts -->
     <script defer src="src/scripts/products.js?v=9.2"></script>
-    <script defer src="src/scripts/utils.js?v=10.7"></script>
+    <script defer src="src/scripts/utils.js?v=10.8"></script>
     <script defer src="src/scripts/cart.js?v=10.2"></script>
     <script defer src="src/scripts/components.js?v=11.4"></script>
 <script defer src="src/scripts/cookie-consent.js?v=9.0"></script>

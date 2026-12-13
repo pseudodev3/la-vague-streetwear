@@ -38,8 +38,10 @@ const safeParseJSON = (val, defaultValue = null) => {
 function setCatalogCacheHeaders(res) {
     if (res.locals.prelaunchLocked) {
         res.set('Cache-Control', 'private, no-store');
+        res.set('Netlify-CDN-Cache-Control', 'private, no-store');
     } else {
         res.set('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+        res.set('Netlify-CDN-Cache-Control', 'public, durable, max-age=60, stale-while-revalidate=600');
     }
 }
 

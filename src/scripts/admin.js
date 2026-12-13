@@ -3,6 +3,22 @@
  * Security-hardened with XSS protection and audit logging
  */
 
+// CSP-safe activation for non-blocking Google Fonts stylesheet
+if (typeof document !== 'undefined') {
+    document.querySelectorAll('link[data-async-stylesheet]').forEach(link => {
+        if (link.media === 'all') return;
+        const enable = () => {
+            link.media = 'all';
+        };
+        if (link.sheet) {
+            enable();
+        } else {
+            link.addEventListener('load', enable, { once: true });
+            window.addEventListener('load', enable, { once: true });
+        }
+    });
+}
+
 // ==========================================
 // CONFIG
 // ==========================================
