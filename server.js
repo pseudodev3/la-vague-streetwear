@@ -17,7 +17,8 @@ import logger from './src/utils/logger.js';
 import productRoutes from './src/routes/products.js';
 import orderRoutes from './src/routes/orders.js';
 import gdprRoutes from './src/routes/gdpr.js';
-import configRoutes, { requirePrelaunchUnlocked } from './src/routes/config.js';
+import configRoutes, { getSettingsMap, requirePrelaunchUnlocked } from './src/routes/config.js';
+import { normalizeShippingRates } from './src/utils/shippingZones.js';
 import paymentRoutes from './src/routes/payment.js';
 import adminRoutes from './src/routes/admin.js';
 
@@ -290,18 +291,23 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
     };
 
     try {
-        const [productsRes, settingsRes] = await Promise.all([
+        const [productsRes, settings] = await Promise.all([
             query(
                 'SELECT id, name, slug, category, price, compare_at_price, description, images, inventory FROM products ORDER BY created_at DESC'
             ),
-            query("SELECT value FROM settings WHERE key = 'shippingRate'").catch(() => ({ rows: [] }))
+            getSettingsMap().catch(() => ({}))
         ]);
 
-        const shippingRate = Number(settingsRes.rows?.[0]?.value) || 10000;
+        const shippingRates = normalizeShippingRates(settings.shippingRates, settings.shippingRate);
+        const standardShippingRate = shippingRates.interstate;
+        const parsedThreshold = Number.parseInt(settings.freeShippingThreshold, 10);
+        const freeShippingThreshold =
+            Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 150000;
 
         const itemsXml = productsRes.rows
             .filter(product => product.slug && product.name && Number(product.price) > 0)
             .map(product => {
+                const cleanName = String(product.name).replace(/\s+/g, ' ').trim();
                 const link = `${baseUrl}/product?slug=${encodeURIComponent(product.slug)}`;
                 const rawImages = parseJsonSafe(product.images, []);
                 const imageUrls = rawImages
@@ -330,9 +336,11 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                 const compareAtNum = Number(product.compare_at_price || 0);
                 const hasSale = compareAtNum > priceNum;
                 const regularPrice = hasSale ? compareAtNum : priceNum;
+                const itemShippingRate =
+                    freeShippingThreshold === 0 || priceNum >= freeShippingThreshold ? 0 : standardShippingRate;
 
                 const description = String(
-                    product.description || `${product.name} — official LA VAGUE streetwear crafted in Nigeria.`
+                    product.description || `${cleanName} - official LA VAGUE streetwear crafted in Nigeria.`
                 )
                     .replace(/\s+/g, ' ')
                     .trim()
@@ -344,7 +352,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                 return [
                     '    <item>',
                     `      <g:id>${escapeXml(product.id)}</g:id>`,
-                    `      <g:title>${escapeXml(product.name)}</g:title>`,
+                    `      <g:title>${escapeXml(cleanName)}</g:title>`,
                     `      <g:description>${escapeXml(description)}</g:description>`,
                     `      <g:link>${escapeXml(link)}</g:link>`,
                     `      <g:image_link>${escapeXml(primaryImage)}</g:image_link>`,
@@ -362,7 +370,7 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                     '      <g:shipping>',
                     '        <g:country>NG</g:country>',
                     '        <g:service>Standard</g:service>',
-                    `        <g:price>${shippingRate.toFixed(2)} NGN</g:price>`,
+                    `        <g:price>${itemShippingRate.toFixed(2)} NGN</g:price>`,
                     '      </g:shipping>',
                     '    </item>'
                 ].join('\n');

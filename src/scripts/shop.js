@@ -394,17 +394,17 @@ function filterProducts() {
 
 const CATEGORY_SEO = {
     all: {
-        title: 'Shop LA VAGUE | Official Nigerian Streetwear & Limited Drops',
+        title: 'Shop LA VAGUE | Nigerian Streetwear & Limited Drops',
         description:
-            'Shop official LA VAGUE streetwear crafted in Nigeria: tracksuits, 100% organic cotton graphic tees, heavyweight hoodies, bottoms, accessories, and limited drops.',
+            'Shop official LA VAGUE streetwear crafted in Nigeria: tracksuits, organic cotton tees, heavyweight hoodies, bottoms, accessories, and limited drops.',
         canonical: 'https://la-vague.store/shop',
         heading: 'Shop All',
         subtitle: 'Premium streetwear crafted in Nigeria'
     },
     tracksuits: {
-        title: 'LA VAGUE Tracksuits | Streetwear Track Sets Crafted in Nigeria',
+        title: 'LA VAGUE Tracksuits | Streetwear Track Sets in Nigeria',
         description:
-            'Shop official LA VAGUE streetwear tracksuits and matching track sets designed in Lagos, Nigeria. Contrast piping, relaxed wide-leg silhouettes, and limited drops.',
+            'Shop official LA VAGUE streetwear tracksuits and matching track sets designed in Lagos. Contrast piping, wide-leg silhouettes, and nationwide delivery.',
         canonical: 'https://la-vague.store/tracksuits',
         heading: 'LA VAGUE Tracksuits',
         subtitle: 'Matching streetwear track jackets and wide-leg track pants designed in Lagos'
@@ -412,7 +412,7 @@ const CATEGORY_SEO = {
     tees: {
         title: 'LA VAGUE Tops | Graphic Tees, Shirts & Streetwear Tops',
         description:
-            'Shop official LA VAGUE tops: graphic tees, shirts, and everyday streetwear tops crafted in Nigeria from 100% organic cotton. Intentional oversized fit, limited drops, and nationwide delivery.',
+            'Shop LA VAGUE tops: 100% organic cotton graphic tees, shirts, and streetwear tops crafted in Nigeria. Intentional oversized fits with nationwide delivery.',
         canonical: 'https://la-vague.store/tops',
         heading: 'LA VAGUE Tops',
         subtitle: 'Graphic tees, shirts, and everyday streetwear tops crafted in Nigeria from 100% organic cotton'

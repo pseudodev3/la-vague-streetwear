@@ -29,6 +29,21 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+function normalizeText(value) {
+    return String(value ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+export function truncateMetaDescription(value, maxLength = 158) {
+    const clean = normalizeText(value);
+    if (!clean || clean.length <= maxLength) return clean;
+    const slice = clean.slice(0, Math.max(1, maxLength - 3));
+    const lastSpace = slice.lastIndexOf(' ');
+    const boundary = lastSpace >= Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+    return `${boundary.replace(/[,;:\-\s]+$/, '')}...`;
+}
+
 function safeJsonLd(data) {
     return JSON.stringify(data).replace(/</g, '\\u003c');
 }
@@ -68,12 +83,27 @@ function replaceMetaTag(html, attrName, attrValue, newContent) {
 
 export function buildProductStructuredData(product, options = {}) {
     const baseUrl = (options.baseUrl || SITE_URL).replace(/\/$/, '');
-    const shippingRate = Number(options.shippingRate) || 10000;
+    const parsedRate = Number(options.shippingRate);
+    const baseShippingRate = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate : 5000;
+    const parsedThreshold = Number(options.freeShippingThreshold);
+    const freeShippingThreshold =
+        options.freeShippingThreshold !== undefined &&
+        options.freeShippingThreshold !== null &&
+        Number.isFinite(parsedThreshold) &&
+        parsedThreshold >= 0
+            ? parsedThreshold
+            : 150000;
+    const productPrice = Number(product.price) || 0;
+    const shippingRate =
+        freeShippingThreshold === 0 || (productPrice > 0 && productPrice >= freeShippingThreshold)
+            ? 0
+            : baseShippingRate;
+    const productName = normalizeText(product.name);
     const canonicalUrl = `${baseUrl}/product?slug=${encodeURIComponent(product.slug)}`;
-    const plainDescription = String(product.description || 'Official LA VAGUE streetwear crafted in Nigeria.')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 160);
+    const plainDescription = truncateMetaDescription(
+        product.description || 'Official LA VAGUE streetwear crafted in Nigeria.',
+        158
+    );
 
     const rawImages = parseJsonField(product.images, []);
     const images = rawImages
@@ -89,7 +119,7 @@ export function buildProductStructuredData(product, options = {}) {
 
     const productNode = {
         '@type': 'Product',
-        name: product.name,
+        name: productName,
         description: plainDescription,
         image: images.length ? images : [primaryImage],
         sku: String(product.id),
@@ -130,7 +160,7 @@ export function buildProductStructuredData(product, options = {}) {
                     transitTime: {
                         '@type': 'QuantitativeValue',
                         minValue: 3,
-                        maxValue: 5,
+                        maxValue: 7,
                         unitCode: 'DAY'
                     }
                 }
@@ -168,7 +198,7 @@ export function buildProductStructuredData(product, options = {}) {
     breadcrumbItems.push({
         '@type': 'ListItem',
         position: breadcrumbItems.length + 1,
-        name: product.name,
+        name: productName,
         item: canonicalUrl
     });
 
@@ -188,12 +218,13 @@ export function injectProductSEO(html, product, options = {}) {
     if (!product || !product.name || !product.slug) return html;
 
     const baseUrl = (options.baseUrl || SITE_URL).replace(/\/$/, '');
+    const productName = normalizeText(product.name);
     const canonicalUrl = `${baseUrl}/product?slug=${encodeURIComponent(product.slug)}`;
-    const title = `${product.name} | LA VAGUE`;
-    const plainDescription = String(product.description || 'Official LA VAGUE streetwear crafted in Nigeria.')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 160);
+    const title = `${productName} | LA VAGUE`;
+    const plainDescription = truncateMetaDescription(
+        product.description || 'Official LA VAGUE streetwear crafted in Nigeria.',
+        158
+    );
 
     const rawImages = parseJsonField(product.images, []);
     const primarySrc = rawImages.map(img => (typeof img === 'string' ? img : img?.src)).find(Boolean);
@@ -208,7 +239,7 @@ export function injectProductSEO(html, product, options = {}) {
     updated = replaceMetaTag(updated, 'property', 'og:type', 'product');
     updated = replaceMetaTag(updated, 'property', 'og:url', canonicalUrl);
     updated = replaceMetaTag(updated, 'property', 'og:image', primaryImage);
-    updated = replaceMetaTag(updated, 'property', 'og:image:alt', product.name);
+    updated = replaceMetaTag(updated, 'property', 'og:image:alt', productName);
     updated = replaceMetaTag(updated, 'property', 'product:price:amount', String(product.price));
     updated = replaceMetaTag(updated, 'property', 'product:price:currency', 'NGN');
     updated = replaceMetaTag(updated, 'name', 'twitter:title', title);
@@ -235,11 +266,11 @@ export function injectProductSEO(html, product, options = {}) {
     // Hydrate initial visible semantic headings for crawlers
     updated = updated.replace(
         /<h1\s+class="product-title"\s+id="productTitle">[^<]*<\/h1>/i,
-        () => `<h1 class="product-title" id="productTitle">${escapeHtml(product.name)}</h1>`
+        () => `<h1 class="product-title" id="productTitle">${escapeHtml(productName)}</h1>`
     );
     updated = updated.replace(
         /<span\s+id="breadcrumbProduct">[^<]*<\/span>/i,
-        () => `<span id="breadcrumbProduct">${escapeHtml(product.name)}</span>`
+        () => `<span id="breadcrumbProduct">${escapeHtml(productName)}</span>`
     );
 
     return updated;
@@ -263,10 +294,16 @@ export default async function handler(request, context) {
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
     try {
-        const apiRes = await fetch(`${apiUrl}/api/products/${encodeURIComponent(slug)}`, {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal
-        });
+        const [apiRes, settingsRes] = await Promise.all([
+            fetch(`${apiUrl}/api/products/${encodeURIComponent(slug)}`, {
+                headers: { Accept: 'application/json' },
+                signal: controller.signal
+            }),
+            fetch(`${apiUrl}/api/config/settings`, {
+                headers: { Accept: 'application/json' },
+                signal: controller.signal
+            }).catch(() => null)
+        ]);
         clearTimeout(timer);
 
         if (!apiRes.ok) {
@@ -279,8 +316,22 @@ export default async function handler(request, context) {
             return response;
         }
 
+        let settings = null;
+        if (settingsRes?.ok) {
+            try {
+                const settingsPayload = await settingsRes.json();
+                settings = settingsPayload?.settings || null;
+            } catch {
+                settings = null;
+            }
+        }
+
         const html = await response.text();
-        const rewritten = injectProductSEO(html, product, { baseUrl: SITE_URL });
+        const rewritten = injectProductSEO(html, product, {
+            baseUrl: SITE_URL,
+            shippingRate: settings?.shippingRate,
+            freeShippingThreshold: settings?.freeShippingThreshold
+        });
         const headers = new Headers(response.headers);
         headers.delete('content-length');
         headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
