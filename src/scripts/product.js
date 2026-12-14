@@ -24,7 +24,7 @@ const ProductDetailAPI = {
             return null;
         }
     },
-    
+
     async getAllProducts() {
         const cached = window.StorefrontCache?.getProducts();
         if (Array.isArray(cached) && cached.length > 0) {
@@ -41,11 +41,13 @@ const ProductDetailAPI = {
             return [];
         }
     },
-    
+
     async checkStock(productId, color, size) {
         try {
             const API_URL = '/api';
-            const response = await fetch(`${API_URL}/products/inventory/check/${productId}?color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`);
+            const response = await fetch(
+                `${API_URL}/products/inventory/check/${productId}?color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`
+            );
             const data = await response.json();
             return data;
         } catch (error) {
@@ -68,7 +70,8 @@ function transformProduct(dbProduct) {
         images: Array.isArray(dbProduct.images) ? dbProduct.images : JSON.parse(dbProduct.images || '[]'),
         colors: Array.isArray(dbProduct.colors) ? dbProduct.colors : JSON.parse(dbProduct.colors || '[]'),
         sizes: Array.isArray(dbProduct.sizes) ? dbProduct.sizes : JSON.parse(dbProduct.sizes || '[]'),
-        inventory: typeof dbProduct.inventory === 'object' ? dbProduct.inventory : JSON.parse(dbProduct.inventory || '{}'),
+        inventory:
+            typeof dbProduct.inventory === 'object' ? dbProduct.inventory : JSON.parse(dbProduct.inventory || '{}'),
         tags: Array.isArray(dbProduct.tags) ? dbProduct.tags : JSON.parse(dbProduct.tags || '[]'),
         badge: dbProduct.badge,
         average_rating: Number.parseFloat(dbProduct.average_rating || 0),
@@ -81,14 +84,9 @@ function transformProduct(dbProduct) {
 function getColorStock(product, colorName) {
     if (!product || !colorName) return 0;
     const inventory =
-        typeof product.inventory === 'string'
-            ? JSON.parse(product.inventory || '{}')
-            : (product.inventory || {});
+        typeof product.inventory === 'string' ? JSON.parse(product.inventory || '{}') : product.inventory || {};
     const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['OS'];
-    return sizes.reduce(
-        (sum, size) => sum + (Number.parseInt(inventory[`${colorName}-${size}`], 10) || 0),
-        0
-    );
+    return sizes.reduce((sum, size) => sum + (Number.parseInt(inventory[`${colorName}-${size}`], 10) || 0), 0);
 }
 
 function getAvailableColors(product) {
@@ -102,7 +100,13 @@ function getPreferredColor(product) {
 }
 
 function getSizeGuideForCategory(category) {
-    const guides = { tracksuits: 'oversized', hoodies: 'oversized', tees: 'regular', bottoms: 'pants', accessories: 'none' };
+    const guides = {
+        tracksuits: 'oversized',
+        hoodies: 'oversized',
+        tees: 'regular',
+        bottoms: 'pants',
+        accessories: 'none'
+    };
     return guides[category] || 'regular';
 }
 
@@ -121,10 +125,13 @@ let productInitialized = false;
 
 async function initProduct() {
     if (productInitialized) return;
-    
+
     const urlParams = new URLSearchParams(window.location.search);
     const slug = urlParams.get('slug');
-    if (!slug) { window.location.href = 'shop.html'; return; }
+    if (!slug) {
+        window.location.href = 'shop.html';
+        return;
+    }
 
     const dbProduct = await ProductDetailAPI.getProductBySlug(slug);
     if (dbProduct) {
@@ -192,7 +199,7 @@ async function initProduct() {
         wishlistClose: document.getElementById('wishlistClose'),
         wishlistItems: document.getElementById('wishlistItems'),
         toastContainer: document.getElementById('toastContainer'),
-        
+
         // Reviews elements
         reviewsList: document.getElementById('reviewsList'),
         averageRating: document.getElementById('averageRating'),
@@ -217,20 +224,24 @@ async function initProduct() {
         CartState.updateCartCount();
         CartState.updateWishlistCount();
     }
-    
+
     bindEvents();
-// Nav scroll effect
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            elements.nav?.classList.add('scrolled');
-        } else {
-            elements.nav?.classList.remove('scrolled');
-        }
-    }, { passive: true });
-    
+    // Nav scroll effect
+    window.addEventListener(
+        'scroll',
+        () => {
+            if (window.scrollY > 50) {
+                elements.nav?.classList.add('scrolled');
+            } else {
+                elements.nav?.classList.remove('scrolled');
+            }
+        },
+        { passive: true }
+    );
+
     if (elements.productLoading) elements.productLoading.style.display = 'none';
     if (elements.productContent) elements.productContent.style.display = 'block';
-    
+
     productInitialized = true;
 }
 
@@ -250,26 +261,36 @@ function setProductMeta(selector, attribute, value) {
     element.setAttribute(attribute, value);
 }
 
+function truncateProductDescription(value, maxLength = 158) {
+    const clean = String(value ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!clean || clean.length <= maxLength) return clean;
+    const slice = clean.slice(0, Math.max(1, maxLength - 3));
+    const lastSpace = slice.lastIndexOf(' ');
+    const boundary = lastSpace >= Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+    return `${boundary.replace(/[,;:\-\s]+$/, '')}...`;
+}
+
 function updateProductSEO(product) {
     const baseUrl = 'https://la-vague.store';
-    const canonicalUrl = `${baseUrl}/product?slug=${encodeURIComponent(product.slug)}`;
-    const plainDescription = String(product.description || 'LA VAGUE streetwear from Nigeria.')
+    const cleanName = String(product.name || '')
         .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 160);
-    const title = `${product.name} | LA VAGUE`;
+        .trim();
+    const canonicalUrl = `${baseUrl}/product?slug=${encodeURIComponent(product.slug)}`;
+    const plainDescription = truncateProductDescription(
+        product.description || 'Official LA VAGUE streetwear crafted in Nigeria.',
+        158
+    );
+    const title = `${cleanName} | LA VAGUE`;
     const images = (product.images || [])
         .map(image => image?.src)
         .filter(Boolean)
         .map(src => new URL(src, baseUrl).href);
     const primaryImage = images[0] || `${baseUrl}/la-vague-red-wordmark.png`;
-    const inventory = typeof product.inventory === 'string'
-        ? JSON.parse(product.inventory || '{}')
-        : (product.inventory || {});
-    const totalStock = Object.values(inventory).reduce(
-        (sum, value) => sum + (Number.parseInt(value, 10) || 0),
-        0
-    );
+    const inventory =
+        typeof product.inventory === 'string' ? JSON.parse(product.inventory || '{}') : product.inventory || {};
+    const totalStock = Object.values(inventory).reduce((sum, value) => sum + (Number.parseInt(value, 10) || 0), 0);
 
     document.title = title;
 
@@ -289,17 +310,32 @@ function updateProductSEO(product) {
     setProductMeta('meta[property="og:type"]', 'content', 'product');
     setProductMeta('meta[property="og:url"]', 'content', canonicalUrl);
     setProductMeta('meta[property="og:image"]', 'content', primaryImage);
-    setProductMeta('meta[property="og:image:alt"]', 'content', product.name);
+    setProductMeta('meta[property="og:image:alt"]', 'content', cleanName);
     setProductMeta('meta[property="product:price:amount"]', 'content', String(product.price));
     setProductMeta('meta[property="product:price:currency"]', 'content', 'NGN');
     setProductMeta('meta[name="twitter:title"]', 'content', title);
     setProductMeta('meta[name="twitter:description"]', 'content', plainDescription);
     setProductMeta('meta[name="twitter:image"]', 'content', primaryImage);
 
-    const structuredData = {
-        '@context': 'https://schema.org',
+    const liveSettings = window.GlobalSettings?.settings || {};
+    const parsedRate = Number(liveSettings.shippingRate);
+    const baseShippingRate = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate : 5000;
+    const parsedThreshold = Number(liveSettings.freeShippingThreshold);
+    const freeThreshold =
+        liveSettings.freeShippingThreshold !== undefined &&
+        liveSettings.freeShippingThreshold !== null &&
+        Number.isFinite(parsedThreshold) &&
+        parsedThreshold >= 0
+            ? parsedThreshold
+            : 150000;
+    const effectiveShipping =
+        freeThreshold === 0 || (Number(product.price) > 0 && Number(product.price) >= freeThreshold)
+            ? 0
+            : baseShippingRate;
+
+    const productNode = {
         '@type': 'Product',
-        name: product.name,
+        name: cleanName,
         description: plainDescription,
         image: images.length ? images : [primaryImage],
         sku: String(product.id),
@@ -312,9 +348,7 @@ function updateProductSEO(product) {
             url: canonicalUrl,
             priceCurrency: 'NGN',
             price: String(product.price),
-            availability: totalStock > 0
-                ? 'https://schema.org/InStock'
-                : 'https://schema.org/OutOfStock',
+            availability: totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             itemCondition: 'https://schema.org/NewCondition',
             seller: {
                 '@type': 'Organization',
@@ -324,7 +358,7 @@ function updateProductSEO(product) {
                 '@type': 'OfferShippingDetails',
                 shippingRate: {
                     '@type': 'MonetaryAmount',
-                    value: String(window.GlobalSettings?.settings?.shippingRate || 10000),
+                    value: String(effectiveShipping),
                     currency: 'NGN'
                 },
                 shippingDestination: {
@@ -342,7 +376,7 @@ function updateProductSEO(product) {
                     transitTime: {
                         '@type': 'QuantitativeValue',
                         minValue: 3,
-                        maxValue: 5,
+                        maxValue: 7,
                         unitCode: 'DAY'
                     }
                 }
@@ -358,12 +392,50 @@ function updateProductSEO(product) {
     const rating = Number.parseFloat(product.average_rating || 0);
     const reviewCount = Number.parseInt(product.review_count || 0, 10);
     if (rating > 0 && reviewCount > 0) {
-        structuredData.aggregateRating = {
+        productNode.aggregateRating = {
             '@type': 'AggregateRating',
             ratingValue: rating,
             reviewCount
         };
     }
+
+    const categoryPaths = {
+        tracksuits: { name: 'Tracksuits', path: '/tracksuits' },
+        tees: { name: 'Tops', path: '/tops' },
+        hoodies: { name: 'Hoodies', path: '/hoodies' },
+        bottoms: { name: 'Bottoms', path: '/bottoms' },
+        accessories: { name: 'Accessories', path: '/accessories' }
+    };
+    const catMeta = categoryPaths[product.category];
+    const breadcrumbItems = [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: 'Shop', item: `${baseUrl}/shop` }
+    ];
+    if (catMeta) {
+        breadcrumbItems.push({
+            '@type': 'ListItem',
+            position: 3,
+            name: catMeta.name,
+            item: `${baseUrl}${catMeta.path}`
+        });
+    }
+    breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: breadcrumbItems.length + 1,
+        name: cleanName,
+        item: canonicalUrl
+    });
+
+    const structuredData = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            productNode,
+            {
+                '@type': 'BreadcrumbList',
+                itemListElement: breadcrumbItems
+            }
+        ]
+    };
 
     let schema = document.getElementById('productStructuredData');
     if (!schema) {
@@ -387,11 +459,11 @@ function renderProduct() {
     elements.productShortDesc.textContent = p.description;
     elements.productDescription.textContent = p.description;
     elements.productFeatures.innerHTML = p.features.map(feature => `<li>${productEscapeHTML(feature)}</li>`).join('');
-    
+
     // Render badge with sold-out priority.
     const badgeContainer = document.getElementById('productBadgeContainer');
     if (badgeContainer) {
-        const inventory = typeof p.inventory === 'string' ? JSON.parse(p.inventory || '{}') : (p.inventory || {});
+        const inventory = typeof p.inventory === 'string' ? JSON.parse(p.inventory || '{}') : p.inventory || {};
         const totalStock = Object.values(inventory).reduce(
             (total, value) => total + (Number.parseInt(value, 10) || 0),
             0
@@ -457,14 +529,16 @@ function renderSizes() {
         return;
     }
 
-    elements.sizeSelector.innerHTML = p.sizes.map(size => {
-        const inStock = Number(p.inventory[`${state.selectedColor}-${size}`] || 0) > 0;
-        return `<button type="button"
+    elements.sizeSelector.innerHTML = p.sizes
+        .map(size => {
+            const inStock = Number(p.inventory[`${state.selectedColor}-${size}`] || 0) > 0;
+            return `<button type="button"
                 class="size-btn ${state.selectedSize === size ? 'active' : ''} ${!inStock ? 'disabled' : ''}"
                 data-product-action="select-size"
                 data-value="${productEscapeHTML(size)}"
                 ${!inStock ? 'disabled' : ''}>${productEscapeHTML(size)}</button>`;
-    }).join('');
+        })
+        .join('');
 
     elements.selectedSize.textContent = state.selectedSize || 'Select';
     updateStockStatus();
@@ -522,9 +596,7 @@ function updateStockStatus() {
     const selectedColorStock = getColorStock(p, state.selectedColor);
 
     if (selectedColorStock <= 0) {
-        const availableAlternatives = getAvailableColors(p).filter(
-            color => color.name !== state.selectedColor
-        );
+        const availableAlternatives = getAvailableColors(p).filter(color => color.name !== state.selectedColor);
         const safeColor = productEscapeHTML(state.selectedColor);
 
         if (availableAlternatives.length > 0) {
@@ -593,8 +665,7 @@ function renderGallery() {
     const images = state.product.images || [];
     const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
     const fallbackImage = { src: fallbackLogo, alt: state.product.name };
-    const optimizeImg = (url, width) =>
-        window.BrowserMedia?.optimizeImageURL(url, { width }) || url;
+    const optimizeImg = (url, width) => window.BrowserMedia?.optimizeImageURL(url, { width }) || url;
 
     if (images.length === 0) {
         elements.mainImage.src = fallbackImage.src;
@@ -607,16 +678,18 @@ function renderGallery() {
     const validatedMain = productSafeURL(currentImage.src, { allowDataImage: true }) || fallbackImage.src;
     elements.mainImage.src = optimizeImg(validatedMain, 1000);
     elements.mainImage.alt = currentImage.alt || state.product.name;
-    elements.galleryThumbs.innerHTML = images.map((image, index) => {
-        const validatedThumb = productSafeURL(image.src, { allowDataImage: true }) || fallbackImage.src;
-        const src = productEscapeHTML(optimizeImg(validatedThumb, 200));
-        const alt = productEscapeHTML(image.alt || state.product.name);
-        return `
+    elements.galleryThumbs.innerHTML = images
+        .map((image, index) => {
+            const validatedThumb = productSafeURL(image.src, { allowDataImage: true }) || fallbackImage.src;
+            const src = productEscapeHTML(optimizeImg(validatedThumb, 200));
+            const alt = productEscapeHTML(image.alt || state.product.name);
+            return `
             <button type="button" class="gallery-thumb-button" data-product-action="set-image" data-index="${index}" aria-label="View image ${index + 1}">
                 <img src="${src}" alt="${alt}" class="gallery-thumb ${index === state.currentImageIndex ? 'active' : ''}" loading="lazy" decoding="async">
             </button>
         `;
-    }).join('');
+        })
+        .join('');
 }
 
 async function renderRelatedProducts() {
@@ -627,21 +700,22 @@ async function renderRelatedProducts() {
     if (!elements.relatedGrid) return;
 
     const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
-    const optimizeCardImg = url =>
-        window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
+    const optimizeCardImg = url => window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
 
-    elements.relatedGrid.innerHTML = related.map(product => {
-        const slug = encodeURIComponent(String(product.slug || product.id || ''));
-        const validated = productSafeURL(product.images?.[0]?.src, { allowDataImage: true }) || fallbackLogo;
-        const image = productEscapeHTML(optimizeCardImg(validated));
-        const name = productEscapeHTML(product.name);
-        return `
+    elements.relatedGrid.innerHTML = related
+        .map(product => {
+            const slug = encodeURIComponent(String(product.slug || product.id || ''));
+            const validated = productSafeURL(product.images?.[0]?.src, { allowDataImage: true }) || fallbackLogo;
+            const image = productEscapeHTML(optimizeCardImg(validated));
+            const name = productEscapeHTML(product.name);
+            return `
             <a class="product-card" href="/product.html?slug=${slug}">
                 <img src="${image}" alt="${name}" loading="lazy" decoding="async">
                 <div class="product-info"><h3>${name}</h3><p>${CurrencyConfig.formatPrice(Number(product.price) || 0)}</p></div>
             </a>
         `;
-    }).join('');
+        })
+        .join('');
 }
 
 window.selectColor = name => {
@@ -654,8 +728,14 @@ window.selectColor = name => {
     }
     renderProduct();
 };
-window.selectSize = (size) => { state.selectedSize = size; renderSizes(); };
-window.setImage = (idx) => { state.currentImageIndex = idx; renderGallery(); };
+window.selectSize = size => {
+    state.selectedSize = size;
+    renderSizes();
+};
+window.setImage = idx => {
+    state.currentImageIndex = idx;
+    renderGallery();
+};
 
 function bindEvents() {
     elements.colorSelector?.addEventListener('click', event => {
@@ -711,7 +791,7 @@ function bindEvents() {
         if (Number.isInteger(index)) window.setImage(index);
     });
 
-    const navigateGallery = (direction) => {
+    const navigateGallery = direction => {
         const images = state.product?.images || [];
         if (images.length < 2) return;
 
@@ -722,28 +802,28 @@ function bindEvents() {
     elements.galleryPrev?.addEventListener('click', () => navigateGallery(-1));
     elements.galleryNext?.addEventListener('click', () => navigateGallery(1));
 
-    elements.qtyMinus?.addEventListener('click', () => { 
-        if (state.quantity > 1) { 
-            state.quantity--; 
-            elements.quantity.textContent = state.quantity; 
+    elements.qtyMinus?.addEventListener('click', () => {
+        if (state.quantity > 1) {
+            state.quantity--;
+            elements.quantity.textContent = state.quantity;
         }
     });
-    
-    elements.qtyPlus?.addEventListener('click', () => { 
+
+    elements.qtyPlus?.addEventListener('click', () => {
         const p = state.product;
-        const size = (p.sizes.length === 1 && p.sizes[0] === 'OS') ? 'OS' : state.selectedSize;
-        
+        const size = p.sizes.length === 1 && p.sizes[0] === 'OS' ? 'OS' : state.selectedSize;
+
         if (!size && !(p.sizes.length === 1 && p.sizes[0] === 'OS')) {
             showToast('Please select a size first', 'error');
             return;
         }
-        
+
         const variantKey = `${state.selectedColor}-${size}`;
         const stock = p.inventory[variantKey] || 0;
-        
-        if (state.quantity < stock) { 
-            state.quantity++; 
-            elements.quantity.textContent = state.quantity; 
+
+        if (state.quantity < stock) {
+            state.quantity++;
+            elements.quantity.textContent = state.quantity;
         } else {
             showToast(`Only ${stock} items available in stock`, 'error');
         }
@@ -766,7 +846,7 @@ function bindEvents() {
         const active = CartState.addToWishlist(state.product.id);
         elements.wishlistToggleBtn.classList.toggle('active', active);
     });
-    
+
     // UI Event listeners
     const sizeGuideModal = document.getElementById('sizeGuideModal');
     const sizeGuideOverlay = document.getElementById('sizeGuideOverlay');
@@ -799,11 +879,11 @@ function bindEvents() {
 
     // Reviews events
     console.log('[PRODUCT] Binding events, writeReviewBtn:', !!elements.writeReviewBtn);
-    
+
     const btn = document.getElementById('writeReviewBtn');
     const modal = document.getElementById('reviewModal');
     const backdrop = document.getElementById('reviewModalBackdrop');
-    
+
     if (btn && modal && backdrop) {
         btn.addEventListener('click', event => {
             event.preventDefault();
@@ -811,20 +891,20 @@ function bindEvents() {
             backdrop.classList.add('active');
             document.body.style.overflow = 'hidden';
         });
-        
+
         const closeReviewModal = () => {
             modal.classList.remove('active');
             backdrop.classList.remove('active');
             document.body.style.overflow = '';
         };
-        
+
         const closeX = document.getElementById('reviewModalCloseX');
         closeX?.addEventListener('click', closeReviewModal);
         backdrop.addEventListener('click', closeReviewModal);
     } else {
         console.error('[PRODUCT] Review elements not found:', { btn: !!btn, modal: !!modal, backdrop: !!backdrop });
     }
-    
+
     if (elements.starRatingInput) {
         const stars = elements.starRatingInput.querySelectorAll('span');
         stars.forEach(star => {
@@ -850,8 +930,11 @@ function bindEvents() {
 
 async function handleReviewSubmit(e) {
     e.preventDefault();
-    if (state.selectedRating === 0) { showToast('Please select a rating', 'error'); return; }
-    
+    if (state.selectedRating === 0) {
+        showToast('Please select a rating', 'error');
+        return;
+    }
+
     const submitBtn = e.target.querySelector('button[type="submit"]');
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -859,7 +942,7 @@ async function handleReviewSubmit(e) {
     }
 
     const API_URL = '/api';
-    
+
     // Always refresh token before sensitive POST actions for mobile compatibility
     if (window.CSRFProtection) {
         console.log('[PRODUCT] Refreshing security token...');
@@ -883,10 +966,10 @@ async function handleReviewSubmit(e) {
     };
 
     try {
-        const response = await (window.CSRFProtection ? 
-            window.CSRFProtection.fetch(`${API_URL}/products/${state.product.id}/reviews`, fetchOptions) : 
-            fetch(`${API_URL}/products/${state.product.id}/reviews`, fetchOptions));
-            
+        const response = await (window.CSRFProtection
+            ? window.CSRFProtection.fetch(`${API_URL}/products/${state.product.id}/reviews`, fetchOptions)
+            : fetch(`${API_URL}/products/${state.product.id}/reviews`, fetchOptions));
+
         const result = await response.json();
         if (result.success) {
             showToast('Review submitted for approval!', 'success');
@@ -915,24 +998,33 @@ async function loadReviews(productId) {
     try {
         const API_URL = '/api';
         const response = await fetch(`${API_URL}/products/${productId}/reviews?status=approved`);
-        if (!response.ok) { displayReviews([], { total: 0, average: 0 }); return; }
+        if (!response.ok) {
+            displayReviews([], { total: 0, average: 0 });
+            return;
+        }
         const data = await response.json();
         if (data.success) displayReviews(data.reviews, data.summary);
-    } catch (e) { displayReviews([], { total: 0, average: 0 }); }
+    } catch (e) {
+        displayReviews([], { total: 0, average: 0 });
+    }
 }
 
 function displayReviews(reviews, summary) {
     if (!elements.reviewsList) return;
-    if (elements.averageRating) elements.averageRating.textContent = summary?.average ? parseFloat(summary.average).toFixed(1) : '0.0';
+    if (elements.averageRating)
+        elements.averageRating.textContent = summary?.average ? parseFloat(summary.average).toFixed(1) : '0.0';
     if (elements.ratingCount) elements.ratingCount.textContent = `${summary?.total || 0} reviews`;
     if (elements.averageStars) elements.averageStars.innerHTML = renderStars(parseFloat(summary?.average) || 0);
 
     if (reviews.length === 0) {
-        elements.reviewsList.innerHTML = '<p class="text-center" style="color: var(--color-text-muted); padding: 2rem;">No reviews yet. Be the first to review!</p>';
+        elements.reviewsList.innerHTML =
+            '<p class="text-center" style="color: var(--color-text-muted); padding: 2rem;">No reviews yet. Be the first to review!</p>';
         return;
     }
 
-    elements.reviewsList.innerHTML = reviews.map(r => `
+    elements.reviewsList.innerHTML = reviews
+        .map(
+            r => `
         <div class="review-card">
             <div class="review-header">
                 <div class="review-meta">
@@ -944,14 +1036,20 @@ function displayReviews(reviews, summary) {
             <div class="stars">${renderStars(r.rating)}</div>
             <h4 class="review-title">${productEscapeHTML(r.title)}</h4>
             <p class="review-text">${productEscapeHTML(r.review_text)}</p>
-            ${r.admin_response ? `
+            ${
+                r.admin_response
+                    ? `
                 <div class="admin-response">
                     <div class="admin-response-label">Response from LA VAGUE</div>
                     <p>${productEscapeHTML(r.admin_response)}</p>
                 </div>
-            ` : ''}
+            `
+                    : ''
+            }
         </div>
-    `).join('');
+    `
+        )
+        .join('');
 }
 
 function renderStars(rating) {
@@ -983,7 +1081,7 @@ function showToast(message, type = 'success') {
 window.addEventListener('componentsLoaded', initProduct);
 
 // Fix for browser back button (bfcache)
-window.addEventListener('pageshow', (event) => {
+window.addEventListener('pageshow', event => {
     console.log('[PRODUCT] pageshow event, persisted:', event.persisted);
     if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
         // Force hide skeleton and show content if we have a product

@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { buildProductStructuredData, injectProductSEO } from '../../netlify/edge-functions/product-seo.js';
+import {
+    buildProductStructuredData,
+    injectProductSEO,
+    truncateMetaDescription
+} from '../../netlify/edge-functions/product-seo.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '../..');
@@ -214,6 +218,85 @@ describe('SEO landing pages, metadata, sitemaps, and structured data', () => {
         expect(webpMatches.length).toBeGreaterThanOrEqual(10);
         for (const [, webpPath] of webpMatches) {
             expect(existsSync(resolve(rootDir, webpPath.slice(1))), `${webpPath} should exist`).toBe(true);
+        }
+    });
+
+    it('truncates long product descriptions on word boundaries, collapses double spaces, and syncs live shipping & free-delivery thresholds', () => {
+        const longDescription =
+            'Cut long, worn loose. The Signature 3/4 Shorts sit below the knee with a relaxed, baggy leg and the La Vague script running down the side loud enough to carry the fit.';
+        const truncated = truncateMetaDescription(longDescription, 158);
+        expect(truncated.length).toBeLessThanOrEqual(158);
+        expect(truncated.endsWith('...')).toBe(true);
+        expect(truncated).not.toMatch(/carry t\b/);
+
+        const product = {
+            id: 'lv-76918acc',
+            name: 'Signature  3/4 Baggy Shorts',
+            slug: 'signature-3-4-baggy-shorts',
+            category: 'bottoms',
+            price: 27000,
+            description: longDescription,
+            images: JSON.stringify([{ src: '/assets/bottoms.jpg' }]),
+            inventory: JSON.stringify({ 'Black-M': 5 })
+        };
+
+        const schema = buildProductStructuredData(product, {
+            shippingRate: 5000,
+            freeShippingThreshold: 99999
+        });
+        const productNode = schema['@graph'].find(node => node['@type'] === 'Product');
+        expect(productNode.name).toBe('Signature 3/4 Baggy Shorts');
+        expect(productNode.offers.shippingDetails.shippingRate.value).toBe('5000');
+        expect(productNode.offers.shippingDetails.deliveryTime.transitTime.minValue).toBe(3);
+        expect(productNode.offers.shippingDetails.deliveryTime.transitTime.maxValue).toBe(7);
+
+        // Products at or above the free-delivery threshold report 0 NGN shipping
+        const freeSchema = buildProductStructuredData(
+            { ...product, price: 120000 },
+            { shippingRate: 5000, freeShippingThreshold: 99999 }
+        );
+        const freeNode = freeSchema['@graph'].find(node => node['@type'] === 'Product');
+        expect(freeNode.offers.shippingDetails.shippingRate.value).toBe('0');
+
+        const html = injectProductSEO(readRootFile('product.html'), product, {
+            shippingRate: 5000,
+            freeShippingThreshold: 99999
+        });
+        expect(html).toContain('<title>Signature 3/4 Baggy Shorts | LA VAGUE</title>');
+        expect(html).toContain('<h1 class="product-title" id="productTitle">Signature 3/4 Baggy Shorts</h1>');
+        expect(html).not.toContain('carry t"');
+    });
+
+    it('keeps SERP titles/descriptions concise and publishes JSON-LD on shop, contact, shipping, and returns pages', () => {
+        const expectedSchemas = [
+            { file: 'shop.html', mainType: 'CollectionPage' },
+            { file: 'contact.html', mainType: 'ContactPage' },
+            { file: 'shipping.html', mainType: 'WebPage' },
+            { file: 'returns.html', mainType: 'WebPage' }
+        ];
+
+        for (const { file, mainType } of expectedSchemas) {
+            const html = readRootFile(file);
+            const schema = extractJsonLd(html);
+            const types = schema['@graph'].map(node => node['@type']);
+            expect(types).toContain(mainType);
+            expect(types).toContain('BreadcrumbList');
+        }
+
+        const checkedLengthPages = [
+            'index.html',
+            'shop.html',
+            'tops.html',
+            'tracksuits.html',
+            'size-guide.html',
+            'shipping.html'
+        ];
+        for (const file of checkedLengthPages) {
+            const html = readRootFile(file);
+            const title = (html.match(/<title>(.*?)<\/title>/)?.[1] || '').replace(/&amp;/g, '&');
+            const desc = (html.match(/<meta name="description" content="([^"]+)"/)?.[1] || '').replace(/&quot;/g, '"');
+            expect(title.length, `${file} title length`).toBeLessThanOrEqual(60);
+            expect(desc.length, `${file} description length`).toBeLessThanOrEqual(160);
         }
     });
 });
