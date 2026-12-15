@@ -298,5 +298,19 @@ describe('SEO landing pages, metadata, sitemaps, and structured data', () => {
             expect(title.length, `${file} title length`).toBeLessThanOrEqual(60);
             expect(desc.length, `${file} description length`).toBeLessThanOrEqual(160);
         }
+
+        for (const iconPath of [
+            'public/favicon.ico',
+            'public/favicon-32x32.png',
+            'public/favicon-48x48.png',
+            'public/favicon-192x192.png',
+            'public/apple-touch-icon.png'
+        ]) {
+            expect(existsSync(resolve(rootDir, iconPath)), `${iconPath} should exist`).toBe(true);
+        }
+        const indexHtml = readRootFile('index.html');
+        expect(indexHtml).toContain('<link rel="icon" href="/favicon.ico" sizes="any">');
+        expect(indexHtml).toContain('<link rel="icon" href="/favicon-48x48.png" sizes="48x48" type="image/png">');
+        expect(indexHtml).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">');
     });
 });
