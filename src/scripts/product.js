@@ -320,16 +320,22 @@ function updateProductSEO(product) {
     const liveSettings = window.GlobalSettings?.settings || {};
     const parsedRate = Number(liveSettings.shippingRate);
     const baseShippingRate = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate : 5000;
-    const parsedThreshold = Number(liveSettings.freeShippingThreshold);
+    const activeFreeShipping = window.GlobalSettings?.getActiveFreeShippingState?.();
     const freeThreshold =
-        liveSettings.freeShippingThreshold !== undefined &&
-        liveSettings.freeShippingThreshold !== null &&
-        Number.isFinite(parsedThreshold) &&
-        parsedThreshold >= 0
-            ? parsedThreshold
-            : 150000;
+        activeFreeShipping !== undefined
+            ? activeFreeShipping
+                ? activeFreeShipping.threshold
+                : null
+            : liveSettings.freeShippingThreshold === null || liveSettings.freeShippingThreshold === ''
+              ? null
+              : liveSettings.freeShippingThreshold !== undefined &&
+                  Number.isFinite(Number(liveSettings.freeShippingThreshold)) &&
+                  Number(liveSettings.freeShippingThreshold) >= 0
+                ? Number(liveSettings.freeShippingThreshold)
+                : null;
     const effectiveShipping =
-        freeThreshold === 0 || (Number(product.price) > 0 && Number(product.price) >= freeThreshold)
+        freeThreshold !== null &&
+        (freeThreshold === 0 || (Number(product.price) > 0 && Number(product.price) >= freeThreshold))
             ? 0
             : baseShippingRate;
 

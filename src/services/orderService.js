@@ -5,23 +5,20 @@ import { initializeTransaction } from './paymentService.js';
 import { normalizeEmail, legacyGmailDotStripped } from '../utils/sanitization.js';
 import { RESERVATION_TTL_MINUTES } from './inventory.js';
 import { normalizeShippingRates, resolveLocationShipping } from '../utils/shippingZones.js';
+import { getActiveFreeShipping } from '../utils/announcements.js';
 
 async function getCheckoutSettings() {
     const result = await query(
-        "SELECT key, value FROM settings WHERE key IN ('shippingRates', 'freeShippingThreshold')"
+        "SELECT key, value FROM settings WHERE key IN ('shippingRates', 'freeShippingThreshold', 'freeShippingEnabled', 'freeShippingStartsAt', 'freeShippingEndsAt')"
     );
     const settings = Object.fromEntries(result.rows.map(row => [row.key, row.value]));
 
-    const parseAmount = (value, fallback) => {
-        const numeric = Number(value);
-        return Number.isFinite(numeric) && numeric >= 0 ? numeric : fallback;
-    };
-
     const shippingRates = normalizeShippingRates(settings.shippingRates);
+    const activeFreeShipping = getActiveFreeShipping(settings);
 
     return {
         shippingRates,
-        freeShippingThreshold: parseAmount(settings.freeShippingThreshold, 150000)
+        freeShippingThreshold: activeFreeShipping ? activeFreeShipping.threshold : null
     };
 }
 

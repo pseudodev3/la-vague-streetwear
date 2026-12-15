@@ -105,6 +105,33 @@ describe('Location-based Nigeria shipping zones', () => {
         expect(couponFree.shippingCost).toBe(0);
         expect(couponFree.isFree).toBe(true);
     });
+
+    it('never grants free shipping when freeShippingThreshold is null or blank unless a free-shipping coupon is used', () => {
+        const disabledLagos = resolveLocationShipping({
+            shippingAddress: { state: 'LA', deliveryZone: 'lagos_core_island' },
+            subtotal: 500000,
+            freeShippingThreshold: null
+        });
+        expect(disabledLagos.shippingCost).toBe(3500);
+        expect(disabledLagos.isFree).toBe(false);
+
+        const blankInterstate = resolveLocationShipping({
+            shippingAddress: { state: 'FC' },
+            subtotal: 500000,
+            freeShippingThreshold: ''
+        });
+        expect(blankInterstate.shippingCost).toBe(5000);
+        expect(blankInterstate.isFree).toBe(false);
+
+        const disabledWithCoupon = resolveLocationShipping({
+            shippingAddress: { state: 'FC' },
+            subtotal: 25000,
+            freeShippingThreshold: null,
+            isFreeShippingCoupon: true
+        });
+        expect(disabledWithCoupon.shippingCost).toBe(0);
+        expect(disabledWithCoupon.isFree).toBe(true);
+    });
 });
 
 describe('OrderService location shipping enforcement', () => {

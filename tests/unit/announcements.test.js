@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import { getActiveAnnouncement, validateAnnouncementSettings } from '../../src/utils/announcements.js';
+import {
+    getActiveAnnouncement,
+    getActiveFreeShipping,
+    validateAnnouncementSettings,
+    validateFreeShippingSettings
+} from '../../src/utils/announcements.js';
 
 const queryMock = vi.hoisted(() => vi.fn());
 vi.mock('../../src/config/db.js', () => ({ query: queryMock, db: {}, USE_POSTGRES: false }));
@@ -163,6 +168,105 @@ describe('public announcement settings API', () => {
         const { settings } = await (await fetch(baseURL)).json();
         expect(settings.announcement).toBeNull();
         expect(settings.freeShippingThreshold).toBe(0);
+        expect(settings.freeShipping).toEqual({ threshold: 0, startsAt: '', endsAt: '' });
+    });
+
+    it('returns null freeShippingThreshold when free delivery is disabled or expired', async () => {
+        setSettings({
+            freeShippingEnabled: 'false',
+            freeShippingThreshold: '99999'
+        });
+        let body = await (await fetch(baseURL)).json();
+        expect(body.settings.freeShippingThreshold).toBeNull();
+        expect(body.settings.freeShipping).toBeNull();
+
+        setSettings({
+            freeShippingEnabled: 'true',
+            freeShippingThreshold: '99999',
+            freeShippingStartsAt: '',
+            freeShippingEndsAt: '2020-01-01T00:00:00Z'
+        });
+        body = await (await fetch(baseURL)).json();
+        expect(body.settings.freeShippingThreshold).toBeNull();
+        expect(body.settings.freeShipping).toBeNull();
+    });
+});
+
+describe('free delivery threshold scheduling', () => {
+    it('supports optional time windows, permanent thresholds, zero thresholds, and disabled state', () => {
+        // Legacy row with threshold only stays active
+        expect(getActiveFreeShipping({ freeShippingThreshold: '99999' }, now)).toEqual({
+            threshold: 99999,
+            startsAt: '',
+            endsAt: ''
+        });
+        // Explicit disable returns null
+        expect(getActiveFreeShipping({ freeShippingEnabled: 'false', freeShippingThreshold: '99999' }, now)).toBeNull();
+        // Blank threshold returns null
+        expect(getActiveFreeShipping({ freeShippingThreshold: '' }, now)).toBeNull();
+        // Scheduled future start is inactive until start
+        expect(
+            getActiveFreeShipping(
+                {
+                    freeShippingEnabled: 'true',
+                    freeShippingThreshold: '99999',
+                    freeShippingStartsAt: '2026-11-12T12:30:00Z',
+                    freeShippingEndsAt: '2026-11-12T14:00:00Z'
+                },
+                now
+            )
+        ).toBeNull();
+        // Active inside window, inactive at exact deadline
+        const promo = {
+            freeShippingEnabled: 'true',
+            freeShippingThreshold: '99999',
+            freeShippingStartsAt: '2026-11-12T11:00:00Z',
+            freeShippingEndsAt: '2026-11-12T13:00:00Z'
+        };
+        expect(getActiveFreeShipping(promo, now)).toEqual({
+            threshold: 99999,
+            startsAt: '2026-11-12T11:00:00.000Z',
+            endsAt: '2026-11-12T13:00:00.000Z'
+        });
+        expect(getActiveFreeShipping(promo, Date.parse(promo.freeShippingEndsAt))).toBeNull();
+    });
+
+    it('validates free delivery schedules and allows disabling an expired draft', () => {
+        expect(() =>
+            validateFreeShippingSettings(
+                {
+                    freeShippingEnabled: 'true',
+                    freeShippingThreshold: '99999',
+                    freeShippingEndsAt: '2026-11-12T11:00:00Z'
+                },
+                now
+            )
+        ).toThrow('future');
+        expect(() =>
+            validateFreeShippingSettings(
+                {
+                    freeShippingEnabled: 'true',
+                    freeShippingThreshold: '99999',
+                    freeShippingStartsAt: '2026-11-12T14:00:00Z',
+                    freeShippingEndsAt: '2026-11-12T13:00:00Z'
+                },
+                now
+            )
+        ).toThrow('after');
+        expect(() =>
+            validateFreeShippingSettings({ freeShippingEnabled: 'true', freeShippingThreshold: '' }, now)
+        ).toThrow('amount');
+        // Disabling an expired draft succeeds without wiping the draft
+        const disabled = validateFreeShippingSettings(
+            {
+                freeShippingEnabled: 'false',
+                freeShippingThreshold: '99999',
+                freeShippingEndsAt: '2026-11-12T11:00:00Z'
+            },
+            now
+        );
+        expect(disabled.freeShippingEnabled).toBe('false');
+        expect(disabled.freeShippingThreshold).toBe('99999');
     });
 });
 

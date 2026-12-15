@@ -451,6 +451,12 @@ function updateAnnouncementRequirements() {
     document.getElementById('settingAnnouncementEndsAt').required = enabled;
 }
 
+function updateFreeShippingRequirements() {
+    const enabled = Boolean(document.getElementById('settingFreeShippingEnabled')?.checked);
+    const thresholdEl = document.getElementById('settingFreeShipping');
+    if (thresholdEl) thresholdEl.required = enabled;
+}
+
 function updatePasswordStatusNotice(customConfigured) {
     const statusEl = document.getElementById('adminPasswordStatus');
     if (!statusEl) return;
@@ -497,11 +503,30 @@ async function loadSettings() {
         const notifyLowStockEl = document.getElementById('settingLowStockEmail');
         if (notifyNewOrderEl) notifyNewOrderEl.checked = settings.notifyNewOrderEmail !== 'false';
         if (notifyLowStockEl) notifyLowStockEl.checked = settings.notifyLowStockEmail !== 'false';
+        const freeShippingEnabledEl = document.getElementById('settingFreeShippingEnabled');
+        const freeShippingStartsAtEl = document.getElementById('settingFreeShippingStartsAt');
+        const freeShippingEndsAtEl = document.getElementById('settingFreeShippingEndsAt');
+        if (freeShippingEnabledEl) {
+            if (settings.freeShippingEnabled === 'false') {
+                freeShippingEnabledEl.checked = false;
+            } else if (settings.freeShippingEnabled === 'true') {
+                freeShippingEnabledEl.checked = true;
+            } else {
+                freeShippingEnabledEl.checked =
+                    settings.freeShippingThreshold !== '' && settings.freeShippingThreshold !== null;
+            }
+        }
         if (freeShipping) {
             freeShipping.value =
-                settings.freeShippingThreshold !== undefined && settings.freeShippingThreshold !== ''
-                    ? settings.freeShippingThreshold
+                settings.freeShippingThreshold !== undefined && settings.freeShippingThreshold !== null
+                    ? String(settings.freeShippingThreshold)
                     : '150000';
+        }
+        if (freeShippingStartsAtEl) {
+            freeShippingStartsAtEl.value = localDateTimeInput(settings.freeShippingStartsAt);
+        }
+        if (freeShippingEndsAtEl) {
+            freeShippingEndsAtEl.value = localDateTimeInput(settings.freeShippingEndsAt);
         }
         Object.entries(rateInputs).forEach(([zoneKey, inputEl]) => {
             if (!inputEl) return;
@@ -541,6 +566,7 @@ async function loadSettings() {
         }
 
         updateAnnouncementRequirements();
+        updateFreeShippingRequirements();
     } catch (error) {
         console.error('Failed to load settings:', error);
         showToast('Failed to load settings', 'error');
@@ -3073,7 +3099,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document
             .getElementById('settingAnnouncementEnabled')
             .addEventListener('change', updateAnnouncementRequirements);
+        document
+            .getElementById('settingFreeShippingEnabled')
+            ?.addEventListener('change', updateFreeShippingRequirements);
         updateAnnouncementRequirements();
+        updateFreeShippingRequirements();
         settingsForm.addEventListener('submit', async e => {
             e.preventDefault();
             const announcementEnabled = document.getElementById('settingAnnouncementEnabled').checked;
@@ -3085,6 +3115,31 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (start && end && new Date(start).getTime() >= new Date(end).getTime()) {
                 showToast('The announcement must end after it starts', 'error');
+                return;
+            }
+
+            const freeShippingEnabled = document.getElementById('settingFreeShippingEnabled')?.checked ?? true;
+            const rawFreeShipping = document.getElementById('settingFreeShipping')?.value?.trim() ?? '';
+            const freeShippingStart = document.getElementById('settingFreeShippingStartsAt')?.value || '';
+            const freeShippingEnd = document.getElementById('settingFreeShippingEndsAt')?.value || '';
+            const parsedFreeShipping = rawFreeShipping === '' ? null : Number.parseInt(rawFreeShipping, 10);
+            if (
+                freeShippingEnabled &&
+                (parsedFreeShipping === null || !Number.isFinite(parsedFreeShipping) || parsedFreeShipping < 0)
+            ) {
+                showToast('Enter a valid free delivery amount (0 or higher)', 'error');
+                return;
+            }
+            if (freeShippingEnabled && freeShippingEnd && new Date(freeShippingEnd).getTime() <= Date.now()) {
+                showToast('Choose a future end date for free delivery (or leave it blank)', 'error');
+                return;
+            }
+            if (
+                freeShippingStart &&
+                freeShippingEnd &&
+                new Date(freeShippingStart).getTime() >= new Date(freeShippingEnd).getTime()
+            ) {
+                showToast('Free delivery must end after it starts', 'error');
                 return;
             }
 
@@ -3119,7 +3174,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const settings = {
                 storeName: document.getElementById('settingStoreName')?.value,
                 supportEmail: document.getElementById('settingSupportEmail')?.value?.trim() || 'lavaguewears@gmail.com',
-                freeShippingThreshold: String(parseSettingInt('settingFreeShipping', 150000)),
+                freeShippingEnabled: String(freeShippingEnabled),
+                freeShippingThreshold:
+                    parsedFreeShipping !== null && Number.isFinite(parsedFreeShipping) && parsedFreeShipping >= 0
+                        ? String(parsedFreeShipping)
+                        : '',
+                freeShippingStartsAt: freeShippingStart ? new Date(freeShippingStart).toISOString() : '',
+                freeShippingEndsAt: freeShippingEnd ? new Date(freeShippingEnd).toISOString() : '',
                 shippingRates,
                 notifyNewOrderEmail: String(notifyNewOrderEmail),
                 notifyLowStockEmail: String(notifyLowStockEmail),

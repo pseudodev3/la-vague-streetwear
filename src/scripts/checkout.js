@@ -62,9 +62,29 @@ const state = {
     isFreeShippingCoupon: false,
     settings: {
         shippingRates: { ...DEFAULT_SHIPPING_RATES },
-        freeShippingThreshold: 150000
+        freeShippingThreshold: null,
+        freeShipping: null
     }
 };
+
+let freeShippingExpiryTimer = null;
+
+function isFreeShippingThresholdMet(subtotal) {
+    const promo = state.settings.freeShipping;
+    if (promo && typeof promo === 'object') {
+        const now = Date.now();
+        const startsAt = promo.startsAt ? Date.parse(promo.startsAt) : 0;
+        const endsAt = promo.endsAt ? Date.parse(promo.endsAt) : Infinity;
+        if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || startsAt > now || now >= endsAt) {
+            return false;
+        }
+        const threshold = Number(promo.threshold);
+        return Number.isFinite(threshold) && threshold >= 0 && (threshold === 0 || subtotal >= threshold);
+    }
+    const threshold = state.settings.freeShippingThreshold;
+    if (threshold === null || threshold === undefined || threshold === '') return false;
+    return threshold === 0 || subtotal >= threshold;
+}
 
 let elements = {};
 
@@ -202,10 +222,7 @@ function syncLagosAreaVisibility() {
 
 function refreshLagosAreaOptions(subtotal) {
     if (!elements.deliveryZone) return;
-    const qualifiesFree =
-        state.isFreeShippingCoupon ||
-        state.settings.freeShippingThreshold === 0 ||
-        subtotal >= state.settings.freeShippingThreshold;
+    const qualifiesFree = state.isFreeShippingCoupon || isFreeShippingThresholdMet(subtotal);
     Array.from(elements.deliveryZone.options).forEach(option => {
         const zone = lagosZoneMap[option.value];
         if (!zone) return;
@@ -218,10 +235,7 @@ function refreshLagosAreaOptions(subtotal) {
 function updateShippingState() {
     const subtotal = state.cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
     const selectedState = String(elements.stateSelect?.value || '').trim();
-    const qualifiesForFree =
-        state.isFreeShippingCoupon ||
-        state.settings.freeShippingThreshold === 0 ||
-        subtotal >= state.settings.freeShippingThreshold;
+    const qualifiesForFree = state.isFreeShippingCoupon || isFreeShippingThresholdMet(subtotal);
 
     if (!selectedState) {
         state.shippingResolved = false;
@@ -321,7 +335,35 @@ async function loadSettings() {
             normalizedRates[key] = parseAmount(incomingRates[key], fallbackRate);
         });
         state.settings.shippingRates = normalizedRates;
-        state.settings.freeShippingThreshold = parseAmount(data.settings.freeShippingThreshold, 150000);
+        const incomingFreeShipping = data.settings.freeShipping;
+        const rawThreshold = data.settings.freeShippingThreshold;
+        if (incomingFreeShipping === null || rawThreshold === null || rawThreshold === '') {
+            state.settings.freeShipping = null;
+            state.settings.freeShippingThreshold = null;
+        } else if (incomingFreeShipping && typeof incomingFreeShipping === 'object') {
+            state.settings.freeShipping = incomingFreeShipping;
+            state.settings.freeShippingThreshold = parseAmount(incomingFreeShipping.threshold, null);
+        } else if (rawThreshold !== undefined) {
+            state.settings.freeShipping = null;
+            state.settings.freeShippingThreshold = parseAmount(rawThreshold, null);
+        } else {
+            state.settings.freeShipping = null;
+            state.settings.freeShippingThreshold = null;
+        }
+
+        window.clearTimeout(freeShippingExpiryTimer);
+        if (state.settings.freeShipping?.endsAt) {
+            const remaining = Date.parse(state.settings.freeShipping.endsAt) - Date.now();
+            if (Number.isFinite(remaining) && remaining > 0) {
+                freeShippingExpiryTimer = window.setTimeout(
+                    () => {
+                        updateShippingState();
+                        render();
+                    },
+                    Math.min(remaining + 1, 2147483647)
+                );
+            }
+        }
     } catch (error) {
         console.error('[CHECKOUT] Failed to load settings:', error);
     }

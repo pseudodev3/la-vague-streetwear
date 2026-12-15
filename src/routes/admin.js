@@ -14,7 +14,12 @@ import {
     validateAdminPasswordChange
 } from '../middleware/validation.js';
 import { upload, validateUploadedImages } from '../middleware/upload.js';
-import { campaignKeys, validateAnnouncementSettings } from '../utils/announcements.js';
+import {
+    campaignKeys,
+    freeShippingKeys,
+    validateAnnouncementSettings,
+    validateFreeShippingSettings
+} from '../utils/announcements.js';
 import {
     sendOrderConfirmation,
     sendOrderStatusUpdate,
@@ -617,13 +622,29 @@ export default function (productService, inventoryService) {
                     throw new APIError(error.message, 400, 'VALIDATION_ERROR');
                 }
             }
-            if (campaignKeys.some(key => Object.hasOwn(safeSettings, key))) {
+            const needsExisting =
+                campaignKeys.some(key => Object.hasOwn(safeSettings, key)) ||
+                freeShippingKeys.some(key => Object.hasOwn(safeSettings, key));
+            let existing = null;
+            if (needsExisting) {
                 const result = await query('SELECT * FROM settings');
-                const existing = Object.fromEntries(result.rows.map(row => [row.key, row.value]));
+                existing = Object.fromEntries(result.rows.map(row => [row.key, row.value]));
+            }
+            if (campaignKeys.some(key => Object.hasOwn(safeSettings, key))) {
                 try {
                     settingsToSave = {
                         ...settingsToSave,
                         ...validateAnnouncementSettings({ ...existing, ...safeSettings })
+                    };
+                } catch (error) {
+                    throw new APIError(error.message, 400, 'VALIDATION_ERROR');
+                }
+            }
+            if (freeShippingKeys.some(key => Object.hasOwn(safeSettings, key))) {
+                try {
+                    settingsToSave = {
+                        ...settingsToSave,
+                        ...validateFreeShippingSettings({ ...existing, ...safeSettings })
                     };
                 } catch (error) {
                     throw new APIError(error.message, 400, 'VALIDATION_ERROR');

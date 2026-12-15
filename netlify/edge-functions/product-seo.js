@@ -87,15 +87,17 @@ export function buildProductStructuredData(product, options = {}) {
     const baseShippingRate = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate : 5000;
     const parsedThreshold = Number(options.freeShippingThreshold);
     const freeShippingThreshold =
-        options.freeShippingThreshold !== undefined &&
-        options.freeShippingThreshold !== null &&
-        Number.isFinite(parsedThreshold) &&
-        parsedThreshold >= 0
-            ? parsedThreshold
-            : 150000;
+        options.freeShippingThreshold === null || options.freeShippingThreshold === ''
+            ? null
+            : options.freeShippingThreshold === undefined
+              ? 150000
+              : Number.isFinite(parsedThreshold) && parsedThreshold >= 0
+                ? parsedThreshold
+                : null;
     const productPrice = Number(product.price) || 0;
     const shippingRate =
-        freeShippingThreshold === 0 || (productPrice > 0 && productPrice >= freeShippingThreshold)
+        freeShippingThreshold !== null &&
+        (freeShippingThreshold === 0 || (productPrice > 0 && productPrice >= freeShippingThreshold))
             ? 0
             : baseShippingRate;
     const productName = normalizeText(product.name);
