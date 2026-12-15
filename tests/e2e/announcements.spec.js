@@ -27,50 +27,72 @@ test.describe('Store announcements', () => {
         await expect(page.locator('.lv-top-bar-content')).toHaveText('');
         // The body carries the no-announcement class so the nav lifts to top:0.
         await expect(page.locator('body')).toHaveClass(/\bno-announcement\b/);
-        await expect(page.locator('[data-campaign-message]').first()).toHaveText('PREMIUM STREETWEAR. LIMITED RUNS.');
+        const sourceGroup = page.locator('.marquee-group:not([data-marquee-clone="true"])').first();
+        await expect(sourceGroup).toContainText('PREMIUM STREETWEAR. LIMITED RUNS.');
+        await expect(sourceGroup.locator('.dynamic-free-shipping')).toBeVisible();
+        await expect(sourceGroup.locator('.dynamic-free-shipping')).toContainText('150,000');
         await expect(page).toHaveTitle('LA VAGUE Official Website | Nigerian Streetwear & Tees');
         await expect(page.locator('body')).not.toContainText('NEW DROP AVAILABLE NOW');
     });
 
-    test('shows an active campaign, then expires it without a reload', async ({ page }) => {
+    test('shows an active campaign in the top banner without removing PREMIUM STREETWEAR from the ticker, then expires it', async ({
+        page
+    }) => {
         await mockAnnouncement(page, campaign);
         await page.goto('/');
-        // Active campaign -> bar visible, class removed, message rendered.
+        // Active campaign -> red top bar shows campaign; homepage ticker keeps brand copy untouched.
         await expect(page.locator('.lv-top-bar')).toBeVisible();
         await expect(page.locator('body')).not.toHaveClass(/\bno-announcement\b/);
         await expect(page.locator('.lv-top-bar-content')).toHaveText(campaign.message);
-        await expect(page.locator('[data-campaign-message]').first()).toHaveText(campaign.message);
+        const sourceGroup = page.locator('.marquee-group:not([data-marquee-clone="true"])').first();
+        await expect(sourceGroup).toContainText('PREMIUM STREETWEAR. LIMITED RUNS.');
+        await expect(sourceGroup).not.toContainText(campaign.message);
 
         await page.clock.fastForward(60 * 60 * 1000 + 1);
-        // Expired -> bar hidden again, content emptied, class restored.
+        // Expired -> bar hidden again, content emptied, class restored; ticker still intact.
         await expect(page.locator('.lv-top-bar')).toBeHidden();
         await expect(page.locator('body')).toHaveClass(/\bno-announcement\b/);
         await expect(page.locator('.lv-top-bar-content')).toHaveText('');
-        await expect(page.locator('[data-campaign-message]').first()).toHaveText('PREMIUM STREETWEAR. LIMITED RUNS.');
+        await expect(sourceGroup).toContainText('PREMIUM STREETWEAR. LIMITED RUNS.');
     });
 
-    test('deduplicates free-delivery ticker item when campaign already announces free delivery', async ({ page }) => {
-        const freeDeliveryCampaign = {
-            message: 'FREE DELIVERY ON ORDERS ABOVE ₦99,999',
-            startsAt: '2030-01-01T11:00:00Z',
-            endsAt: '2030-01-01T13:00:00Z'
-        };
-        await mockAnnouncement(page, freeDeliveryCampaign, { freeShippingThreshold: 99999 });
+    test('hides free delivery from the ticker when disabled while keeping PREMIUM STREETWEAR and the red banner', async ({
+        page
+    }) => {
+        await mockAnnouncement(page, campaign, { freeShippingThreshold: null, freeShipping: null });
         await page.goto('/');
 
         await expect(page.locator('.lv-top-bar')).toBeVisible();
-        await expect(page.locator('.lv-top-bar-content')).toHaveText(freeDeliveryCampaign.message);
+        await expect(page.locator('.lv-top-bar-content')).toHaveText(campaign.message);
 
         const sourceGroup = page.locator('.marquee-group:not([data-marquee-clone="true"])').first();
-        await expect(sourceGroup.locator('[data-campaign-message]')).toHaveText(freeDeliveryCampaign.message);
+        await expect(sourceGroup).toContainText('PREMIUM STREETWEAR. LIMITED RUNS.');
+        await expect(sourceGroup).toContainText('LIMITED EDITION PIECES');
         await expect(sourceGroup.locator('.dynamic-free-shipping')).toBeHidden();
+    });
 
-        // Once the campaign expires, the default free-delivery ticker slot returns.
-        await page.clock.fastForward(60 * 60 * 1000 + 1);
-        await expect(page.locator('.lv-top-bar')).toBeHidden();
-        await expect(sourceGroup.locator('[data-campaign-message]')).toHaveText('PREMIUM STREETWEAR. LIMITED RUNS.');
+    test('shows a time-limited free delivery threshold in the ticker and hides it automatically when expired', async ({
+        page
+    }) => {
+        await mockAnnouncement(page, null, {
+            freeShippingThreshold: 99999,
+            freeShipping: {
+                threshold: 99999,
+                startsAt: '2030-01-01T11:00:00Z',
+                endsAt: '2030-01-01T13:00:00Z'
+            }
+        });
+        await page.goto('/');
+
+        const sourceGroup = page.locator('.marquee-group:not([data-marquee-clone="true"])').first();
+        await expect(sourceGroup).toContainText('PREMIUM STREETWEAR. LIMITED RUNS.');
         await expect(sourceGroup.locator('.dynamic-free-shipping')).toBeVisible();
         await expect(sourceGroup.locator('.dynamic-free-shipping')).toContainText('99,999');
+
+        await page.clock.fastForward(60 * 60 * 1000 + 1);
+        await expect(sourceGroup.locator('.dynamic-free-shipping')).toBeHidden();
+        await expect(sourceGroup).toContainText('PREMIUM STREETWEAR. LIMITED RUNS.');
+        await expect(sourceGroup).toContainText('LIMITED EDITION PIECES');
     });
 
     test('picks up a newly active campaign on an already open page', async ({ page }) => {
@@ -221,10 +243,25 @@ test('admin can save and disable a scheduled announcement using local dates', as
     await expect(page.locator('#settingAnnouncementEnabled')).toBeChecked();
     await expect(page.locator('#settingAnnouncementEndsAt')).toHaveValue('2030-01-03T12:00');
     await page.locator('#settingAnnouncementEnabled').uncheck();
+    await page.locator('#settingFreeShippingEnabled').check();
+    await page.locator('#settingFreeShipping').fill('99999');
+    await page.locator('#settingFreeShippingEndsAt').fill('2030-01-05T18:00');
     const disabled = page.waitForResponse(
         response => response.url().endsWith('/api/admin/settings') && response.request().method() === 'POST'
     );
     await page.locator('#settingsForm button[type="submit"]').click();
     await disabled;
     expect(stored.announcementEnabled).toBe('false');
+    expect(stored.freeShippingEnabled).toBe('true');
+    expect(stored.freeShippingThreshold).toBe('99999');
+    expect(stored.freeShippingEndsAt).toMatch(/^2030-01-05T/);
+
+    // Disable free shipping and confirm it saves cleanly without removing the draft
+    await page.locator('#settingFreeShippingEnabled').uncheck();
+    const disableFreeShip = page.waitForResponse(
+        response => response.url().endsWith('/api/admin/settings') && response.request().method() === 'POST'
+    );
+    await page.locator('#settingsForm button[type="submit"]').click();
+    await disableFreeShip;
+    expect(stored.freeShippingEnabled).toBe('false');
 });

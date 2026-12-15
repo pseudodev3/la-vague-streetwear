@@ -561,17 +561,39 @@
                                     </div>
                                 </div>
                                 <div class="settings-card-body">
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="settingFreeShipping">Free Delivery Above (₦)</label>
-                                            <input type="number" id="settingFreeShipping" class="input" min="0" inputmode="numeric" value="150000">
-                                            <small class="settings-field-hint">Orders at or above this subtotal ship free nationwide. Enter 0 for free delivery on all orders.</small>
+                                    <div class="settings-subcard">
+                                        <div class="settings-toggle-row">
+                                            <label class="settings-toggle-copy" for="settingFreeShippingEnabled">
+                                                <span class="settings-toggle-title">Free Delivery Threshold</span>
+                                                <span class="settings-toggle-desc">Applies ₦0 delivery at checkout and displays in the homepage ticker while active. Turn off to remove free delivery from both.</span>
+                                            </label>
+                                            <input type="checkbox" id="settingFreeShippingEnabled" class="settings-switch" checked>
                                         </div>
-                                        <div class="form-group">
-                                            <label for="settingRateInterstate">Interstate Flat Fee (₦)</label>
-                                            <input type="number" id="settingRateInterstate" class="input" min="0" inputmode="numeric" value="5000">
-                                            <small class="settings-field-hint">Applies to all 35 states outside Lagos plus FCT (5-7 business days).</small>
+                                        <div class="settings-subcard-fields">
+                                            <div class="form-group">
+                                                <label for="settingFreeShipping">Free Delivery Above (₦)</label>
+                                                <input type="number" id="settingFreeShipping" class="input" min="0" inputmode="numeric" value="150000">
+                                                <small class="settings-field-hint">Orders at or above this subtotal ship free nationwide. Enter 0 for free delivery on all orders.</small>
+                                            </div>
+                                            <div class="form-row">
+                                                <div class="form-group">
+                                                    <label for="settingFreeShippingStartsAt">Start Date (optional)</label>
+                                                    <input type="datetime-local" id="settingFreeShippingStartsAt" class="input">
+                                                    <small class="settings-field-hint">Leave blank to go live right away.</small>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="settingFreeShippingEndsAt">End Date (optional)</label>
+                                                    <input type="datetime-local" id="settingFreeShippingEndsAt" class="input">
+                                                    <small class="settings-field-hint">Leave blank to keep on until turned off, or set a time limit to stop automatically.</small>
+                                                </div>
+                                            </div>
                                         </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="settingRateInterstate">Interstate Flat Fee (₦)</label>
+                                        <input type="number" id="settingRateInterstate" class="input" min="0" inputmode="numeric" value="5000">
+                                        <small class="settings-field-hint">Applies to all 35 states outside Lagos plus FCT (5-7 business days).</small>
                                     </div>
 
                                     <div class="settings-subgroup-header">
@@ -626,7 +648,7 @@
                                         <div class="settings-toggle-row">
                                             <label class="settings-toggle-copy" for="settingAnnouncementEnabled">
                                                 <span class="settings-toggle-title">Top Announcement Banner</span>
-                                                <span class="settings-toggle-desc">Displays a red banner at the top of every page and updates the homepage ticker during scheduled dates.</span>
+                                                <span class="settings-toggle-desc">Displays a standalone red promo banner at the top of every page during scheduled dates. Does not change the homepage ticker.</span>
                                             </label>
                                             <input type="checkbox" id="settingAnnouncementEnabled" class="settings-switch">
                                         </div>
@@ -1149,6 +1171,6 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <script defer src="src/scripts/admin.js?v=11.0"></script>
+    <script defer src="src/scripts/admin.js?v=11.1"></script>
 </body>
 </html>

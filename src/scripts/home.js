@@ -114,7 +114,13 @@ function initMarquee() {
     }
 
     marqueeMutationObserver = new MutationObserver(rebuild);
-    marqueeMutationObserver.observe(source, { childList: true, subtree: true, characterData: true });
+    marqueeMutationObserver.observe(source, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['hidden']
+    });
 }
 
 function initLookbookMotion() {

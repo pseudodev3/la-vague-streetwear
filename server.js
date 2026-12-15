@@ -19,6 +19,7 @@ import orderRoutes from './src/routes/orders.js';
 import gdprRoutes from './src/routes/gdpr.js';
 import configRoutes, { getSettingsMap, requirePrelaunchUnlocked } from './src/routes/config.js';
 import { normalizeShippingRates } from './src/utils/shippingZones.js';
+import { getActiveFreeShipping } from './src/utils/announcements.js';
 import paymentRoutes from './src/routes/payment.js';
 import adminRoutes from './src/routes/admin.js';
 
@@ -300,9 +301,8 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
 
         const shippingRates = normalizeShippingRates(settings.shippingRates, settings.shippingRate);
         const standardShippingRate = shippingRates.interstate;
-        const parsedThreshold = Number.parseInt(settings.freeShippingThreshold, 10);
-        const freeShippingThreshold =
-            Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 150000;
+        const activeFreeShipping = getActiveFreeShipping(settings);
+        const freeShippingThreshold = activeFreeShipping ? activeFreeShipping.threshold : null;
 
         const itemsXml = productsRes.rows
             .filter(product => product.slug && product.name && Number(product.price) > 0)
@@ -337,7 +337,9 @@ app.get('/api/google-shopping-feed.xml', async (req, res, next) => {
                 const hasSale = compareAtNum > priceNum;
                 const regularPrice = hasSale ? compareAtNum : priceNum;
                 const itemShippingRate =
-                    freeShippingThreshold === 0 || priceNum >= freeShippingThreshold ? 0 : standardShippingRate;
+                    freeShippingThreshold !== null && (freeShippingThreshold === 0 || priceNum >= freeShippingThreshold)
+                        ? 0
+                        : standardShippingRate;
 
                 const description = String(
                     product.description || `${cleanName} - official LA VAGUE streetwear crafted in Nigeria.`

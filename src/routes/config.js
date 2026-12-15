@@ -6,7 +6,7 @@ import { csrfProtection } from '../middleware/csrf.js';
 import { query } from '../config/db.js';
 import { validateContactForm } from '../middleware/validation.js';
 import { sendContactNotification } from '../../email-templates/index.js';
-import { getActiveAnnouncement } from '../utils/announcements.js';
+import { getActiveAnnouncement, getActiveFreeShipping } from '../utils/announcements.js';
 import { cacheService } from '../utils/cache.js';
 import { SHIPPING_ZONES, normalizeShippingRates, getMinLagosRate } from '../utils/shippingZones.js';
 
@@ -128,12 +128,9 @@ router.get(
     asyncHandler(async (req, res) => {
         const settings = await getSettingsMap();
 
-        const amount = (value, fallback) => {
-            const parsed = Number.parseInt(value, 10);
-            return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
-        };
         const shippingRates = normalizeShippingRates(settings.shippingRates);
         const minLagosShippingRate = getMinLagosRate(shippingRates);
+        const activeFreeShipping = getActiveFreeShipping(settings);
         const locked = isPrelaunchLocked(settings);
         if (locked) {
             res.set('Cache-Control', 'private, no-store');
@@ -151,7 +148,8 @@ router.get(
                 minLagosShippingRate,
                 shippingRates,
                 shippingZones: SHIPPING_ZONES,
-                freeShippingThreshold: amount(settings.freeShippingThreshold, 150000),
+                freeShippingThreshold: activeFreeShipping ? activeFreeShipping.threshold : null,
+                freeShipping: activeFreeShipping,
                 storeName: settings.storeName || 'LA VAGUE',
                 announcement: getActiveAnnouncement(settings),
                 launchCountdown: {

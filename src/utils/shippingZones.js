@@ -158,11 +158,19 @@ export function resolveLocationShipping({
     const rates = normalizeShippingRates(shippingRates);
     const state = String(shippingAddress?.state || '').trim();
     const numericSubtotal = Math.max(0, Number(subtotal) || 0);
-    const numericThreshold = Number.isFinite(Number(freeShippingThreshold))
-        ? Math.max(0, Number(freeShippingThreshold))
-        : 150000;
+    // null or '' explicitly indicates free-shipping threshold is disabled/expired.
+    // undefined retains the legacy 150000 default for callers that omit the option.
+    const numericThreshold =
+        freeShippingThreshold === null || freeShippingThreshold === ''
+            ? null
+            : freeShippingThreshold === undefined
+              ? 150000
+              : Number.isFinite(Number(freeShippingThreshold)) && Number(freeShippingThreshold) >= 0
+                ? Math.max(0, Number(freeShippingThreshold))
+                : null;
     const qualifiesForFree =
-        Boolean(isFreeShippingCoupon) || numericThreshold === 0 || numericSubtotal >= numericThreshold;
+        Boolean(isFreeShippingCoupon) ||
+        (numericThreshold !== null && (numericThreshold === 0 || numericSubtotal >= numericThreshold));
 
     if (!state) {
         return {

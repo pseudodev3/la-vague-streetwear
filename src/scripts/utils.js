@@ -512,7 +512,8 @@ const CSRFProtection = {
 const GlobalSettings = {
     cacheKey: 'laVagueStoreSettings',
     settings: {
-        freeShippingThreshold: 150000,
+        freeShippingThreshold: null,
+        freeShipping: null,
         shippingRate: 5000,
         minLagosShippingRate: 3500,
         shippingRates: {
@@ -527,13 +528,51 @@ const GlobalSettings = {
         announcement: null
     },
 
+    getActiveFreeShippingState(now = Date.now()) {
+        const promo = this.settings.freeShipping;
+        if (promo && typeof promo === 'object') {
+            const threshold = Number(promo.threshold);
+            if (!Number.isFinite(threshold) || threshold < 0) return null;
+            const startsAt = promo.startsAt ? Date.parse(promo.startsAt) : 0;
+            const endsAt = promo.endsAt ? Date.parse(promo.endsAt) : Infinity;
+            if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt)) return null;
+            if (startsAt > now || now >= endsAt) return null;
+            return { threshold, startsAt: promo.startsAt || '', endsAt: promo.endsAt || '' };
+        }
+        if (promo === null) {
+            return null;
+        }
+        const rawThreshold = this.settings.freeShippingThreshold;
+        if (rawThreshold === null || rawThreshold === undefined || rawThreshold === '') {
+            return null;
+        }
+        const threshold = Number(rawThreshold);
+        if (!Number.isFinite(threshold) || threshold < 0) return null;
+        return { threshold, startsAt: '', endsAt: '' };
+    },
+
     hydrateCachedSettings() {
         try {
             const cached = JSON.parse(localStorage.getItem(this.cacheKey) || 'null');
             if (cached && typeof cached === 'object') {
                 // A campaign may have been disabled since the last visit. Only
-                // fresh API data can enable one; cached shipping remains useful.
-                this.settings = { ...this.settings, ...cached, announcement: null };
+                // fresh API data can enable one; cached shipping remains useful
+                // unless its scheduled end date has already passed.
+                const next = { ...this.settings, ...cached, announcement: null };
+                if (next.freeShipping && typeof next.freeShipping === 'object') {
+                    const endsAt = next.freeShipping.endsAt ? Date.parse(next.freeShipping.endsAt) : Infinity;
+                    const startsAt = next.freeShipping.startsAt ? Date.parse(next.freeShipping.startsAt) : 0;
+                    if (
+                        !Number.isFinite(endsAt) ||
+                        !Number.isFinite(startsAt) ||
+                        startsAt > Date.now() ||
+                        Date.now() >= endsAt
+                    ) {
+                        next.freeShipping = null;
+                        next.freeShippingThreshold = null;
+                    }
+                }
+                this.settings = next;
             }
         } catch {
             localStorage.removeItem(this.cacheKey);
@@ -546,13 +585,13 @@ const GlobalSettings = {
         this.hydrateCachedSettings();
         this.updateDynamicElements();
         const refreshVisiblePage = () => {
-            this.updateAnnouncements();
+            this.updateDynamicElements();
             if (!document.hidden) this.refreshSettings();
         };
         document.addEventListener('visibilitychange', refreshVisiblePage);
         window.addEventListener('focus', refreshVisiblePage);
         await this.refreshSettings();
-        // A scheduled campaign can become active while someone keeps a page open.
+        // A scheduled campaign or free-delivery window can change while a page stays open.
         this.refreshTimer = window.setInterval(() => {
             if (!document.hidden) this.refreshSettings();
         }, 60000);
@@ -593,7 +632,13 @@ const GlobalSettings = {
         try {
             const data = await this.fetchSettingsData({ force: true });
             if (data && data.success && data.settings) {
-                this.settings = { ...this.settings, ...data.settings };
+                const incoming = { ...data.settings };
+                // When an API/mock omits `freeShipping` but sends a concrete threshold,
+                // avoid keeping a stale `freeShipping: null` from an earlier state.
+                if (!Object.hasOwn(incoming, 'freeShipping') && Object.hasOwn(incoming, 'freeShippingThreshold')) {
+                    incoming.freeShipping = undefined;
+                }
+                this.settings = { ...this.settings, ...incoming };
                 localStorage.setItem(this.cacheKey, JSON.stringify(this.settings));
             }
         } catch (error) {
@@ -606,7 +651,9 @@ const GlobalSettings = {
     },
 
     updateDynamicElements() {
-        const { freeShippingThreshold, shippingRate, minLagosShippingRate, shippingRates } = this.settings;
+        window.clearTimeout(this.freeShippingTimer);
+        const { shippingRate, minLagosShippingRate, shippingRates } = this.settings;
+        const activeFreeShipping = this.getActiveFreeShippingState();
         const format = value =>
             window.CurrencyConfig ? window.CurrencyConfig.formatPrice(value) : `₦${Number(value).toLocaleString()}`;
         const interstateRate =
@@ -632,16 +679,79 @@ const GlobalSettings = {
               : 3500;
 
         document.querySelectorAll('.dynamic-free-shipping').forEach(element => {
+            // The top red announcement bar is owned exclusively by updateAnnouncements().
+            if (element.closest('.lv-top-bar, .announcement-bar')) return;
+
+            const isMarquee = Boolean(element.closest('.marquee'));
+            const isProductMeta = element.classList.contains('product-free-shipping');
+            const isFaqAnswer = Boolean(element.closest('.faq-answer'));
+
+            if (!activeFreeShipping) {
+                if (isMarquee) {
+                    if (!element.hidden) element.hidden = true;
+                    const trailingDot = element.nextElementSibling;
+                    if (trailingDot && trailingDot.classList.contains('marquee-dot') && !trailingDot.hidden) {
+                        trailingDot.hidden = true;
+                    }
+                    return;
+                }
+                if (isProductMeta) {
+                    const metaItem = element.closest('.meta-item');
+                    if (metaItem && !metaItem.hidden) metaItem.hidden = true;
+                    return;
+                }
+                if (isFaqAnswer) {
+                    const fallbackCopy =
+                        'Delivery fees are calculated by location at checkout. Watch our top banner for limited-time free delivery promotions.';
+                    if (element.textContent !== fallbackCopy) element.textContent = fallbackCopy;
+                    return;
+                }
+                if (!element.hidden) element.hidden = true;
+                return;
+            }
+
+            const threshold = activeFreeShipping.threshold;
             const message =
-                Number(freeShippingThreshold) === 0
-                    ? element.classList.contains('product-free-shipping')
+                threshold === 0
+                    ? isProductMeta
                         ? 'Free delivery on all orders'
-                        : 'FREE DELIVERY ON ALL ORDERS'
-                    : element.classList.contains('product-free-shipping')
-                      ? `Free delivery on orders over ${format(freeShippingThreshold)}`
-                      : `FREE DELIVERY ON ORDERS OVER ${format(freeShippingThreshold)}`;
+                        : isFaqAnswer
+                          ? 'Free delivery on all orders nationwide.'
+                          : 'FREE DELIVERY ON ALL ORDERS'
+                    : isProductMeta
+                      ? `Free delivery on orders over ${format(threshold)}`
+                      : isFaqAnswer
+                        ? `Free delivery on orders over ${format(threshold)} nationwide.`
+                        : `FREE DELIVERY ON ORDERS OVER ${format(threshold)}`;
+
             if (element.textContent !== message) element.textContent = message;
+
+            if (isMarquee) {
+                if (element.hidden) element.hidden = false;
+                const trailingDot = element.nextElementSibling;
+                if (trailingDot && trailingDot.classList.contains('marquee-dot') && trailingDot.hidden) {
+                    trailingDot.hidden = false;
+                }
+            } else if (isProductMeta) {
+                const metaItem = element.closest('.meta-item');
+                if (metaItem && metaItem.hidden) metaItem.hidden = false;
+            } else if (element.hidden) {
+                element.hidden = false;
+            }
         });
+
+        if (activeFreeShipping?.endsAt) {
+            const endsAtMs = Date.parse(activeFreeShipping.endsAt);
+            if (Number.isFinite(endsAtMs)) {
+                const remaining = endsAtMs - Date.now();
+                if (remaining > 0) {
+                    this.freeShippingTimer = window.setTimeout(
+                        () => this.updateDynamicElements(),
+                        Math.min(remaining + 1, 2147483647)
+                    );
+                }
+            }
+        }
 
         document.querySelectorAll('.dynamic-shipping-rate, .dynamic-interstate-rate').forEach(element => {
             const rate = format(interstateRate);
@@ -670,41 +780,13 @@ const GlobalSettings = {
             now < endsAt;
         const message = active ? campaign.message.trim() : '';
 
-        // Toggle the bar visibility: when no campaign is active, hide the
-        // top banner and lift the fixed nav to the top of the viewport
-        // (see `body.no-announcement` rules in storefront-system.css). The
-        // class is set on <body> by default in the HTML, so this only needs
-        // to remove it while a campaign is live and restore it when it ends.
+        // Toggle the standalone top announcement bar only; the homepage marquee
+        // keeps its brand copy ("PREMIUM STREETWEAR. LIMITED RUNS.") intact.
         document.body.classList.toggle('no-announcement', !active);
 
         document.querySelectorAll('.lv-top-bar-content, .announcement-content').forEach(element => {
             // Use textContent so campaign copy cannot inject executable markup.
             if (element.textContent !== message) element.textContent = message;
-        });
-        const campaignMessage = active ? message : 'PREMIUM STREETWEAR. LIMITED RUNS.';
-        document.querySelectorAll('[data-campaign-message]').forEach(element => {
-            if (element.textContent !== campaignMessage) element.textContent = campaignMessage;
-        });
-
-        // Avoid repeating the free-delivery line in the homepage marquee when
-        // the active campaign message already announces free delivery/shipping.
-        const marqueeFreeShippingEl = document.querySelector('.marquee .dynamic-free-shipping');
-        const marqueeFreeText = (marqueeFreeShippingEl?.textContent || '').trim().toLowerCase();
-        const campaignCoversFreeDelivery =
-            Boolean(active) &&
-            (/\bfree\s+(delivery|shipping)\b/i.test(message) ||
-                (marqueeFreeText.length > 0 && message.toLowerCase() === marqueeFreeText));
-
-        document.querySelectorAll('.marquee .dynamic-free-shipping').forEach(element => {
-            if (element.hidden !== campaignCoversFreeDelivery) {
-                element.hidden = campaignCoversFreeDelivery;
-            }
-            const trailingDot = element.nextElementSibling;
-            if (trailingDot && trailingDot.classList.contains('marquee-dot')) {
-                if (trailingDot.hidden !== campaignCoversFreeDelivery) {
-                    trailingDot.hidden = campaignCoversFreeDelivery;
-                }
-            }
         });
 
         if (active) {
