@@ -135,7 +135,7 @@ describe('public announcement settings API', () => {
         });
         const response = await fetch(baseURL);
         expect(response.status).toBe(200);
-        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(response.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
         expect(response.headers.get('netlify-cdn-cache-control')).toContain('public');
         expect(response.headers.get('netlify-cdn-cache-control')).toContain('durable');
         const { settings } = await response.json();

@@ -164,10 +164,12 @@ const apiLimiter = rateLimit({
     max: 100,
     standardHeaders: true,
     legacyHeaders: false,
-    // Infrastructure probes must never be blocked by the customer-facing API budget.
-    // Render treats non-2xx/3xx health responses as failures and can restart an
-    // otherwise healthy instance after sustained failed checks.
-    skip: req => req.originalUrl === '/api/health' || req.originalUrl === '/api/ready',
+    // Infrastructure probes and HMAC-authenticated Paystack webhooks must never be
+    // blocked by the customer-facing API budget. Webhooks use their own high-volume limiter.
+    skip: req => {
+        const cleanUrl = (req.originalUrl || '').split('?')[0];
+        return cleanUrl === '/api/health' || cleanUrl === '/api/ready' || cleanUrl === '/api/payment/webhook';
+    },
     message: { success: false, error: 'Too many requests.', code: 'RATE_LIMIT' }
 });
 app.use('/api/', apiLimiter);

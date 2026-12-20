@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { query } from '../config/db.js';
 import { logWebhookEvent } from '../utils/audit.js';
+import { cacheService } from '../utils/cache.js';
 import {
     sendOrderConfirmation,
     sendAdminNewOrderNotification,
@@ -165,17 +166,33 @@ function affectedRows(result) {
     return Number(result?.rowCount ?? result?.changes ?? 0);
 }
 
+const PAYSTACK_TIMEOUT_MS = 15000;
+
 async function paystackRequest(path, options = {}) {
     if (!secretKey) throw new Error('Paystack not configured');
 
-    const response = await fetch(`https://api.paystack.co${path}`, {
-        ...options,
-        headers: {
-            Authorization: `Bearer ${secretKey}`,
-            'Content-Type': 'application/json',
-            ...options.headers
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS);
+
+    let response;
+    try {
+        response = await fetch(`https://api.paystack.co${path}`, {
+            ...options,
+            signal: options.signal || controller.signal,
+            headers: {
+                Authorization: `Bearer ${secretKey}`,
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    } catch (error) {
+        if (error?.name === 'AbortError') {
+            throw new Error('Paystack request timed out');
         }
-    });
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
 
     let payload;
     try {
@@ -239,8 +256,10 @@ export async function finalizeInventoryForPayment(order, inventoryService) {
 }
 
 export async function markOrderPaid(order, reference, inventoryService) {
-    const { items } = await finalizeInventoryForPayment(order, inventoryService);
+    const items = parseOrderItems(order);
 
+    // Claim the unpaid -> paid transition atomically BEFORE touching inventory so
+    // concurrent Paystack webhook + client verify-payment calls can never double-deduct stock.
     const updateResult = await query(
         `UPDATE orders
          SET payment_status = 'paid',
@@ -252,8 +271,34 @@ export async function markOrderPaid(order, reference, inventoryService) {
     );
 
     const transitioned = affectedRows(updateResult) > 0;
+    if (!transitioned) {
+        return {
+            transitioned: false,
+            items,
+            shippingAddress: parseShippingAddress(order)
+        };
+    }
 
-    if (transitioned && order.payment_method === 'paystack') {
+    try {
+        await finalizeInventoryForPayment(order, inventoryService);
+    } catch (error) {
+        // Revert the payment_status claim if inventory confirmation failed before committing
+        // so a subsequent retry can recover cleanly.
+        await query(
+            `UPDATE orders
+             SET payment_status = $1,
+                 order_status = $2,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = $3 AND payment_status = 'paid'`,
+            [order.payment_status || 'pending', order.order_status || 'pending', order.id]
+        ).catch(() => {});
+        throw error;
+    }
+
+    cacheService.del('products_all');
+    cacheService.delByPrefix('product_');
+
+    if (order.payment_method === 'paystack') {
         await query(
             `UPDATE coupons
              SET usage_count = usage_count + 1
@@ -265,7 +310,7 @@ export async function markOrderPaid(order, reference, inventoryService) {
     }
 
     return {
-        transitioned,
+        transitioned: true,
         items,
         shippingAddress: parseShippingAddress(order)
     };
@@ -370,14 +415,23 @@ async function handleRefundProcessed(data) {
     const orderResult = await query('SELECT * FROM orders WHERE payment_reference = $1', [transaction_reference]);
     if (orderResult.rows.length === 0) return;
     const order = orderResult.rows[0];
+    if (order.order_status === 'refunded' && order.payment_status === 'refunded') return;
+
+    const refundRef = String(reference || '').trim();
+    const existingNotes = String(order.notes || '');
+    const nextNotes =
+        refundRef && existingNotes.includes(refundRef)
+            ? existingNotes
+            : `${existingNotes} | Refund processed: ${refundRef || 'unknown'}`;
 
     await query(
         `UPDATE orders
          SET order_status = 'refunded',
-             notes = COALESCE(notes, '') || ' | Refund processed: ' || $1,
+             payment_status = 'refunded',
+             notes = $1,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $2`,
-        [reference, order.id]
+         WHERE id = $2 AND (order_status <> 'refunded' OR payment_status <> 'refunded')`,
+        [nextNotes, order.id]
     );
 }
 

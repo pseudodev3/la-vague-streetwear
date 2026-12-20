@@ -29,11 +29,11 @@ export class ProductService {
     async ensureUniqueSlug(slug, excludeId = null) {
         let uniqueSlug = slug;
         let counter = 1;
-        
+
         while (true) {
             let result;
             if (this.usePostgres) {
-                const query = excludeId 
+                const query = excludeId
                     ? 'SELECT id FROM products WHERE slug = $1 AND id != $2'
                     : 'SELECT id FROM products WHERE slug = $1';
                 const params = excludeId ? [uniqueSlug, excludeId] : [uniqueSlug];
@@ -45,13 +45,13 @@ export class ProductService {
                 const stmt = this.db.prepare(query);
                 result = { rows: excludeId ? [stmt.get(uniqueSlug, excludeId)] : [stmt.get(uniqueSlug)] };
             }
-            
+
             if (!result.rows[0]) break;
-            
+
             uniqueSlug = `${slug}-${counter}`;
             counter++;
         }
-        
+
         return uniqueSlug;
     }
 
@@ -60,28 +60,28 @@ export class ProductService {
      */
     async getAll(options = {}) {
         const { category, search, limit = 100, offset = 0 } = options;
-        
+
         let query = 'SELECT * FROM products';
         const params = [];
         const conditions = [];
-        
+
         if (category && category !== 'all') {
             conditions.push('category = $1');
             params.push(category);
         }
-        
+
         if (search) {
             const searchTerm = `%${search}%`;
             conditions.push(`(name ILIKE $${params.length + 1} OR description ILIKE $${params.length + 1})`);
             params.push(searchTerm);
         }
-        
+
         if (conditions.length > 0) {
             query += ' WHERE ' + conditions.join(' AND ');
         }
-        
+
         query += ' ORDER BY created_at DESC';
-        
+
         if (this.usePostgres) {
             query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
             params.push(limit, offset);
@@ -89,7 +89,7 @@ export class ProductService {
             query += ' LIMIT ? OFFSET ?';
             params.push(limit, offset);
         }
-        
+
         let result;
         if (this.usePostgres) {
             result = await this.db.query(query, params);
@@ -97,7 +97,7 @@ export class ProductService {
             const stmt = this.db.prepare(query);
             result = { rows: stmt.all(...params) };
         }
-        
+
         return result.rows.map(p => this.parseProduct(p));
     }
 
@@ -112,7 +112,7 @@ export class ProductService {
             const stmt = this.db.prepare('SELECT * FROM products WHERE id = ?');
             result = { rows: [stmt.get(id)] };
         }
-        
+
         if (!result.rows[0]) return null;
         return this.parseProduct(result.rows[0]);
     }
@@ -128,7 +128,7 @@ export class ProductService {
             const stmt = this.db.prepare('SELECT * FROM products WHERE slug = ?');
             result = { rows: [stmt.get(slug)] };
         }
-        
+
         if (!result.rows[0]) return null;
         return this.parseProduct(result.rows[0]);
     }
@@ -141,7 +141,11 @@ export class ProductService {
         const safeParse = (val, fallback = []) => {
             if (!val) return fallback;
             if (typeof val === 'string') {
-                try { return JSON.parse(val); } catch (e) { return fallback; }
+                try {
+                    return JSON.parse(val);
+                } catch (e) {
+                    return fallback;
+                }
             }
             return val;
         };
@@ -211,17 +215,24 @@ export class ProductService {
         };
 
         if (this.usePostgres) {
-            await this.db.query(`
+            await this.db.query(
+                `
                 INSERT INTO products (id, name, slug, category, price, compare_at_price, description,
                     features, images, colors, sizes, inventory, tags, badge)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-            `, Object.values(product));
+            `,
+                Object.values(product)
+            );
         } else {
-            this.db.prepare(`
+            this.db
+                .prepare(
+                    `
                 INSERT INTO products (id, name, slug, category, price, compare_at_price, description,
                     features, images, colors, sizes, inventory, tags, badge)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).run(...Object.values(product));
+            `
+                )
+                .run(...Object.values(product));
         }
 
         return this.getById(id);
@@ -253,7 +264,11 @@ export class ProductService {
         const safeParse = (val, fallback = []) => {
             if (!val) return fallback;
             if (typeof val === 'string') {
-                try { return JSON.parse(val); } catch (e) { return fallback; }
+                try {
+                    return JSON.parse(val);
+                } catch (e) {
+                    return fallback;
+                }
             }
             return val;
         };
@@ -267,9 +282,7 @@ export class ProductService {
 
         // Delete removed images from Cloudinary
         if (imagesToDelete.length > 0) {
-            const publicIds = imagesToDelete
-                .map(url => getPublicIdFromUrl(url))
-                .filter(Boolean);
+            const publicIds = imagesToDelete.map(url => getPublicIdFromUrl(url)).filter(Boolean);
             if (publicIds.length > 0) {
                 await deleteMultipleImages(publicIds);
             }
@@ -277,7 +290,7 @@ export class ProductService {
 
         // Upload new images
         let images = [];
-        
+
         // Keep existing images that weren't deleted
         if (parsedKeepImages.length > 0) {
             images = existing.images.filter(img => parsedKeepImages.includes(img.src));
@@ -303,7 +316,10 @@ export class ProductService {
         let sanitizedPrice = existing.price;
         if (price !== undefined && price !== null && price !== '') {
             const parsed = parseInt(price, 10);
-            if (!isNaN(parsed)) sanitizedPrice = parsed;
+            if (isNaN(parsed) || parsed <= 0) {
+                throw new Error('Invalid price: must be a positive number');
+            }
+            sanitizedPrice = parsed;
         }
 
         let sanitizedCompareAtPrice = existing.compareAtPrice;
@@ -339,7 +355,8 @@ export class ProductService {
         };
 
         if (this.usePostgres) {
-            await this.db.query(`
+            await this.db.query(
+                `
                 UPDATE products SET
                     name = $1,
                     slug = $2,
@@ -355,9 +372,13 @@ export class ProductService {
                     tags = $12,
                     badge = $13
                 WHERE id = $14
-            `, Object.values(product));
+            `,
+                Object.values(product)
+            );
         } else {
-            this.db.prepare(`
+            this.db
+                .prepare(
+                    `
                 UPDATE products SET
                     name = ?,
                     slug = ?,
@@ -373,7 +394,9 @@ export class ProductService {
                     tags = ?,
                     badge = ?
                 WHERE id = ?
-            `).run(...Object.values(product));
+            `
+                )
+                .run(...Object.values(product));
         }
 
         return this.getById(id);
@@ -388,9 +411,7 @@ export class ProductService {
 
         // Delete images from Cloudinary
         if (product.images.length > 0) {
-            const publicIds = product.images
-                .map(img => getPublicIdFromUrl(img.src))
-                .filter(Boolean);
+            const publicIds = product.images.map(img => getPublicIdFromUrl(img.src)).filter(Boolean);
             if (publicIds.length > 0) {
                 await deleteMultipleImages(publicIds);
             }
@@ -409,7 +430,7 @@ export class ProductService {
      * Parse product data from database
      */
     parseProduct(row) {
-        const parseJson = (val) => {
+        const parseJson = val => {
             if (typeof val === 'string') {
                 try {
                     return JSON.parse(val);
@@ -452,12 +473,16 @@ export class ProductService {
                 FROM products
             `);
         } else {
-            result = this.db.prepare(`
+            result = this.db
+                .prepare(
+                    `
                 SELECT 
                     COUNT(*) as total,
                     COUNT(*) as new_last_30_days
                 FROM products
-            `).get();
+            `
+                )
+                .get();
             result = { rows: [result] };
         }
 
@@ -465,7 +490,7 @@ export class ProductService {
             totalProducts: parseInt(result.rows[0].total) || 0,
             newLast30Days: parseInt(result.rows[0].new_last_30_days) || 0
         };
-        
+
         return stats;
     }
 }

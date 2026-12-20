@@ -434,7 +434,12 @@ async function applyDiscountCode() {
                 'Content-Type': 'application/json',
                 'X-CSRF-Token': csrfToken
             },
-            body: JSON.stringify({ code, cartTotal, customerEmail })
+            body: JSON.stringify({
+                code,
+                cartTotal,
+                customerEmail,
+                items: state.cart.map(item => ({ id: item.id }))
+            })
         });
         const data = await response.json();
 
