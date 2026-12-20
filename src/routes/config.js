@@ -136,9 +136,9 @@ router.get(
             res.set('Cache-Control', 'private, no-store');
             res.set('Netlify-CDN-Cache-Control', 'private, no-store');
         } else {
-            // Keep browsers from storing stale announcement/shipping state locally
-            // while letting Netlify's durable edge cache absorb cold-start latency.
-            res.set('Cache-Control', 'no-store');
+            // Keep browsers revalidating fresh announcement/shipping state while allowing
+            // Netlify's durable edge cache to serve hits instead of forwarding every request to Render.
+            res.set('Cache-Control', 'public, max-age=0, must-revalidate');
             res.set('Netlify-CDN-Cache-Control', 'public, durable, max-age=30, stale-while-revalidate=180');
         }
         res.json({

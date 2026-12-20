@@ -82,8 +82,16 @@ export const validateCreateOrder = [
         .matches(/^[\w-]{1,50}$/)
         .withMessage('Invalid item ID'),
     body('items.*.quantity').isInt({ min: 1, max: 100 }).withMessage('Quantity must be between 1 and 100'),
-    body('items.*.color').trim().isLength({ min: 1, max: 80 }).escape().withMessage('Invalid item color'),
-    body('items.*.size').trim().isLength({ min: 1, max: 40 }).escape().withMessage('Invalid item size'),
+    body('items.*.color')
+        .trim()
+        .isLength({ min: 1, max: 80 })
+        .custom(value => !/[<>]/.test(value))
+        .withMessage('Invalid item color'),
+    body('items.*.size')
+        .trim()
+        .isLength({ min: 1, max: 40 })
+        .custom(value => !/[<>]/.test(value))
+        .withMessage('Invalid item size'),
     body('discountCode')
         .optional({ nullable: true })
         .trim()
@@ -227,7 +235,7 @@ export const validateWaitlist = [
         .optional({ values: 'falsy' })
         .trim()
         .isLength({ max: 120 })
-        .escape()
+        .custom(value => !/[<>]/.test(value))
         .withMessage('Variant must be less than 120 characters'),
     handleValidationErrors
 ];

@@ -211,7 +211,7 @@ export default function (productService, inventoryService) {
                 await query('DELETE FROM admin_sessions WHERE session_key != ?', [req.adminSessionKey]);
             }
 
-            await logAudit(req, 'admin_password_changed', 'settings', 'admin_password_hash', {});
+            await logAudit('ADMIN_PASSWORD_CHANGED', 'settings', 'admin_password_hash', null, { rotated: true }, req);
             res.json({ success: true, message: 'Admin password updated. Other sessions have been signed out.' });
         })
     );
@@ -500,7 +500,7 @@ export default function (productService, inventoryService) {
         asyncHandler(async (req, res) => {
             const result = await productService.delete(req.params.id);
             cacheService.del('products_all');
-            cacheService.del(`product_${req.params.id}`);
+            cacheService.delByPrefix('product_');
             res.json({ success: true, ...result });
         })
     );
@@ -947,7 +947,7 @@ export default function (productService, inventoryService) {
             // customer into several rows when details vary across orders, and
             // rows[0] would then undercount orders and lifetime value.
             let sql =
-                'SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, COUNT(*) as order_count, SUM(total) as lifetime_value, MAX(created_at) as last_order_date FROM orders';
+                "SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, COUNT(*) as order_count, COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as lifetime_value, MAX(created_at) as last_order_date FROM orders";
             const params = [];
             if (search) {
                 sql += ' WHERE customer_email ILIKE $1 OR customer_name ILIKE $1';
@@ -969,7 +969,7 @@ export default function (productService, inventoryService) {
             // and include first/last order dates for the detail modal.
             const customer = (
                 await query(
-                    'SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, COUNT(*) as order_count, SUM(total) as lifetime_value, MIN(created_at) as first_order_date, MAX(created_at) as last_order_date FROM orders WHERE customer_email = $1 GROUP BY customer_email',
+                    "SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, COUNT(*) as order_count, COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as lifetime_value, MIN(created_at) as first_order_date, MAX(created_at) as last_order_date FROM orders WHERE customer_email = $1 GROUP BY customer_email",
                     [email]
                 )
             ).rows[0];
@@ -1201,6 +1201,8 @@ export default function (productService, inventoryService) {
         asyncHandler(async (req, res) => {
             const { color, size, quantity } = req.body;
             const result = await inventoryService.updateStock(req.params.productId, color, size, quantity);
+            cacheService.del('products_all');
+            cacheService.delByPrefix('product_');
             res.json({ success: true, ...result });
         })
     );

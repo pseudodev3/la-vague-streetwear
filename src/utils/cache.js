@@ -32,6 +32,18 @@ export const cacheService = {
         logger.debug(`Cache DEL for key: ${key}`);
         return cache.delete(key);
     },
+    delByPrefix: prefix => {
+        if (!prefix) return 0;
+        let removed = 0;
+        for (const key of cache.keys()) {
+            if (typeof key === 'string' && key.startsWith(prefix)) {
+                cache.delete(key);
+                removed += 1;
+            }
+        }
+        logger.debug(`Cache DEL prefix: ${prefix} (${removed} keys)`);
+        return removed;
+    },
     clear: () => {
         logger.debug('Cache CLEAR');
         return cache.clear();

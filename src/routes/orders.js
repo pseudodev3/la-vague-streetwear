@@ -53,15 +53,35 @@ export default function orderRoutes(productService, inventoryService) {
         orderLimiter,
         csrfProtection,
         asyncHandler(async (req, res) => {
-            const { code, cartTotal, customerEmail = null } = req.body;
+            const { code, cartTotal, customerEmail = null, items = [] } = req.body;
             const numericCartTotal = Number(cartTotal);
             if (!code || !Number.isFinite(numericCartTotal) || numericCartTotal < 0) {
                 throw new APIError('Coupon code and valid cart total are required', 400);
             }
 
+            const validatedItems = [];
+            if (
+                Array.isArray(items) &&
+                items.length > 0 &&
+                productService &&
+                typeof productService.getById === 'function'
+            ) {
+                for (const item of items.slice(0, 50)) {
+                    const itemId = String(item?.id || '').trim();
+                    if (!itemId) continue;
+                    const product = await productService.getById(itemId).catch(() => null);
+                    if (product) {
+                        validatedItems.push({
+                            id: product.id,
+                            category: product.category || ''
+                        });
+                    }
+                }
+            }
+
             let coupon;
             try {
-                coupon = await getValidCoupon(code, numericCartTotal, customerEmail);
+                coupon = await getValidCoupon(code, numericCartTotal, customerEmail, validatedItems);
             } catch (error) {
                 if (error instanceof APIError) {
                     return res.status(400).json({ valid: false, error: error.message });
