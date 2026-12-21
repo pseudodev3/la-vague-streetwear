@@ -115,13 +115,14 @@ let eventsBound = false;
 const getCart = () => (typeof CartState !== 'undefined' ? CartState.cart : []);
 const getWishlist = () => (typeof CartState !== 'undefined' ? CartState.wishlist : []);
 
-function hidePageSkeleton() {
-    const skeleton = document.getElementById('pageSkeleton');
-    if (skeleton) skeleton.style.display = 'none';
+function clearNavigatingState() {
+    document.querySelectorAll('.product-card.is-navigating').forEach(card => {
+        card.classList.remove('is-navigating');
+    });
 }
 
 async function initShop() {
-    hidePageSkeleton();
+    clearNavigatingState();
     // ==========================================
     // UI Elements (Refresh after injection)
     // ==========================================
@@ -866,8 +867,10 @@ function showToast(message, type = 'success') {
     }, 4000);
 }
 
-window.openProductPage = function (slug) {
-    hidePageSkeleton();
+window.openProductPage = function (slug, triggerEl = null) {
+    clearNavigatingState();
+    const card = triggerEl?.closest?.('.product-card');
+    if (card) card.classList.add('is-navigating');
     window.location.href = `/product.html?slug=${encodeURIComponent(String(slug || ''))}`;
 };
 
@@ -879,8 +882,10 @@ function bindEvents() {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         const card = event.target.closest('.product-card[data-shop-action="open-product"]');
         if (!card || event.target.closest('button')) return;
-        event.preventDefault();
-        window.openProductPage(card.dataset.slug);
+        if (card) {
+            event.preventDefault();
+            window.openProductPage(card.dataset.slug, card);
+        }
     });
 
     elements.productsGrid?.addEventListener('click', event => {
@@ -889,7 +894,7 @@ function bindEvents() {
 
         const action = control.dataset.shopAction;
         if (action === 'open-product') {
-            window.openProductPage(control.dataset.slug);
+            window.openProductPage(control.dataset.slug, control);
             return;
         }
 
@@ -1001,11 +1006,11 @@ window.addEventListener('componentsLoaded', () => {
 });
 
 window.addEventListener('pagehide', () => {
-    hidePageSkeleton();
+    clearNavigatingState();
 });
 
 window.addEventListener('pageshow', event => {
-    hidePageSkeleton();
+    clearNavigatingState();
     const navEntry = window.performance?.getEntriesByType?.('navigation')?.[0];
     const isBackForward = event.persisted || navEntry?.type === 'back_forward';
     if (!isBackForward) return;

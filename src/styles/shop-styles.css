@@ -289,6 +289,37 @@
     transform: translateY(-4px);
 }
 
+.product-card.is-navigating .product-image-wrapper {
+    opacity: 0.68;
+    transition: opacity 0.15s ease;
+}
+
+.product-card.is-navigating .product-image-wrapper::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-accent, #e3262e), #ffffff, transparent);
+    background-size: 200% 100%;
+    animation: card-nav-progress 0.9s linear infinite;
+    z-index: 4;
+    pointer-events: none;
+}
+
+@keyframes card-nav-progress {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-card.is-navigating .product-image-wrapper::after {
+        animation: none;
+        background: var(--color-accent, #e3262e);
+    }
+}
+
 .product-image-wrapper {
     position: relative;
     aspect-ratio: 3/4;

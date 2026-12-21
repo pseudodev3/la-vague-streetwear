@@ -132,19 +132,20 @@ test.describe('Product browsing', () => {
 
         await page.goBack();
         await expect(page).toHaveURL(/shop\.html/);
-        await expect(page.locator('#pageSkeleton')).toBeHidden();
+        await expect(page.locator('#pageSkeleton')).toHaveCount(0);
         await expect(page.locator('#loadingState')).not.toHaveClass(/active/);
+        await expect(page.locator('.product-card.is-navigating')).toHaveCount(0);
         await expect(page.locator('#productsGrid .product-card')).toHaveCount(mockStoreProducts.length);
 
-        // Also simulate a bfcache restore (pageshow with persisted: true) if #pageSkeleton was left open
+        // Also simulate a bfcache restore (pageshow with persisted: true) if a card kept .is-navigating
         await page.evaluate(() => {
-            const sk = document.getElementById('pageSkeleton');
-            if (sk) sk.style.display = 'flex';
+            const firstCard = document.querySelector('#productsGrid .product-card');
+            if (firstCard) firstCard.classList.add('is-navigating');
             const evt = new Event('pageshow');
             Object.defineProperty(evt, 'persisted', { value: true });
             window.dispatchEvent(evt);
         });
-        await expect(page.locator('#pageSkeleton')).toBeHidden();
+        await expect(page.locator('.product-card.is-navigating')).toHaveCount(0);
         await expect(page.locator('#productsGrid')).toBeVisible();
     });
 
