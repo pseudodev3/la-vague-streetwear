@@ -1086,20 +1086,23 @@ function showToast(message, type = 'success') {
 
 window.addEventListener('componentsLoaded', initProduct);
 
-// Fix for browser back button (bfcache)
+// Fix for browser back/forward cache (bfcache)
 window.addEventListener('pageshow', event => {
-    console.log('[PRODUCT] pageshow event, persisted:', event.persisted);
-    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
-        // Force hide skeleton and show content if we have a product
-        if (state.product) {
-            console.log('[PRODUCT] Restoring from cache, showing content');
-            if (elements.productLoading) elements.productLoading.style.display = 'none';
-            if (elements.productContent) elements.productContent.style.display = 'block';
-        } else {
-            // Re-init if data is lost
-            console.log('[PRODUCT] Data lost, re-initializing');
-            initProduct();
-        }
+    const navEntry = window.performance?.getEntriesByType?.('navigation')?.[0];
+    const isBackForward =
+        event.persisted ||
+        navEntry?.type === 'back_forward' ||
+        (window.performance && window.performance.navigation?.type === 2);
+    if (!isBackForward) return;
+
+    const loadingEl = elements.productLoading || document.getElementById('productLoading');
+    const contentEl = elements.productContent || document.getElementById('productContent');
+    if (state.product) {
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (contentEl) contentEl.style.display = 'block';
+    } else {
+        productInitialized = false;
+        void initProduct();
     }
 });
 

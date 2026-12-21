@@ -760,6 +760,17 @@ function showToast(message, type = 'success') {
     setTimeout(() => toast.remove(), 3000);
 }
 
+window.addEventListener('pageshow', event => {
+    const navEntry = window.performance?.getEntriesByType?.('navigation')?.[0];
+    if (event.persisted || navEntry?.type === 'back_forward') {
+        const btn = elements.placeOrderBtn || document.getElementById('placeOrderBtn');
+        if (btn && btn.disabled) {
+            btn.disabled = false;
+            btn.textContent = 'Complete Order';
+        }
+    }
+});
+
 window.addEventListener('componentsLoaded', initCheckout);
 if (document.readyState === 'complete' && window.Components && document.getElementById('nav')?.innerHTML) {
     initCheckout();

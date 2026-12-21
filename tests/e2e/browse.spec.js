@@ -122,11 +122,31 @@ test.describe('Product browsing', () => {
         await expect(page.locator('#searchOverlay')).not.toHaveClass(/active/);
     });
 
-    test('opens a product from its catalog card', async ({ page }) => {
+    test('opens a product from its catalog card and restores shop cleanly on browser back without stuck loading screen', async ({
+        page
+    }) => {
         const product = mockStoreProducts[0];
         await page.locator('#productsGrid .product-name').first().click();
         await expect(page).toHaveURL(new RegExp(`product\\.html\\?slug=${product.slug}$`));
         await expect(page.locator('#productTitle')).toHaveText(product.name);
+
+        await page.goBack();
+        await expect(page).toHaveURL(/shop\.html/);
+        await expect(page.locator('#pageSkeleton')).toHaveCount(0);
+        await expect(page.locator('#loadingState')).not.toHaveClass(/active/);
+        await expect(page.locator('.product-card.is-navigating')).toHaveCount(0);
+        await expect(page.locator('#productsGrid .product-card')).toHaveCount(mockStoreProducts.length);
+
+        // Also simulate a bfcache restore (pageshow with persisted: true) if a card kept .is-navigating
+        await page.evaluate(() => {
+            const firstCard = document.querySelector('#productsGrid .product-card');
+            if (firstCard) firstCard.classList.add('is-navigating');
+            const evt = new Event('pageshow');
+            Object.defineProperty(evt, 'persisted', { value: true });
+            window.dispatchEvent(evt);
+        });
+        await expect(page.locator('.product-card.is-navigating')).toHaveCount(0);
+        await expect(page.locator('#productsGrid')).toBeVisible();
     });
 
     test('updates title, heading, and canonical when filtering via query param', async ({ page }) => {
