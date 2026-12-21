@@ -115,7 +115,13 @@ let eventsBound = false;
 const getCart = () => (typeof CartState !== 'undefined' ? CartState.cart : []);
 const getWishlist = () => (typeof CartState !== 'undefined' ? CartState.wishlist : []);
 
+function hidePageSkeleton() {
+    const skeleton = document.getElementById('pageSkeleton');
+    if (skeleton) skeleton.style.display = 'none';
+}
+
 async function initShop() {
+    hidePageSkeleton();
     // ==========================================
     // UI Elements (Refresh after injection)
     // ==========================================
@@ -861,11 +867,8 @@ function showToast(message, type = 'success') {
 }
 
 window.openProductPage = function (slug) {
-    const skeleton = document.getElementById('pageSkeleton');
-    if (skeleton) skeleton.style.display = 'flex';
-    setTimeout(() => {
-        window.location.href = `/product.html?slug=${encodeURIComponent(String(slug || ''))}`;
-    }, 100);
+    hidePageSkeleton();
+    window.location.href = `/product.html?slug=${encodeURIComponent(String(slug || ''))}`;
 };
 
 function bindEvents() {
@@ -995,6 +998,26 @@ function bindEvents() {
 // Overrides for CartState
 window.addEventListener('componentsLoaded', () => {
     initShop();
+});
+
+window.addEventListener('pagehide', () => {
+    hidePageSkeleton();
+});
+
+window.addEventListener('pageshow', event => {
+    hidePageSkeleton();
+    const navEntry = window.performance?.getEntriesByType?.('navigation')?.[0];
+    const isBackForward = event.persisted || navEntry?.type === 'back_forward';
+    if (!isBackForward) return;
+
+    if (state.products.length > 0) {
+        hideLoading();
+        if (elements.productsGrid && state.filteredProducts.length > 0) {
+            elements.productsGrid.style.display = 'grid';
+        }
+    } else {
+        void initShop();
+    }
 });
 
 if (document.readyState === 'complete') {
