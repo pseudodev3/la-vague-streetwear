@@ -81,7 +81,16 @@ test.describe('Shopping cart', () => {
         await expect(page.locator('.cart-item').first()).toBeVisible();
 
         // Wait for sheet entrance transition to settle before measuring bounding box
-        await page.waitForTimeout(350);
+        if (viewport && viewport.width <= 768) {
+            await expect
+                .poll(async () => {
+                    const currentBox = await sidebar.boundingBox();
+                    return currentBox ? Math.abs(currentBox.y + currentBox.height - viewport.height) : Infinity;
+                })
+                .toBeLessThanOrEqual(2);
+        } else {
+            await page.waitForTimeout(350);
+        }
         const box = await sidebar.boundingBox();
         expect(box).not.toBeNull();
 
@@ -138,7 +147,12 @@ test.describe('Shopping cart', () => {
         await expect(page.locator('.cart-item')).toHaveCount(6);
         await expect(page.locator('#cartSheetCount')).toHaveText('6 items');
 
-        await page.waitForTimeout(350);
+        await expect
+            .poll(async () => {
+                const currentBox = await sidebar.boundingBox();
+                return currentBox ? Math.abs(currentBox.y + currentBox.height - viewport.height) : Infinity;
+            })
+            .toBeLessThanOrEqual(2);
         const box = await sidebar.boundingBox();
         expect(box).not.toBeNull();
         expect(box.y).toBeGreaterThanOrEqual(viewport.height * 0.16);
@@ -169,25 +183,16 @@ test.describe('Shopping cart', () => {
     test('updates quantity and removes items snappily without waiting on slow stock checks', async ({ page }) => {
         await addFirstProduct(page);
 
-        // Simulate slow 1800ms live stock API latency after the initial add warmed the stock cache
-        const pendingRoutes = new Set();
-        const cancelPendingRoutes = () => {
-            pendingRoutes.forEach(entry => {
-                clearTimeout(entry.timer);
-                entry.resolve();
-            });
-            pendingRoutes.clear();
-        };
-        page.once('close', cancelPendingRoutes);
+        // Hold all subsequent stock checks open until explicitly released.
+        // If +, -, and remove all update the UI while the stock API is still unresolved,
+        // that deterministically proves none of them block on network latency.
+        const heldRoutes = [];
+        let inventoryRequests = 0;
 
         await page.route('**/api/products/inventory/check/**', async route => {
+            inventoryRequests += 1;
             await new Promise(resolve => {
-                const entry = { timer: null, resolve };
-                entry.timer = setTimeout(() => {
-                    pendingRoutes.delete(entry);
-                    resolve();
-                }, 1800);
-                pendingRoutes.add(entry);
+                heldRoutes.push(resolve);
             });
             if (page.isClosed()) return;
             try {
@@ -197,30 +202,33 @@ test.describe('Shopping cart', () => {
                     body: JSON.stringify({ success: true, available: 5, inStock: true })
                 });
             } catch {
-                // Page/context already closed after assertions completed
+                // Page/context already closed
             }
         });
 
         await page.locator('#cartBtn').click();
         await expect(page.locator('.cart-item').first()).toBeVisible();
 
-        const startInc = Date.now();
+        // Increase, decrease, and remove must all complete while the background stock check is still held
         await page.locator('[data-cart-action="increase"]').first().click();
         await expect(page.locator('.cart-item-qty span').first()).toHaveText('2');
-        expect(Date.now() - startInc).toBeLessThan(1000);
+        await expect(page.locator('#cartCount')).toHaveText('2');
 
-        const startDec = Date.now();
         await page.locator('[data-cart-action="decrease"]').first().click();
         await expect(page.locator('.cart-item-qty span').first()).toHaveText('1');
-        expect(Date.now() - startDec).toBeLessThan(1000);
+        await expect(page.locator('#cartCount')).toHaveText('1');
 
-        const startRemove = Date.now();
         await page.locator('[data-cart-action="remove"]').first().click();
         await expect(page.locator('.cart-empty')).toBeVisible();
-        expect(Date.now() - startRemove).toBeLessThan(1000);
+        await expect(page.locator('#cartCount')).toHaveText('0');
 
-        // Clean up delayed route before context teardown so Playwright never waits or throws on closed context
-        cancelPendingRoutes();
+        // Confirm at least one background stock check was intercepted and stayed held throughout
+        expect(inventoryRequests).toBeGreaterThanOrEqual(1);
+
+        // Release held routes cleanly before context teardown
+        while (heldRoutes.length > 0) {
+            heldRoutes.pop()();
+        }
         await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
 
@@ -242,7 +250,16 @@ test.describe('Shopping cart', () => {
         await expect(page.locator('#wishlistSheetCount')).toHaveText('1 item');
         await expect(page.locator('.wishlist-row')).toHaveCount(1);
 
-        await page.waitForTimeout(350);
+        if (viewport && viewport.width <= 768) {
+            await expect
+                .poll(async () => {
+                    const currentBox = await sidebar.boundingBox();
+                    return currentBox ? Math.abs(currentBox.y + currentBox.height - viewport.height) : Infinity;
+                })
+                .toBeLessThanOrEqual(2);
+        } else {
+            await page.waitForTimeout(350);
+        }
         const box = await sidebar.boundingBox();
         expect(box).not.toBeNull();
         if (viewport && viewport.width <= 768) {
