@@ -165,4 +165,77 @@ test.describe('Shopping cart', () => {
         await expect(sidebar).not.toHaveClass(/active/);
         await expect(opener).toBeFocused();
     });
+
+    test('updates quantity and removes items snappily without waiting on slow stock checks', async ({ page }) => {
+        await addFirstProduct(page);
+
+        // Simulate slow 1500ms live stock API latency after the initial add warmed the stock cache
+        await page.route('**/api/products/inventory/check/**', async route => {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true, available: 5, inStock: true })
+            });
+        });
+
+        await page.locator('#cartBtn').click();
+        await expect(page.locator('.cart-item').first()).toBeVisible();
+
+        const startInc = Date.now();
+        await page.locator('[data-cart-action="increase"]').first().click();
+        await expect(page.locator('.cart-item-qty span').first()).toHaveText('2');
+        expect(Date.now() - startInc).toBeLessThan(400);
+
+        const startDec = Date.now();
+        await page.locator('[data-cart-action="decrease"]').first().click();
+        await expect(page.locator('.cart-item-qty span').first()).toHaveText('1');
+        expect(Date.now() - startDec).toBeLessThan(400);
+
+        const startRemove = Date.now();
+        await page.locator('[data-cart-action="remove"]').first().click();
+        await expect(page.locator('.cart-empty')).toBeVisible();
+        expect(Date.now() - startRemove).toBeLessThan(400);
+    });
+
+    test('renders redesigned wishlist sheet, supports instant remove, and restores focus on Escape', async ({
+        page
+    }) => {
+        const viewport = page.viewportSize();
+        await page.addInitScript(() => {
+            localStorage.setItem('wishlist', JSON.stringify(['lv-hoodie-001']));
+        });
+
+        await page.goto('/shop.html');
+        const opener = page.locator('#wishlistBtn');
+        await opener.click();
+
+        const sidebar = page.locator('#wishlistSidebar');
+        await expect(sidebar).toHaveClass(/active/);
+        await expect(sidebar).toHaveAttribute('aria-hidden', 'false');
+        await expect(page.locator('#wishlistSheetCount')).toHaveText('1 item');
+        await expect(page.locator('.wishlist-row')).toHaveCount(1);
+
+        await page.waitForTimeout(350);
+        const box = await sidebar.boundingBox();
+        expect(box).not.toBeNull();
+        if (viewport && viewport.width <= 768) {
+            expect(box.y).toBeGreaterThan(viewport.height * 0.16);
+            expect(box.height).toBeLessThan(viewport.height * 0.84);
+            await expect(page.locator('#wishlistSheetHandle')).toBeVisible();
+        } else if (viewport) {
+            expect(box.width).toBeLessThanOrEqual(425);
+            await expect(page.locator('#wishlistSheetHandle')).toBeHidden();
+        }
+
+        // Instant remove with zero lag
+        await page.locator('[data-wishlist-action="remove"]').first().click();
+        await expect(page.locator('#wishlistCount')).toHaveText('0');
+        await expect(page.locator('.wishlist-empty')).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(sidebar).not.toHaveClass(/active/);
+        await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
+        await expect(opener).toBeFocused();
+    });
 });
