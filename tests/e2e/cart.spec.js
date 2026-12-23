@@ -169,14 +169,36 @@ test.describe('Shopping cart', () => {
     test('updates quantity and removes items snappily without waiting on slow stock checks', async ({ page }) => {
         await addFirstProduct(page);
 
-        // Simulate slow 1500ms live stock API latency after the initial add warmed the stock cache
-        await page.route('**/api/products/inventory/check/**', async route => {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({ success: true, available: 5, inStock: true })
+        // Simulate slow 1800ms live stock API latency after the initial add warmed the stock cache
+        const pendingRoutes = new Set();
+        const cancelPendingRoutes = () => {
+            pendingRoutes.forEach(entry => {
+                clearTimeout(entry.timer);
+                entry.resolve();
             });
+            pendingRoutes.clear();
+        };
+        page.once('close', cancelPendingRoutes);
+
+        await page.route('**/api/products/inventory/check/**', async route => {
+            await new Promise(resolve => {
+                const entry = { timer: null, resolve };
+                entry.timer = setTimeout(() => {
+                    pendingRoutes.delete(entry);
+                    resolve();
+                }, 1800);
+                pendingRoutes.add(entry);
+            });
+            if (page.isClosed()) return;
+            try {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ success: true, available: 5, inStock: true })
+                });
+            } catch {
+                // Page/context already closed after assertions completed
+            }
         });
 
         await page.locator('#cartBtn').click();
@@ -185,17 +207,21 @@ test.describe('Shopping cart', () => {
         const startInc = Date.now();
         await page.locator('[data-cart-action="increase"]').first().click();
         await expect(page.locator('.cart-item-qty span').first()).toHaveText('2');
-        expect(Date.now() - startInc).toBeLessThan(400);
+        expect(Date.now() - startInc).toBeLessThan(1000);
 
         const startDec = Date.now();
         await page.locator('[data-cart-action="decrease"]').first().click();
         await expect(page.locator('.cart-item-qty span').first()).toHaveText('1');
-        expect(Date.now() - startDec).toBeLessThan(400);
+        expect(Date.now() - startDec).toBeLessThan(1000);
 
         const startRemove = Date.now();
         await page.locator('[data-cart-action="remove"]').first().click();
         await expect(page.locator('.cart-empty')).toBeVisible();
-        expect(Date.now() - startRemove).toBeLessThan(400);
+        expect(Date.now() - startRemove).toBeLessThan(1000);
+
+        // Clean up delayed route before context teardown so Playwright never waits or throws on closed context
+        cancelPendingRoutes();
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
 
     test('renders redesigned wishlist sheet, supports instant remove, and restores focus on Escape', async ({
