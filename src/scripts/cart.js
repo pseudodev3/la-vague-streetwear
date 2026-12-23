@@ -52,7 +52,7 @@ function readStoredArray(key) {
 const CartState = {
     cart: readStoredArray('cart'),
     wishlist: readStoredArray('wishlist'),
-    
+
     saveCart() {
         localStorage.setItem('cart', JSON.stringify(this.cart));
         this.updateCartCount();
@@ -69,7 +69,7 @@ const CartState = {
             this.renderCart(false);
         }
     },
-    
+
     saveWishlist() {
         localStorage.setItem('wishlist', JSON.stringify(this.wishlist));
         this.updateWishlistCount();
@@ -77,7 +77,7 @@ const CartState = {
             this.renderWishlist(false);
         }
     },
-    
+
     updateCartCount() {
         const count = this.cart.reduce((sum, item) => sum + item.quantity, 0);
         document.querySelectorAll('.cart-count, #cartCount').forEach(el => {
@@ -86,8 +86,12 @@ const CartState = {
                 el.classList.toggle('active', count > 0);
             }
         });
+        const sheetCount = document.getElementById('cartSheetCount');
+        if (sheetCount) {
+            sheetCount.textContent = count > 0 ? `${count} ${count === 1 ? 'item' : 'items'}` : '';
+        }
     },
-    
+
     updateWishlistCount() {
         const count = this.wishlist.length;
         document.querySelectorAll('.wishlist-count, #wishlistCount').forEach(el => {
@@ -97,12 +101,10 @@ const CartState = {
             }
         });
     },
-    
+
     async addToCart(item) {
-        const existingItem = this.cart.find(i => 
-            i.id === item.id && i.color === item.color && i.size === item.size
-        );
-        
+        const existingItem = this.cart.find(i => i.id === item.id && i.color === item.color && i.size === item.size);
+
         const currentQty = existingItem ? existingItem.quantity : 0;
         const newTotalQty = currentQty + item.quantity;
 
@@ -110,7 +112,10 @@ const CartState = {
         try {
             const stock = await this.getAvailableStock(item.id, item.color, item.size);
             if (newTotalQty > stock) {
-                this.showToast(stock <= 0 ? 'Sorry, this item is out of stock' : `Only ${stock} items available in stock`, 'error');
+                this.showToast(
+                    stock <= 0 ? 'Sorry, this item is out of stock' : `Only ${stock} items available in stock`,
+                    'error'
+                );
                 return false;
             }
         } catch (error) {
@@ -118,13 +123,13 @@ const CartState = {
             this.showToast('Unable to verify stock right now', 'error');
             return false;
         }
-        
+
         if (existingItem) {
             existingItem.quantity = newTotalQty;
         } else {
             this.cart.push(item);
         }
-        
+
         this.saveCart();
         this.showToast(`${item.name} added to cart`, 'success', 'View Cart');
         return true;
@@ -136,7 +141,9 @@ const CartState = {
      */
     async getAvailableStock(productId, color, size) {
         try {
-            const response = await fetch(`/api/products/inventory/check/${productId}?color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`);
+            const response = await fetch(
+                `/api/products/inventory/check/${productId}?color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`
+            );
 
             if (!response.ok) {
                 console.warn(`[CART] Live stock unavailable for ${productId}: ${response.status}`);
@@ -151,10 +158,10 @@ const CartState = {
             return 0;
         }
     },
-    
+
     addToWishlist(productId) {
         const index = this.wishlist.indexOf(productId);
-        
+
         if (index > -1) {
             this.wishlist.splice(index, 1);
             this.saveWishlist();
@@ -167,29 +174,29 @@ const CartState = {
             return true;
         }
     },
-    
+
     removeFromCart(index) {
         this.cart.splice(index, 1);
         this.saveCart();
         // renderCart is called inside saveCart(false)
     },
-    
+
     removeFromWishlist(index) {
         this.wishlist.splice(index, 1);
         this.saveWishlist();
         // renderWishlist is called inside saveWishlist(false)
     },
-    
+
     async updateCartItemQuantity(index, delta) {
         const item = this.cart[index];
         if (!item) return;
-        
+
         const newQty = item.quantity + delta;
         if (newQty < 1) {
             this.removeFromCart(index);
             return;
         }
-        
+
         // Stock check
         try {
             const stock = await this.getAvailableStock(item.id, item.color, item.size);
@@ -207,7 +214,7 @@ const CartState = {
         this.saveCart();
         // renderCart is called inside saveCart(false)
     },
-    
+
     showToast(message, type = 'success', action = null) {
         let toastContainer = document.getElementById('toastContainer');
         if (!toastContainer) {
@@ -266,7 +273,7 @@ const CartState = {
                 </div>
             `;
             if (cartSubtotal) cartSubtotal.textContent = CurrencyConfig.formatPrice(0);
-            
+
             const footer = document.getElementById('cartFooter');
             if (footer) footer.style.display = 'none';
             return;
@@ -277,7 +284,10 @@ const CartState = {
 
         // Only show skeletons on first open, not when adjusting quantity
         if (isInitialLoad || cartItems.innerHTML.includes('cart-empty')) {
-            cartItems.innerHTML = Array(this.cart.length).fill(0).map(() => `
+            cartItems.innerHTML = Array(this.cart.length)
+                .fill(0)
+                .map(
+                    () => `
                 <div class="wishlist-skeleton wishlist-item-fade">
                     <div class="skeleton-img"></div>
                     <div class="skeleton-info">
@@ -286,34 +296,39 @@ const CartState = {
                         <div class="skeleton-text shorter"></div>
                     </div>
                 </div>
-            `).join('');
+            `
+                )
+                .join('');
         }
-        
+
         // Remove artificial delay if it's an update
         const waitTime = isInitialLoad ? 400 : 0;
         const minWait = new Promise(resolve => setTimeout(resolve, waitTime));
 
         // Batch fetch stock for all items
         const [cartWithStock] = await Promise.all([
-            Promise.all(this.cart.map(async (item) => {
-                const stock = await this.getAvailableStock(item.id, item.color, item.size);
-                return { ...item, stock };
-            })),
+            Promise.all(
+                this.cart.map(async item => {
+                    const stock = await this.getAvailableStock(item.id, item.color, item.size);
+                    return { ...item, stock };
+                })
+            ),
             minWait
         ]);
 
-        cartItems.innerHTML = cartWithStock.map((item, index) => {
-            const isAtMaxStock = item.quantity >= item.stock;
-            const validatedImg = cartSafeURL(item.image, { allowDataImage: true });
-            const safeImage = cartEscapeHTML(
-                window.BrowserMedia?.optimizeImageURL(validatedImg, { width: 200 }) || validatedImg
-            );
-            const safeName = cartEscapeHTML(item.name);
-            const safeColor = cartEscapeHTML(item.color);
-            const safeSize = cartEscapeHTML(item.size);
-            const quantity = Math.max(0, Number.parseInt(item.quantity, 10) || 0);
+        cartItems.innerHTML = cartWithStock
+            .map((item, index) => {
+                const isAtMaxStock = item.quantity >= item.stock;
+                const validatedImg = cartSafeURL(item.image, { allowDataImage: true });
+                const safeImage = cartEscapeHTML(
+                    window.BrowserMedia?.optimizeImageURL(validatedImg, { width: 200 }) || validatedImg
+                );
+                const safeName = cartEscapeHTML(item.name);
+                const safeColor = cartEscapeHTML(item.color);
+                const safeSize = cartEscapeHTML(item.size);
+                const quantity = Math.max(0, Number.parseInt(item.quantity, 10) || 0);
 
-            return `
+                return `
                 <div class="cart-item ${isInitialLoad ? 'wishlist-item-fade' : ''}" style="animation-delay: ${index * 0.1}s">
                     <div class="cart-item-image">
                         <img src="${safeImage}" alt="${safeName}" loading="lazy" decoding="async">
@@ -337,12 +352,13 @@ const CartState = {
                     </button>
                 </div>
             `;
-        }).join('');
+            })
+            .join('');
 
-        const subtotal = this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const subtotal = this.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
         if (cartSubtotal) cartSubtotal.textContent = CurrencyConfig.formatPrice(subtotal);
     },
-    
+
     async renderWishlist(isInitialLoad = true) {
         const wishlistItems = document.getElementById('wishlistItems');
         if (!wishlistItems) return;
@@ -362,7 +378,10 @@ const CartState = {
 
         // Only show skeletons on first open
         if (isInitialLoad || wishlistItems.innerHTML.includes('wishlist-empty')) {
-            wishlistItems.innerHTML = Array(this.wishlist.length).fill(0).map(() => `
+            wishlistItems.innerHTML = Array(this.wishlist.length)
+                .fill(0)
+                .map(
+                    () => `
                 <div class="wishlist-skeleton wishlist-item-fade">
                     <div class="skeleton-img"></div>
                     <div class="skeleton-info">
@@ -371,9 +390,11 @@ const CartState = {
                         <div class="skeleton-text shorter"></div>
                     </div>
                 </div>
-            `).join('');
+            `
+                )
+                .join('');
         }
-        
+
         const waitTime = isInitialLoad ? 220 : 0;
         const minWait = new Promise(resolve => setTimeout(resolve, waitTime));
         let apiProducts = [];
@@ -385,29 +406,40 @@ const CartState = {
             apiProducts = Array.isArray(data.products) ? data.products : [];
         } catch (error) {
             console.warn('[WISHLIST] Live products unavailable:', error);
-            wishlistItems.innerHTML = '<div class="wishlist-empty"><p>Wishlist is temporarily unavailable.</p><a href="/shop" class="btn btn-secondary">Back to shop</a></div>';
+            wishlistItems.innerHTML =
+                '<div class="wishlist-empty"><p>Wishlist is temporarily unavailable.</p><a href="/shop" class="btn btn-secondary">Back to shop</a></div>';
             return;
         }
 
         const [resolvedProducts] = await Promise.all([
-            Promise.all(this.wishlist.map(async productId => {
-                const product = apiProducts.find(candidate => candidate.id === productId);
-                if (!product) return null;
+            Promise.all(
+                this.wishlist.map(async productId => {
+                    const product = apiProducts.find(candidate => candidate.id === productId);
+                    if (!product) return null;
 
-                let colors = product.colors;
-                let sizes = product.sizes;
-                if (typeof colors === 'string') {
-                    try { colors = JSON.parse(colors); } catch { colors = []; }
-                }
-                if (typeof sizes === 'string') {
-                    try { sizes = JSON.parse(sizes); } catch { sizes = []; }
-                }
+                    let colors = product.colors;
+                    let sizes = product.sizes;
+                    if (typeof colors === 'string') {
+                        try {
+                            colors = JSON.parse(colors);
+                        } catch {
+                            colors = [];
+                        }
+                    }
+                    if (typeof sizes === 'string') {
+                        try {
+                            sizes = JSON.parse(sizes);
+                        } catch {
+                            sizes = [];
+                        }
+                    }
 
-                const color = colors?.[0]?.name || colors?.[0] || 'Default';
-                const size = sizes?.[0] || 'OS';
-                const stock = await this.getAvailableStock(productId, color, size);
-                return { ...product, colors, sizes, color, size, stock };
-            })),
+                    const color = colors?.[0]?.name || colors?.[0] || 'Default';
+                    const size = sizes?.[0] || 'OS';
+                    const stock = await this.getAvailableStock(productId, color, size);
+                    return { ...product, colors, sizes, color, size, stock };
+                })
+            ),
             minWait
         ]);
 
@@ -418,22 +450,23 @@ const CartState = {
             return;
         }
 
-        wishlistItems.innerHTML = filteredProducts.map((product, index) => {
-            const isSoldOut = product.stock <= 0;
-            const wishlistIndex = this.wishlist.indexOf(product.id);
-            const rawImage = product.images?.[0]?.src || product.images?.[0] || '';
-            const validatedWishImg = cartSafeURL(rawImage, { allowDataImage: true });
-            const safeImage = cartEscapeHTML(
-                window.BrowserMedia?.optimizeImageURL(validatedWishImg, { width: 200 }) || validatedWishImg
-            );
-            const safeName = cartEscapeHTML(product.name);
-            const safeCategory = cartEscapeHTML(product.category);
-            const safeColor = cartEscapeHTML(product.color);
-            const safeSize = cartEscapeHTML(product.size);
-            const safeId = cartEscapeHTML(product.id);
-            const safeSlug = encodeURIComponent(String(product.slug || product.id || ''));
+        wishlistItems.innerHTML = filteredProducts
+            .map((product, index) => {
+                const isSoldOut = product.stock <= 0;
+                const wishlistIndex = this.wishlist.indexOf(product.id);
+                const rawImage = product.images?.[0]?.src || product.images?.[0] || '';
+                const validatedWishImg = cartSafeURL(rawImage, { allowDataImage: true });
+                const safeImage = cartEscapeHTML(
+                    window.BrowserMedia?.optimizeImageURL(validatedWishImg, { width: 200 }) || validatedWishImg
+                );
+                const safeName = cartEscapeHTML(product.name);
+                const safeCategory = cartEscapeHTML(product.category);
+                const safeColor = cartEscapeHTML(product.color);
+                const safeSize = cartEscapeHTML(product.size);
+                const safeId = cartEscapeHTML(product.id);
+                const safeSlug = encodeURIComponent(String(product.slug || product.id || ''));
 
-            return `
+                return `
                 <div class="cart-item ${isInitialLoad ? 'wishlist-item-fade' : ''}" style="animation-delay: ${index * 0.1}s">
                     <a href="/product.html?slug=${safeSlug}" class="cart-item-image">
                         <img src="${safeImage}" alt="${safeName}" loading="lazy" decoding="async">
@@ -465,7 +498,8 @@ const CartState = {
                     </div>
                 </div>
             `;
-        }).join('');
+            })
+            .join('');
     },
 
     /**
@@ -522,14 +556,14 @@ const CartState = {
      */
     initProfessionalFeatures() {
         this.checkAbandonedCart();
-        
+
         const originalTitle = document.title;
         window.addEventListener('blur', () => {
             if (this.cart.length > 0) {
                 document.title = 'LA VAGUE | Items in your bag';
             }
         });
-        
+
         window.addEventListener('focus', () => {
             document.title = originalTitle;
         });
@@ -539,31 +573,212 @@ const CartState = {
 window.CartState = CartState;
 
 // ==========================================
-// UI FUNCTIONS
+// UI FUNCTIONS & MOBILE SHEET INTERACTION
 // ==========================================
-window.openCart = function() {
+let lastCartOpener = null;
+
+function isMobileCartSheet() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px)').matches;
+}
+
+function resetCartDragStyles(cartSidebar, cartOverlay) {
+    if (cartSidebar) {
+        cartSidebar.classList.remove('is-dragging');
+        cartSidebar.style.transform = '';
+    }
+    if (cartOverlay) {
+        cartOverlay.classList.remove('is-dragging');
+        cartOverlay.style.opacity = '';
+    }
+}
+
+function getFocusableElements(container) {
+    if (!container) return [];
+    const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return Array.from(container.querySelectorAll(selector)).filter(el => {
+        return el.offsetParent !== null || el === document.activeElement;
+    });
+}
+
+function bindCartSheetDrag(cartSidebar, cartOverlay) {
+    if (!cartSidebar || cartSidebar.dataset.cartSheetDragBound === 'true') return;
+    cartSidebar.dataset.cartSheetDragBound = 'true';
+
+    let tracking = false;
+    let dragging = false;
+    let startY = 0;
+    let startX = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let velocityY = 0;
+    let currentDy = 0;
+
+    const canStartDrag = target => {
+        if (!isMobileCartSheet() || !cartSidebar.classList.contains('active')) return false;
+        if (!target || !(target instanceof Element)) return false;
+        if (target.closest('button, a, input, select, textarea')) return false;
+        if (target.closest('.cart-sheet-handle, .cart-header')) return true;
+        const itemsEl = document.getElementById('cartItems');
+        if (itemsEl && target.closest('#cartItems') && itemsEl.scrollTop <= 0) {
+            return true;
+        }
+        return false;
+    };
+
+    const onStart = (clientX, clientY, target) => {
+        if (!canStartDrag(target)) return;
+        tracking = true;
+        dragging = false;
+        startX = clientX;
+        startY = clientY;
+        lastY = clientY;
+        lastTime = performance.now();
+        velocityY = 0;
+        currentDy = 0;
+    };
+
+    const onMove = (clientX, clientY, event) => {
+        if (!tracking) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+
+        if (!dragging) {
+            if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+            if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) {
+                tracking = false;
+                return;
+            }
+            dragging = true;
+            cartSidebar.classList.add('is-dragging');
+            cartOverlay?.classList.add('is-dragging');
+        }
+
+        if (event.cancelable) event.preventDefault();
+
+        const now = performance.now();
+        const dt = Math.max(1, now - lastTime);
+        velocityY = (clientY - lastY) / dt;
+        lastY = clientY;
+        lastTime = now;
+
+        currentDy = Math.max(0, dy);
+        cartSidebar.style.transform = `translate3d(0, ${currentDy}px, 0)`;
+
+        if (cartOverlay) {
+            const sheetHeight = Math.max(cartSidebar.offsetHeight || 0, 320);
+            const progress = Math.min(1, currentDy / sheetHeight);
+            cartOverlay.style.opacity = String(Math.max(0.15, 1 - progress * 0.85));
+        }
+    };
+
+    const onEnd = () => {
+        if (!tracking) return;
+        const wasDragging = dragging;
+        const releasedDy = currentDy;
+        const releasedVy = velocityY;
+        tracking = false;
+        dragging = false;
+
+        if (!wasDragging) return;
+
+        const sheetHeight = Math.max(cartSidebar.offsetHeight || 0, 320);
+        const dismissThreshold = Math.min(110, sheetHeight * 0.28);
+        const shouldDismiss = releasedDy >= dismissThreshold || (releasedDy >= 56 && releasedVy > 0.55);
+
+        resetCartDragStyles(cartSidebar, cartOverlay);
+        if (shouldDismiss) {
+            window.closeCart();
+        }
+    };
+
+    cartSidebar.addEventListener(
+        'touchstart',
+        event => {
+            if (event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            onStart(touch.clientX, touch.clientY, event.target);
+        },
+        { passive: true }
+    );
+
+    cartSidebar.addEventListener(
+        'touchmove',
+        event => {
+            if (!tracking || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            onMove(touch.clientX, touch.clientY, event);
+        },
+        { passive: false }
+    );
+
+    cartSidebar.addEventListener('touchend', onEnd, { passive: true });
+    cartSidebar.addEventListener(
+        'touchcancel',
+        () => {
+            if (!tracking) return;
+            tracking = false;
+            dragging = false;
+            resetCartDragStyles(cartSidebar, cartOverlay);
+        },
+        { passive: true }
+    );
+}
+
+window.openCart = function (opener) {
     const cartSidebar = document.getElementById('cartSidebar');
     const cartOverlay = document.getElementById('cartOverlay');
     if (cartSidebar && cartOverlay) {
+        if (!cartSidebar.classList.contains('active')) {
+            if (opener instanceof HTMLElement) {
+                lastCartOpener = opener;
+            } else if (document.activeElement instanceof HTMLElement) {
+                lastCartOpener = document.activeElement;
+            }
+        }
+        resetCartDragStyles(cartSidebar, cartOverlay);
+        cartSidebar.setAttribute('aria-hidden', 'false');
         cartSidebar.classList.add('active');
         cartOverlay.classList.add('active');
         document.body.style.overflow = 'hidden';
+
+        // Force visibility update synchronously so focus moves reliably into the dialog
+        void cartSidebar.offsetWidth;
+        const closeBtn = document.getElementById('cartClose');
+        if (closeBtn && typeof closeBtn.focus === 'function') {
+            closeBtn.focus({ preventScroll: true });
+            setTimeout(() => {
+                if (cartSidebar.classList.contains('active') && !cartSidebar.contains(document.activeElement)) {
+                    closeBtn.focus({ preventScroll: true });
+                }
+            }, 25);
+        }
+
         // Render AFTER showing sidebar to ensure skeletons are seen during transition
         setTimeout(() => CartState.renderCart(), 50);
     }
 };
 
-window.closeCart = function() {
+window.closeCart = function () {
     const cartSidebar = document.getElementById('cartSidebar');
     const cartOverlay = document.getElementById('cartOverlay');
     if (cartSidebar && cartOverlay) {
+        const wasOpen = cartSidebar.classList.contains('active');
+        resetCartDragStyles(cartSidebar, cartOverlay);
         cartSidebar.classList.remove('active');
         cartOverlay.classList.remove('active');
-        document.body.style.overflow = '';
+        cartSidebar.setAttribute('aria-hidden', 'true');
+        if (wasOpen) {
+            document.body.style.overflow = '';
+            if (lastCartOpener && lastCartOpener.isConnected && typeof lastCartOpener.focus === 'function') {
+                lastCartOpener.focus({ preventScroll: true });
+            }
+            lastCartOpener = null;
+        }
     }
 };
 
-window.openWishlist = function() {
+window.openWishlist = function () {
     const wishlistSidebar = document.getElementById('wishlistSidebar');
     const wishlistOverlay = document.getElementById('wishlistOverlay');
     if (wishlistSidebar && wishlistOverlay) {
@@ -575,7 +790,7 @@ window.openWishlist = function() {
     }
 };
 
-window.closeWishlist = function() {
+window.closeWishlist = function () {
     const wishlistSidebar = document.getElementById('wishlistSidebar');
     const wishlistOverlay = document.getElementById('wishlistOverlay');
     if (wishlistSidebar && wishlistOverlay) {
@@ -601,7 +816,7 @@ function initCartUI() {
     document.querySelectorAll('#cartBtn, .cart-btn').forEach(button => {
         bindOnce(button, 'cartOpenBound', 'click', event => {
             event.preventDefault();
-            window.openCart();
+            window.openCart(button);
         });
     });
 
@@ -614,6 +829,7 @@ function initCartUI() {
 
     bindOnce(document.getElementById('cartClose'), 'cartCloseBound', 'click', window.closeCart);
     bindOnce(document.getElementById('cartOverlay'), 'cartOverlayBound', 'click', window.closeCart);
+    bindCartSheetDrag(document.getElementById('cartSidebar'), document.getElementById('cartOverlay'));
     bindOnce(document.getElementById('wishlistClose'), 'wishlistCloseBound', 'click', window.closeWishlist);
     bindOnce(document.getElementById('wishlistOverlay'), 'wishlistOverlayBound', 'click', window.closeWishlist);
 
@@ -659,20 +875,46 @@ function initCartUI() {
 document.addEventListener('DOMContentLoaded', () => {
     // Initialize UI
     initCartUI();
-    
+
     // Initialize Professional features (Abandoned cart, Tab reminder)
     CartState.initProfessionalFeatures();
-    
-    // Keyboard shortcuts
-    document.addEventListener('keydown', (e) => {
+
+    // Keyboard shortcuts & dialog focus trap
+    document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
             window.closeCart();
             window.closeWishlist();
+            return;
+        }
+        if (e.key === 'Tab') {
+            const cartSidebar = document.getElementById('cartSidebar');
+            if (!cartSidebar?.classList.contains('active')) return;
+            const focusables = getFocusableElements(cartSidebar);
+            if (focusables.length === 0) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !cartSidebar.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+            } else if (
+                !e.shiftKey &&
+                (document.activeElement === last || !cartSidebar.contains(document.activeElement))
+            ) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    // Clear stale open/scroll-lock state if restored from browser back-forward cache
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            window.closeCart();
         }
     });
 
     // Cross-tab synchronization
-    window.addEventListener('storage', (e) => {
+    window.addEventListener('storage', e => {
         if (e.key === 'cart') {
             CartState.cart = JSON.parse(e.newValue || '[]');
             CartState.updateCartCount();

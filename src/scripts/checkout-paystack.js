@@ -86,12 +86,47 @@
     }
 
     async function getCsrfToken() {
-        const response = await fetch(`${API_URL}/csrf-token`, { credentials: 'include' });
-        const data = await response.json();
-        if (!response.ok || !data.csrfToken) {
-            throw new Error('Could not start secure payment verification');
+        const retryableStatuses = new Set([429, 502, 503, 504]);
+        let lastError = null;
+
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            try {
+                const response = await fetch(`${API_URL}/csrf-token`, {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+                const data = await response.json().catch(() => null);
+
+                if (response.ok && data?.csrfToken) {
+                    return data.csrfToken;
+                }
+
+                if (attempt === 0 && (retryableStatuses.has(response.status) || !data)) {
+                    await new Promise(resolve => setTimeout(resolve, response.status === 429 ? 800 : 600));
+                    continue;
+                }
+
+                if (response.status === 429) {
+                    throw new Error('Too many requests right now. Please wait a moment and try again.');
+                }
+                if (response.status === 502 || response.status === 503 || response.status === 504 || !data) {
+                    throw new Error('Connection interrupted. Please check your network and tap Complete Order again.');
+                }
+                throw new Error(data.error || 'Could not start secure payment verification. Please try again.');
+            } catch (error) {
+                lastError = error;
+                if (attempt === 0 && error instanceof TypeError) {
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                    continue;
+                }
+                if (error instanceof TypeError) {
+                    throw new Error('Connection interrupted. Please check your network and tap Complete Order again.');
+                }
+                throw error;
+            }
         }
-        return data.csrfToken;
+
+        throw lastError || new Error('Could not start secure payment verification. Please try again.');
     }
 
     async function verifyPayment(orderId, reference) {
