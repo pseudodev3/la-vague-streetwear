@@ -725,12 +725,16 @@ function bindCartSheetDrag(cartSidebar, cartOverlay) {
     );
 }
 
-window.openCart = function () {
+window.openCart = function (opener) {
     const cartSidebar = document.getElementById('cartSidebar');
     const cartOverlay = document.getElementById('cartOverlay');
     if (cartSidebar && cartOverlay) {
-        if (!cartSidebar.classList.contains('active') && document.activeElement instanceof HTMLElement) {
-            lastCartOpener = document.activeElement;
+        if (!cartSidebar.classList.contains('active')) {
+            if (opener instanceof HTMLElement) {
+                lastCartOpener = opener;
+            } else if (document.activeElement instanceof HTMLElement) {
+                lastCartOpener = document.activeElement;
+            }
         }
         resetCartDragStyles(cartSidebar, cartOverlay);
         cartSidebar.setAttribute('aria-hidden', 'false');
@@ -812,7 +816,7 @@ function initCartUI() {
     document.querySelectorAll('#cartBtn, .cart-btn').forEach(button => {
         bindOnce(button, 'cartOpenBound', 'click', event => {
             event.preventDefault();
-            window.openCart();
+            window.openCart(button);
         });
     });
 

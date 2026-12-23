@@ -94,7 +94,12 @@ test.describe('Shopping cart', () => {
             await expect(page.locator('#cartFooter a.btn-primary')).toBeInViewport();
 
             // Tapping the visible dimmed backdrop above the sheet closes it
-            await page.mouse.click(Math.round(viewport.width / 2), Math.max(12, Math.round(box.y / 2)));
+            await page.locator('#cartOverlay').click({
+                position: {
+                    x: Math.round(viewport.width / 2),
+                    y: Math.max(12, Math.round(box.y / 2))
+                }
+            });
             await expect(sidebar).not.toHaveClass(/active/);
             await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
         } else if (viewport) {
