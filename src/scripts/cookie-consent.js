@@ -3,7 +3,7 @@
  * Explains the essential storage currently used by the storefront.
  */
 
-(function() {
+(function () {
     'use strict';
 
     const NOTICE_KEY = 'la-vague-storage-notice';
@@ -36,7 +36,7 @@
                 right: 1rem;
                 bottom: 1rem;
                 left: 1rem;
-                z-index: 10000;
+                z-index: 950;
                 width: min(620px, calc(100% - 2rem));
                 margin-left: auto;
                 padding: 1rem 1.05rem;

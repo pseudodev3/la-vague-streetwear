@@ -175,9 +175,20 @@ window.Components = {
         </div>
         `,
         cartSidebar: `
+        <div class="cart-sheet-handle" id="cartSheetHandle" aria-hidden="true">
+            <span class="cart-sheet-grabber"></span>
+        </div>
         <div class="cart-header">
-            <h3>Your Cart</h3>
-            <button class="cart-close" id="cartClose">×</button>
+            <div class="cart-header-title">
+                <h3>Your Cart</h3>
+                <span class="cart-header-count" id="cartSheetCount" aria-live="polite"></span>
+            </div>
+            <button type="button" class="cart-close" id="cartClose" aria-label="Close cart">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
         </div>
         <div class="cart-items" id="cartItems">
             <!-- Items loaded dynamically by cart.js -->
@@ -296,7 +307,15 @@ window.Components = {
                         });
                     });
                 }
-                if (cartSidebar) cartSidebar.innerHTML = this.templates.cartSidebar;
+                if (cartSidebar) {
+                    cartSidebar.setAttribute('role', 'dialog');
+                    cartSidebar.setAttribute('aria-modal', 'true');
+                    cartSidebar.setAttribute('aria-label', 'Shopping cart');
+                    if (!cartSidebar.classList.contains('active')) {
+                        cartSidebar.setAttribute('aria-hidden', 'true');
+                    }
+                    cartSidebar.innerHTML = this.templates.cartSidebar;
+                }
                 if (wishlistSidebar) wishlistSidebar.innerHTML = this.templates.wishlistSidebar;
                 if (searchOverlay) searchOverlay.innerHTML = this.templates.searchOverlay;
 

@@ -1250,9 +1250,7 @@ body .products-grid .product-actions {
         font-size: 1rem;
     }
     
-    /* Cart/Wishlist Sidebar Mobile Fix */
-    .cart-sidebar,
-    #cartSidebar,
+    /* Wishlist Sidebar Mobile Fix (Cart uses responsive bottom sheet in storefront-system.css) */
     .wishlist-sidebar,
     #wishlistSidebar {
         max-width: 100% !important;
