@@ -36,9 +36,9 @@
     
     <!-- Styles -->
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
-    <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.1">
-    <link rel="stylesheet" href="src/styles/product-styles.css?v=9.0">
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=12.3">
+    <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.2">
+    <link rel="stylesheet" href="src/styles/product-styles.css?v=9.1">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=12.4">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -77,8 +77,17 @@
                 <div class="product-gallery" id="productGallery">
                     <div class="gallery-main">
                         <img src="" alt="" id="mainImage">
-                        <button class="gallery-nav prev" id="galleryPrev">‹</button>
-                        <button class="gallery-nav next" id="galleryNext">›</button>
+                        <button type="button" class="gallery-nav prev" id="galleryPrev" aria-label="Previous image" hidden>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        </button>
+                        <button type="button" class="gallery-nav next" id="galleryNext" aria-label="Next image" hidden>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                        <div class="gallery-counter" id="galleryCounter" aria-live="polite" hidden></div>
                     </div>
                     <div class="gallery-thumbs" id="galleryThumbs"></div>
                 </div>
@@ -316,10 +325,10 @@
 
     <script defer src="src/scripts/products.js?v=9.2"></script>
     <script defer src="src/scripts/utils.js?v=10.9"></script>
-    <script defer src="src/scripts/cart.js?v=10.3"></script>
-    <script defer src="src/scripts/components.js?v=11.5"></script>
+    <script defer src="src/scripts/cart.js?v=10.4"></script>
+    <script defer src="src/scripts/components.js?v=11.6"></script>
     <script defer src="src/scripts/search.js?v=1.0"></script>
-    <script defer src="src/scripts/product.js?v=9.7"></script>
+    <script defer src="src/scripts/product.js?v=9.8"></script>
     <script defer src="src/scripts/cookie-consent.js?v=9.0"></script>
     <script defer src="src/scripts/pwa-register.js?v=1.0"></script>
 </body>

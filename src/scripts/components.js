@@ -203,9 +203,20 @@ window.Components = {
         </div>
         `,
         wishlistSidebar: `
+        <div class="wishlist-sheet-handle" id="wishlistSheetHandle" aria-hidden="true">
+            <span class="wishlist-sheet-grabber"></span>
+        </div>
         <div class="wishlist-header">
-            <h3>Your Wishlist</h3>
-            <button class="wishlist-close" id="wishlistClose">×</button>
+            <div class="wishlist-header-title">
+                <h3>Your Wishlist</h3>
+                <span class="wishlist-header-count" id="wishlistSheetCount" aria-live="polite"></span>
+            </div>
+            <button type="button" class="wishlist-close" id="wishlistClose" aria-label="Close wishlist">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
         </div>
         <div class="wishlist-items" id="wishlistItems">
             <!-- Items loaded dynamically by cart.js -->
@@ -316,7 +327,15 @@ window.Components = {
                     }
                     cartSidebar.innerHTML = this.templates.cartSidebar;
                 }
-                if (wishlistSidebar) wishlistSidebar.innerHTML = this.templates.wishlistSidebar;
+                if (wishlistSidebar) {
+                    wishlistSidebar.setAttribute('role', 'dialog');
+                    wishlistSidebar.setAttribute('aria-modal', 'true');
+                    wishlistSidebar.setAttribute('aria-label', 'Wishlist');
+                    if (!wishlistSidebar.classList.contains('active')) {
+                        wishlistSidebar.setAttribute('aria-hidden', 'true');
+                    }
+                    wishlistSidebar.innerHTML = this.templates.wishlistSidebar;
+                }
                 if (searchOverlay) searchOverlay.innerHTML = this.templates.searchOverlay;
 
                 initPrelaunchGate();

@@ -81,7 +81,16 @@ test.describe('Shopping cart', () => {
         await expect(page.locator('.cart-item').first()).toBeVisible();
 
         // Wait for sheet entrance transition to settle before measuring bounding box
-        await page.waitForTimeout(350);
+        if (viewport && viewport.width <= 768) {
+            await expect
+                .poll(async () => {
+                    const currentBox = await sidebar.boundingBox();
+                    return currentBox ? Math.abs(currentBox.y + currentBox.height - viewport.height) : Infinity;
+                })
+                .toBeLessThanOrEqual(2);
+        } else {
+            await page.waitForTimeout(350);
+        }
         const box = await sidebar.boundingBox();
         expect(box).not.toBeNull();
 
@@ -138,7 +147,12 @@ test.describe('Shopping cart', () => {
         await expect(page.locator('.cart-item')).toHaveCount(6);
         await expect(page.locator('#cartSheetCount')).toHaveText('6 items');
 
-        await page.waitForTimeout(350);
+        await expect
+            .poll(async () => {
+                const currentBox = await sidebar.boundingBox();
+                return currentBox ? Math.abs(currentBox.y + currentBox.height - viewport.height) : Infinity;
+            })
+            .toBeLessThanOrEqual(2);
         const box = await sidebar.boundingBox();
         expect(box).not.toBeNull();
         expect(box.y).toBeGreaterThanOrEqual(viewport.height * 0.16);
@@ -163,6 +177,108 @@ test.describe('Shopping cart', () => {
 
         await page.keyboard.press('Escape');
         await expect(sidebar).not.toHaveClass(/active/);
+        await expect(opener).toBeFocused();
+    });
+
+    test('updates quantity and removes items snappily without waiting on slow stock checks', async ({ page }) => {
+        await addFirstProduct(page);
+
+        // Hold all subsequent stock checks open until explicitly released.
+        // If +, -, and remove all update the UI while the stock API is still unresolved,
+        // that deterministically proves none of them block on network latency.
+        const heldRoutes = [];
+        let inventoryRequests = 0;
+
+        await page.route('**/api/products/inventory/check/**', async route => {
+            inventoryRequests += 1;
+            await new Promise(resolve => {
+                heldRoutes.push(resolve);
+            });
+            if (page.isClosed()) return;
+            try {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ success: true, available: 5, inStock: true })
+                });
+            } catch {
+                // Page/context already closed
+            }
+        });
+
+        await page.locator('#cartBtn').click();
+        await expect(page.locator('.cart-item').first()).toBeVisible();
+
+        // Increase, decrease, and remove must all complete while the background stock check is still held
+        await page.locator('[data-cart-action="increase"]').first().click();
+        await expect(page.locator('.cart-item-qty span').first()).toHaveText('2');
+        await expect(page.locator('#cartCount')).toHaveText('2');
+
+        await page.locator('[data-cart-action="decrease"]').first().click();
+        await expect(page.locator('.cart-item-qty span').first()).toHaveText('1');
+        await expect(page.locator('#cartCount')).toHaveText('1');
+
+        await page.locator('[data-cart-action="remove"]').first().click();
+        await expect(page.locator('.cart-empty')).toBeVisible();
+        await expect(page.locator('#cartCount')).toHaveText('0');
+
+        // Confirm at least one background stock check was intercepted and stayed held throughout
+        expect(inventoryRequests).toBeGreaterThanOrEqual(1);
+
+        // Release held routes cleanly before context teardown
+        while (heldRoutes.length > 0) {
+            heldRoutes.pop()();
+        }
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+
+    test('renders redesigned wishlist sheet, supports instant remove, and restores focus on Escape', async ({
+        page
+    }) => {
+        const viewport = page.viewportSize();
+        await page.addInitScript(() => {
+            localStorage.setItem('wishlist', JSON.stringify(['lv-hoodie-001']));
+        });
+
+        await page.goto('/shop.html');
+        const opener = page.locator('#wishlistBtn');
+        await opener.click();
+
+        const sidebar = page.locator('#wishlistSidebar');
+        await expect(sidebar).toHaveClass(/active/);
+        await expect(sidebar).toHaveAttribute('aria-hidden', 'false');
+        await expect(page.locator('#wishlistSheetCount')).toHaveText('1 item');
+        await expect(page.locator('.wishlist-row')).toHaveCount(1);
+
+        if (viewport && viewport.width <= 768) {
+            await expect
+                .poll(async () => {
+                    const currentBox = await sidebar.boundingBox();
+                    return currentBox ? Math.abs(currentBox.y + currentBox.height - viewport.height) : Infinity;
+                })
+                .toBeLessThanOrEqual(2);
+        } else {
+            await page.waitForTimeout(350);
+        }
+        const box = await sidebar.boundingBox();
+        expect(box).not.toBeNull();
+        if (viewport && viewport.width <= 768) {
+            expect(box.y).toBeGreaterThan(viewport.height * 0.16);
+            expect(box.height).toBeLessThan(viewport.height * 0.84);
+            await expect(page.locator('#wishlistSheetHandle')).toBeVisible();
+        } else if (viewport) {
+            expect(box.width).toBeLessThanOrEqual(425);
+            await expect(page.locator('#wishlistSheetHandle')).toBeHidden();
+        }
+
+        // Instant remove with zero lag
+        await page.locator('[data-wishlist-action="remove"]').first().click();
+        await expect(page.locator('#wishlistCount')).toHaveText('0');
+        await expect(page.locator('.wishlist-empty')).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(sidebar).not.toHaveClass(/active/);
+        await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
         await expect(opener).toBeFocused();
     });
 });

@@ -155,9 +155,12 @@ async function initProduct() {
         productContent: document.getElementById('productContent'),
         breadcrumbProduct: document.getElementById('breadcrumbProduct'),
         mainImage: document.getElementById('mainImage'),
+        galleryMain: document.querySelector('.gallery-main'),
+        productGallery: document.getElementById('productGallery'),
         galleryThumbs: document.getElementById('galleryThumbs'),
         galleryPrev: document.getElementById('galleryPrev'),
         galleryNext: document.getElementById('galleryNext'),
+        galleryCounter: document.getElementById('galleryCounter'),
         productCategory: document.getElementById('productCategory'),
         productTitle: document.getElementById('productTitle'),
         productPrice: document.getElementById('productPrice'),
@@ -672,30 +675,72 @@ function renderGallery() {
     const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
     const fallbackImage = { src: fallbackLogo, alt: state.product.name };
     const optimizeImg = (url, width) => window.BrowserMedia?.optimizeImageURL(url, { width }) || url;
+    const hasMultiple = images.length > 1;
+
+    if (elements.galleryPrev) elements.galleryPrev.hidden = !hasMultiple;
+    if (elements.galleryNext) elements.galleryNext.hidden = !hasMultiple;
+    if (elements.galleryCounter) {
+        elements.galleryCounter.hidden = !hasMultiple;
+        if (hasMultiple) {
+            elements.galleryCounter.textContent = `${state.currentImageIndex + 1} / ${images.length}`;
+        }
+    }
 
     if (images.length === 0) {
         elements.mainImage.src = fallbackImage.src;
         elements.mainImage.alt = state.product.name;
         elements.galleryThumbs.replaceChildren();
+        elements.galleryThumbs.dataset.gallerySignature = '';
         return;
     }
 
-    const currentImage = images[state.currentImageIndex] || images[0] || fallbackImage;
+    const safeIndex = Math.max(0, Math.min(state.currentImageIndex, images.length - 1));
+    state.currentImageIndex = safeIndex;
+    const currentImage = images[safeIndex] || images[0] || fallbackImage;
     const validatedMain = productSafeURL(currentImage.src, { allowDataImage: true }) || fallbackImage.src;
     elements.mainImage.src = optimizeImg(validatedMain, 1000);
     elements.mainImage.alt = currentImage.alt || state.product.name;
-    elements.galleryThumbs.innerHTML = images
-        .map((image, index) => {
-            const validatedThumb = productSafeURL(image.src, { allowDataImage: true }) || fallbackImage.src;
-            const src = productEscapeHTML(optimizeImg(validatedThumb, 200));
-            const alt = productEscapeHTML(image.alt || state.product.name);
-            return `
-            <button type="button" class="gallery-thumb-button" data-product-action="set-image" data-index="${index}" aria-label="View image ${index + 1}">
-                <img src="${src}" alt="${alt}" class="gallery-thumb ${index === state.currentImageIndex ? 'active' : ''}" loading="lazy" decoding="async">
+
+    // Preload adjacent gallery images so next/prev taps feel instant
+    if (hasMultiple) {
+        const adjacentIndices = [(safeIndex + 1) % images.length, (safeIndex - 1 + images.length) % images.length];
+        adjacentIndices.forEach(adjIdx => {
+            const adj = images[adjIdx];
+            if (!adj?.src) return;
+            const adjValid = productSafeURL(adj.src, { allowDataImage: true });
+            if (adjValid) {
+                const preloader = new Image();
+                preloader.src = optimizeImg(adjValid, 1000);
+            }
+        });
+    }
+
+    const signature = images.map(img => img?.src || '').join('|');
+    if (elements.galleryThumbs.dataset.gallerySignature !== signature) {
+        elements.galleryThumbs.dataset.gallerySignature = signature;
+        elements.galleryThumbs.innerHTML = images
+            .map((image, index) => {
+                const validatedThumb = productSafeURL(image.src, { allowDataImage: true }) || fallbackImage.src;
+                const src = productEscapeHTML(optimizeImg(validatedThumb, 200));
+                const alt = productEscapeHTML(image.alt || state.product.name);
+                const isActive = index === safeIndex;
+                return `
+            <button type="button" class="gallery-thumb-button" data-product-action="set-image" data-index="${index}" aria-label="View image ${index + 1}" aria-current="${isActive ? 'true' : 'false'}">
+                <img src="${src}" alt="${alt}" class="gallery-thumb ${isActive ? 'active' : ''}" loading="lazy" decoding="async">
             </button>
         `;
-        })
-        .join('');
+            })
+            .join('');
+    } else {
+        elements.galleryThumbs.querySelectorAll('.gallery-thumb-button').forEach((btn, index) => {
+            const isActive = index === safeIndex;
+            btn.setAttribute('aria-current', isActive ? 'true' : 'false');
+            btn.querySelector('.gallery-thumb')?.classList.toggle('active', isActive);
+            if (isActive && typeof btn.scrollIntoView === 'function') {
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            }
+        });
+    }
 }
 
 async function renderRelatedProducts() {
@@ -807,6 +852,49 @@ function bindEvents() {
 
     elements.galleryPrev?.addEventListener('click', () => navigateGallery(-1));
     elements.galleryNext?.addEventListener('click', () => navigateGallery(1));
+
+    // Keyboard Left/Right support inside gallery
+    elements.productGallery?.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            navigateGallery(-1);
+        } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            navigateGallery(1);
+        }
+    });
+
+    // Horizontal swipe on mobile product gallery
+    if (elements.galleryMain) {
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let swipeActive = false;
+
+        elements.galleryMain.addEventListener(
+            'touchstart',
+            event => {
+                if (event.touches.length !== 1 || (state.product?.images?.length || 0) < 2) return;
+                swipeStartX = event.touches[0].clientX;
+                swipeStartY = event.touches[0].clientY;
+                swipeActive = true;
+            },
+            { passive: true }
+        );
+
+        elements.galleryMain.addEventListener(
+            'touchend',
+            event => {
+                if (!swipeActive || event.changedTouches.length !== 1) return;
+                swipeActive = false;
+                const dx = event.changedTouches[0].clientX - swipeStartX;
+                const dy = event.changedTouches[0].clientY - swipeStartY;
+                if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                    navigateGallery(dx < 0 ? 1 : -1);
+                }
+            },
+            { passive: true }
+        );
+    }
 
     elements.qtyMinus?.addEventListener('click', () => {
         if (state.quantity > 1) {
