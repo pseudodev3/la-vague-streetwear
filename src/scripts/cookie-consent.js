@@ -36,7 +36,7 @@
                 right: 1rem;
                 bottom: 1rem;
                 left: 1rem;
-                z-index: 950;
+                z-index: 1150;
                 width: min(620px, calc(100% - 2rem));
                 margin-left: auto;
                 padding: 1rem 1.05rem;

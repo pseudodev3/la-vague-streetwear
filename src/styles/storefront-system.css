@@ -859,7 +859,7 @@ body .cart-overlay.is-dragging {
 }
 
 body .cookie-consent-banner {
-  z-index: 950;
+  z-index: 1150;
 }
 
 body .cart-sidebar,
@@ -4274,7 +4274,7 @@ body .nav-menu-btn {
 body .mobile-nav-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1090;
+  z-index: 1190;
   background: rgba(8, 8, 10, 0.72);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -4293,7 +4293,7 @@ body .mobile-nav-drawer {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 1100;
+  z-index: 1200;
   width: min(86vw, 340px);
   background: #0d0d0f;
   border-left: 1px solid var(--lv-border);
