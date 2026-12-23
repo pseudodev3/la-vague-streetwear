@@ -161,18 +161,32 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100,
+    max: 400,
     standardHeaders: true,
     legacyHeaders: false,
-    // Infrastructure probes and HMAC-authenticated Paystack webhooks must never be
-    // blocked by the customer-facing API budget. Webhooks use their own high-volume limiter.
+    // Infrastructure probes, HMAC-authenticated Paystack webhooks, and CSRF token fetches
+    // must never be blocked by shared storefront browsing traffic. Sensitive mutations and
+    // webhooks/CSRF use their own dedicated limiters.
     skip: req => {
         const cleanUrl = (req.originalUrl || '').split('?')[0];
-        return cleanUrl === '/api/health' || cleanUrl === '/api/ready' || cleanUrl === '/api/payment/webhook';
+        return (
+            cleanUrl === '/api/health' ||
+            cleanUrl === '/api/ready' ||
+            cleanUrl === '/api/payment/webhook' ||
+            cleanUrl === '/api/csrf-token'
+        );
     },
     message: { success: false, error: 'Too many requests.', code: 'RATE_LIMIT' }
 });
 app.use('/api/', apiLimiter);
+
+const csrfLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: 'Too many requests.', code: 'RATE_LIMIT' }
+});
 
 app.get('/api/health', (req, res) => {
     res.json({
@@ -201,7 +215,8 @@ app.get('/api/ready', async (req, res) => {
     }
 });
 
-app.get('/api/csrf-token', csrfToken, (req, res) => {
+app.get('/api/csrf-token', csrfLimiter, csrfToken, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
     res.json({ success: true, csrfToken: req.csrfToken });
 });
 

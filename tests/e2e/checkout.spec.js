@@ -504,4 +504,117 @@ test.describe('Checkout', () => {
         expect(submittedOrderPayload.discount).toBe(14500);
         expect(submittedOrderPayload.total).toBe(134000);
     });
+
+    test('retries transient 503 CSRF response automatically and starts Paystack checkout', async ({ page }) => {
+        let csrfAttempts = 0;
+        let orderCreated = false;
+
+        await page.addInitScript(() => {
+            window.PaystackPop = class {
+                resumeTransaction(accessCode, callbacks) {
+                    window.__paystackResumed = accessCode;
+                    callbacks.onCancel?.();
+                }
+            };
+        });
+
+        await page.route('https://js.paystack.co/**', route =>
+            route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+        );
+        await page.route('**/api/config/paystack', route =>
+            route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true, configured: true, publicKey: 'pk_test_retry' })
+            })
+        );
+        await page.route('**/api/csrf-token', route => {
+            csrfAttempts += 1;
+            if (csrfAttempts === 1) {
+                return route.fulfill({
+                    status: 503,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ success: false, error: 'Network error. Please check your connection.' })
+                });
+            }
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true, csrfToken: 'recovered-csrf-token' })
+            });
+        });
+        await page.route('**/api/orders', route => {
+            orderCreated = true;
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    success: true,
+                    orderId: 'LV-RETRY1',
+                    paystack: { access_code: 'ac_retry_ok' }
+                })
+            });
+        });
+
+        await page.goto('/checkout.html');
+        await page.locator('#state').selectOption('LA');
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
+        await page.locator('#email').fill('buyer@example.com');
+        await page.locator('#firstName').fill('Emmy');
+        await page.locator('#lastName').fill('Test');
+        await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
+        await page.locator('#city').fill('Lagos');
+        await page.locator('#zip').fill('100001');
+        await page.locator('#phone').fill('08012345678');
+
+        // Count only CSRF requests triggered by clicking Complete Order
+        csrfAttempts = 0;
+        await page.locator('#placeOrderBtn').click();
+
+        await expect.poll(() => orderCreated).toBe(true);
+        expect(csrfAttempts).toBe(2);
+    });
+
+    test('shows a clear rate-limit message if CSRF token stays 429 after retry', async ({ page }) => {
+        let csrfAttempts = 0;
+
+        await page.route('https://js.paystack.co/**', route =>
+            route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+        );
+        await page.route('**/api/config/paystack', route =>
+            route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true, configured: true, publicKey: 'pk_test_429' })
+            })
+        );
+        await page.route('**/api/csrf-token', route => {
+            csrfAttempts += 1;
+            return route.fulfill({
+                status: 429,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: false, error: 'Too many requests.', code: 'RATE_LIMIT' })
+            });
+        });
+
+        await page.goto('/checkout.html');
+        await page.locator('#state').selectOption('LA');
+        await page.locator('#deliveryZone').selectOption('lagos_core_island');
+        await page.locator('#email').fill('buyer@example.com');
+        await page.locator('#firstName').fill('Emmy');
+        await page.locator('#lastName').fill('Test');
+        await page.locator('#address').fill('14 Admiralty Way, Lekki Phase 1');
+        await page.locator('#city').fill('Lagos');
+        await page.locator('#zip').fill('100001');
+        await page.locator('#phone').fill('08012345678');
+
+        // Count only CSRF requests triggered by clicking Complete Order
+        csrfAttempts = 0;
+        await page.locator('#placeOrderBtn').click();
+
+        await expect(page.locator('#toastContainer .toast-message').last()).toContainText(
+            'Too many requests right now'
+        );
+        expect(csrfAttempts).toBe(2);
+    });
 });

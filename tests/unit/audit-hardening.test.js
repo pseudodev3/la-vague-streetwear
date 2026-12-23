@@ -368,4 +368,14 @@ describe('Audit hardening regressions', () => {
         await expect(productService.update('lv-p1', { price: 0 })).rejects.toThrow(/Invalid price/i);
         await expect(productService.update('lv-p1', { price: -500 })).rejects.toThrow(/Invalid price/i);
     });
+
+    it('isolates /api/csrf-token from the shared apiLimiter and disables caching', async () => {
+        const fs = await import('fs');
+        const path = await import('path');
+        const serverSource = fs.readFileSync(path.resolve(process.cwd(), 'server.js'), 'utf8');
+
+        expect(serverSource).toContain("cleanUrl === '/api/csrf-token'");
+        expect(serverSource).toMatch(/app\.get\('\/api\/csrf-token',\s*csrfLimiter,\s*csrfToken/);
+        expect(serverSource).toContain("res.setHeader('Cache-Control', 'no-store, private')");
+    });
 });
