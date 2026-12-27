@@ -417,7 +417,8 @@ test.describe('Checkout', () => {
             });
         expect(paymentTrust.radioChecked).toBe(true);
         expect(paymentTrust.borderColor).not.toContain('227, 38, 46');
-        await expect(page.locator('.payment-verified-badge')).toBeVisible();
+        await expect(page.locator('.payment-note-lock')).toBeVisible();
+        await expect(page.locator('.payment-accepted-brands')).toBeVisible();
 
         const footerPaystack = page.locator('.footer-bottom .payment-paystack');
         await footerPaystack.scrollIntoViewIfNeeded();
