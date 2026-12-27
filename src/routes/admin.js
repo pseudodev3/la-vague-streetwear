@@ -127,7 +127,7 @@ async function verifyAdminPassword(candidatePassword) {
     return crypto.timingSafeEqual(passwordHash, adminHash);
 }
 
-export default function (productService, inventoryService) {
+export default function (productService, inventoryService, paymentService = null) {
     // Admin login
     router.post(
         '/login',
@@ -236,7 +236,16 @@ export default function (productService, inventoryService) {
         '/orders',
         verifyAdminSession,
         asyncHandler(async (req, res) => {
-            const result = await query('SELECT * FROM orders ORDER BY created_at DESC');
+            const paymentFilter = String(req.query.payment || 'all').toLowerCase();
+            let sql = 'SELECT * FROM orders';
+            if (paymentFilter === 'paid') {
+                sql += " WHERE payment_status IN ('paid', 'refunded')";
+            } else if (paymentFilter === 'unpaid') {
+                sql += " WHERE COALESCE(payment_status, 'pending') NOT IN ('paid', 'refunded')";
+            }
+            sql += ' ORDER BY created_at DESC';
+
+            const result = await query(sql);
             const orders = result.rows.map(o => ({
                 ...o,
                 shippingAddress: safeParseJSON(o.shipping_address, {}),
@@ -258,15 +267,20 @@ export default function (productService, inventoryService) {
             if (orderResult.rows.length === 0) throw new APIError('Order not found', 404);
             const order = orderResult.rows[0];
             const oldStatus = order.order_status;
+            const isPaidOrder = order.payment_status === 'paid' || order.payment_status === 'refunded';
 
             await query('UPDATE orders SET order_status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [
                 status,
                 id
             ]);
+            if (status === 'cancelled' && !isPaidOrder && inventoryService?.cancelReservation) {
+                await inventoryService.cancelReservation(id).catch(() => {});
+            }
             await logAudit('UPDATE_STATUS', 'order', id, { status: oldStatus }, { status }, req);
 
             let emailSent = false;
-            if (oldStatus !== status) {
+            const emailSkippedUnpaid = oldStatus !== status && !isPaidOrder;
+            if (oldStatus !== status && isPaidOrder) {
                 const orderData = {
                     ...order,
                     shipping_address: safeParseJSON(order.shipping_address, {}),
@@ -276,7 +290,158 @@ export default function (productService, inventoryService) {
                 emailSent = emailResult.success;
             }
 
-            res.json({ success: true, emailSent });
+            res.json({ success: true, emailSent, emailSkippedUnpaid });
+        })
+    );
+
+    router.post(
+        '/orders/:id/verify-paystack',
+        verifyAdminSession,
+        asyncHandler(async (req, res) => {
+            const id = String(req.params.id || '').trim();
+            if (!/^[\w-]{3,50}$/.test(id)) {
+                throw new APIError('Invalid order ID format', 400, 'VALIDATION_ERROR');
+            }
+
+            const orderResult = await query('SELECT * FROM orders WHERE id = $1', [id]);
+            if (orderResult.rows.length === 0) throw new APIError('Order not found', 404);
+            const order = orderResult.rows[0];
+
+            if (order.payment_status === 'paid') {
+                return res.json({
+                    success: true,
+                    alreadyPaid: true,
+                    reconciled: false,
+                    paystackStatus: 'success',
+                    paymentStatus: 'paid',
+                    orderStatus: order.order_status,
+                    message: 'Order is already marked as paid.'
+                });
+            }
+
+            if (order.payment_method !== 'paystack') {
+                throw new APIError('Only Paystack orders can be verified with Paystack.', 400, 'VALIDATION_ERROR');
+            }
+
+            if (!paymentService && !process.env.PAYSTACK_SECRET_KEY) {
+                throw new APIError('Paystack verification is not configured on this server.', 503, 'CONFIG_ERROR');
+            }
+
+            const paySvc = paymentService || (await import('../services/paymentService.js'));
+            const paystackRef = order.payment_reference || String(order.id);
+
+            let transaction;
+            try {
+                transaction = await paySvc.verifyTransaction(paystackRef);
+            } catch (error) {
+                if (/not\s+found/i.test(String(error?.message || ''))) {
+                    return res.json({
+                        success: true,
+                        reconciled: false,
+                        paystackStatus: 'not_found',
+                        paymentStatus: order.payment_status || 'pending',
+                        orderStatus: order.order_status,
+                        message: 'No transaction was found on Paystack for this reference. Payment was not completed.'
+                    });
+                }
+                throw new APIError(
+                    `Could not verify payment with Paystack: ${error?.message || 'Unknown error'}`,
+                    502,
+                    'PAYMENT_VERIFY_ERROR'
+                );
+            }
+
+            const psStatus = String(transaction?.status || '').toLowerCase();
+
+            if (psStatus === 'success') {
+                if (!paySvc.transactionMatchesOrder(transaction, order)) {
+                    throw new APIError(
+                        'Paystack transaction amount or reference does not match this order.',
+                        400,
+                        'PAYMENT_MISMATCH'
+                    );
+                }
+
+                const resolvedRef = transaction.reference || paystackRef;
+                const result = await paySvc.markOrderPaid(order, resolvedRef, inventoryService);
+                const nextOrderStatus = order.order_status === 'pending' ? 'processing' : order.order_status;
+
+                if (result.transitioned && typeof paySvc.notifyOrderPaid === 'function') {
+                    await paySvc
+                        .notifyOrderPaid(
+                            {
+                                ...order,
+                                items: result.items,
+                                shipping_address: result.shippingAddress,
+                                payment_status: 'paid',
+                                payment_reference: resolvedRef
+                            },
+                            inventoryService
+                        )
+                        .catch(err => {
+                            console.warn('[ADMIN PAYSTACK VERIFY] Confirmation email error:', err?.message);
+                        });
+                }
+
+                await logAudit(
+                    'VERIFY_PAYSTACK_PAID',
+                    'order',
+                    order.id,
+                    { payment_status: order.payment_status, order_status: order.order_status },
+                    { payment_status: 'paid', order_status: nextOrderStatus, reference: resolvedRef },
+                    req
+                );
+
+                return res.json({
+                    success: true,
+                    reconciled: Boolean(result.transitioned),
+                    paystackStatus: 'success',
+                    paymentStatus: 'paid',
+                    orderStatus: nextOrderStatus,
+                    message: 'Payment confirmed on Paystack. Order moved to Paid Orders.'
+                });
+            }
+
+            if (psStatus === 'abandoned' || psStatus === 'failed' || psStatus === 'reversed') {
+                const nextPaymentStatus = psStatus === 'abandoned' ? 'abandoned' : 'failed';
+                await query(
+                    "UPDATE orders SET payment_status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND payment_status <> 'paid'",
+                    [nextPaymentStatus, order.id]
+                );
+                if (inventoryService?.cancelReservation) {
+                    await inventoryService.cancelReservation(order.id).catch(() => {});
+                }
+                await logAudit(
+                    'VERIFY_PAYSTACK_STATUS',
+                    'order',
+                    order.id,
+                    { payment_status: order.payment_status },
+                    { payment_status: nextPaymentStatus, paystackStatus: psStatus },
+                    req
+                );
+
+                return res.json({
+                    success: true,
+                    reconciled: false,
+                    paystackStatus: psStatus,
+                    paymentStatus: nextPaymentStatus,
+                    orderStatus: order.order_status,
+                    message:
+                        nextPaymentStatus === 'abandoned'
+                            ? 'Paystack reports this checkout was abandoned (unpaid). Marked as Abandoned with no email sent.'
+                            : 'Paystack reports this payment failed. Marked as Failed with no email sent.'
+                });
+            }
+
+            return res.json({
+                success: true,
+                reconciled: false,
+                paystackStatus: psStatus || 'pending',
+                paymentStatus: order.payment_status || 'pending',
+                orderStatus: order.order_status,
+                message:
+                    'Paystack reports this payment is still in progress (e.g. a bank transfer awaiting settlement). Check again shortly.'
+            });
         })
     );
 
@@ -315,41 +480,28 @@ export default function (productService, inventoryService) {
         '/stats',
         verifyAdminSession,
         asyncHandler(async (req, res) => {
-            let totalOrders, pendingOrders, totalRevenue, recentOrdersResult;
-            if (USE_POSTGRES) {
-                totalOrders = await query('SELECT COUNT(*) FROM orders');
-                pendingOrders = await query("SELECT COUNT(*) FROM orders WHERE order_status = 'pending'");
-                totalRevenue = await query("SELECT COALESCE(SUM(total), 0) FROM orders WHERE payment_status = 'paid'");
-                recentOrdersResult = await query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 5');
-            } else {
-                totalOrders = {
-                    rows: [{ count: (await query('SELECT COUNT(*) as count FROM orders')).rows[0].count }]
-                };
-                pendingOrders = {
-                    rows: [
-                        {
-                            count: (await query("SELECT COUNT(*) as count FROM orders WHERE order_status = 'pending'"))
-                                .rows[0].count
-                        }
-                    ]
-                };
-                totalRevenue = {
-                    rows: [
-                        {
-                            coalesce:
-                                (await query("SELECT SUM(total) as revenue FROM orders WHERE payment_status = 'paid'"))
-                                    .rows[0].revenue || 0
-                        }
-                    ]
-                };
-                recentOrdersResult = await query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 5');
-            }
+            const [paidOrdersRes, toFulfillRes, unpaidOrdersRes, totalRevenueRes, recentOrdersResult] =
+                await Promise.all([
+                    query("SELECT COUNT(*) AS count FROM orders WHERE payment_status = 'paid'"),
+                    query(
+                        "SELECT COUNT(*) AS count FROM orders WHERE payment_status = 'paid' AND order_status IN ('pending', 'processing')"
+                    ),
+                    query(
+                        "SELECT COUNT(*) AS count FROM orders WHERE COALESCE(payment_status, 'pending') NOT IN ('paid', 'refunded')"
+                    ),
+                    query("SELECT COALESCE(SUM(total), 0) AS revenue FROM orders WHERE payment_status = 'paid'"),
+                    query(
+                        "SELECT * FROM orders WHERE payment_status IN ('paid', 'refunded') ORDER BY created_at DESC LIMIT 5"
+                    )
+                ]);
+
             res.json({
                 success: true,
                 stats: {
-                    totalOrders: parseInt(totalOrders.rows[0].count || 0),
-                    pendingOrders: parseInt(pendingOrders.rows[0].count || 0),
-                    totalRevenue: parseInt(totalRevenue.rows[0].coalesce || totalRevenue.rows[0].revenue || 0),
+                    totalOrders: parseInt(paidOrdersRes.rows[0]?.count || 0, 10),
+                    pendingOrders: parseInt(toFulfillRes.rows[0]?.count || 0, 10),
+                    unpaidOrders: parseInt(unpaidOrdersRes.rows[0]?.count || 0, 10),
+                    totalRevenue: parseInt(totalRevenueRes.rows[0]?.revenue || 0, 10),
                     recentOrders: recentOrdersResult.rows
                 }
             });
@@ -414,6 +566,7 @@ export default function (productService, inventoryService) {
                 COUNT(DISTINCT CASE WHEN created_at > ${interval} THEN customer_email END) as new_customers,
                 COUNT(DISTINCT CASE WHEN created_at > ${interval7} THEN customer_email END) as recent_customers
             FROM orders
+            WHERE payment_status = 'paid'
         `);
             res.json({ success: true, stats: result.rows[0] });
         })
@@ -943,17 +1096,25 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { search, limit = 50, offset = 0 } = req.query;
+            const includeUnpaid = req.query.includeUnpaid === 'true';
             // Group by email only - grouping also by name/phone would split one
             // customer into several rows when details vary across orders, and
             // rows[0] would then undercount orders and lifetime value.
             let sql =
-                "SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, COUNT(*) as order_count, COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as lifetime_value, MAX(created_at) as last_order_date FROM orders";
+                "SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, SUM(CASE WHEN payment_status IN ('paid', 'refunded') THEN 1 ELSE 0 END) as order_count, COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as lifetime_value, MAX(created_at) as last_order_date FROM orders";
+            const clauses = [];
             const params = [];
+            if (!includeUnpaid) {
+                clauses.push("payment_status IN ('paid', 'refunded')");
+            }
             if (search) {
-                sql += ' WHERE customer_email ILIKE $1 OR customer_name ILIKE $1';
+                clauses.push('(LOWER(customer_email) LIKE LOWER($1) OR LOWER(customer_name) LIKE LOWER($1))');
                 params.push(`%${search}%`);
             }
-            sql += ` GROUP BY customer_email ORDER BY last_order_date DESC LIMIT ${USE_POSTGRES ? `$${params.length + 1}` : '?'} OFFSET ${USE_POSTGRES ? `$${params.length + 2}` : '?'}`;
+            if (clauses.length > 0) {
+                sql += ` WHERE ${clauses.join(' AND ')}`;
+            }
+            sql += ` GROUP BY customer_email ORDER BY last_order_date DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
             params.push(clampInt(limit, 50, 1, 200), clampInt(offset, 0, 0, 100000));
             const result = await query(sql, params);
             res.json({ success: true, customers: result.rows });
@@ -969,7 +1130,7 @@ export default function (productService, inventoryService) {
             // and include first/last order dates for the detail modal.
             const customer = (
                 await query(
-                    "SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, COUNT(*) as order_count, COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as lifetime_value, MIN(created_at) as first_order_date, MAX(created_at) as last_order_date FROM orders WHERE customer_email = $1 GROUP BY customer_email",
+                    "SELECT customer_email, MAX(customer_name) as customer_name, MAX(customer_phone) as customer_phone, SUM(CASE WHEN payment_status IN ('paid', 'refunded') THEN 1 ELSE 0 END) as order_count, COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as lifetime_value, MIN(created_at) as first_order_date, MAX(created_at) as last_order_date FROM orders WHERE customer_email = $1 GROUP BY customer_email",
                     [email]
                 )
             ).rows[0];
@@ -987,21 +1148,27 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { startDate, endDate } = req.query;
-            let sql = 'SELECT * FROM orders WHERE 1=1';
+            const includeUnpaid = req.query.includeUnpaid === 'true';
+            let sql = includeUnpaid
+                ? 'SELECT * FROM orders WHERE 1=1'
+                : "SELECT * FROM orders WHERE payment_status IN ('paid', 'refunded')";
             const params = [];
             if (startDate) {
-                sql += ' AND created_at >= $1';
+                sql += ` AND created_at >= $${params.length + 1}`;
                 params.push(startDate);
             }
             if (endDate) {
                 sql += ` AND created_at <= $${params.length + 1}`;
                 params.push(endDate);
             }
+            sql += ' ORDER BY created_at DESC';
             const result = await query(sql, params);
             const csvRows = result.rows.map(o =>
-                [o.id, o.customer_name, o.total, o.order_status, o.created_at].map(escapeCsvCell).join(',')
+                [o.id, o.customer_name, o.total, o.order_status, o.payment_status || 'pending', o.created_at]
+                    .map(escapeCsvCell)
+                    .join(',')
             );
-            const csv = `Order ID,Customer,Total,Status,Date\n${csvRows.join('\n')}`;
+            const csv = `Order ID,Customer,Total,Status,Payment Status,Date\n${csvRows.join('\n')}`;
             res.setHeader('Content-Type', 'text/csv');
             res.setHeader('Content-Disposition', 'attachment; filename=orders.csv');
             res.send(csv);
@@ -1112,16 +1279,20 @@ export default function (productService, inventoryService) {
         verifyAdminSession,
         asyncHandler(async (req, res) => {
             const { startDate, endDate, type = 'orders' } = req.query;
-            let sql = 'SELECT * FROM orders WHERE 1=1';
+            const includeUnpaid = req.query.includeUnpaid === 'true';
+            let sql = includeUnpaid
+                ? 'SELECT * FROM orders WHERE 1=1'
+                : "SELECT * FROM orders WHERE payment_status IN ('paid', 'refunded')";
             const params = [];
             if (startDate) {
-                sql += ' AND created_at >= $1';
+                sql += ` AND created_at >= $${params.length + 1}`;
                 params.push(startDate);
             }
             if (endDate) {
                 sql += ` AND created_at <= $${params.length + 1}`;
                 params.push(endDate);
             }
+            sql += ' ORDER BY created_at DESC';
             const result = await query(sql, params);
             res.json({ success: true, data: result.rows });
         })

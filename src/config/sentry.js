@@ -25,15 +25,13 @@ export function initSentry() {
             dsn: SENTRY_DSN,
             environment: ENVIRONMENT,
             release: RELEASE,
-            
+
             // Performance monitoring - sample 10% in production
             tracesSampleRate: ENVIRONMENT === 'production' ? 0.1 : 1.0,
-            
+
             // Integrations - keep it simple
-            integrations: [
-                new Sentry.Integrations.Http({ tracing: true }),
-            ],
-            
+            integrations: [new Sentry.Integrations.Http({ tracing: true })],
+
             // Before sending, sanitize sensitive data
             beforeSend(event) {
                 try {
@@ -45,7 +43,7 @@ export function initSentry() {
                             delete event.request.headers.authorization;
                         }
                     }
-                    
+
                     // Filter out common bot errors
                     if (event?.exception?.values?.[0]?.value) {
                         const errorMessage = String(event.exception.values[0].value);
@@ -58,9 +56,9 @@ export function initSentry() {
                             '/admin/',
                             '/config/',
                             '/.env',
-                            '/.git/',
+                            '/.git/'
                         ];
-                        
+
                         if (ignorePatterns.some(pattern => errorMessage.includes(pattern))) {
                             return null;
                         }
@@ -69,17 +67,12 @@ export function initSentry() {
                     // If sanitization fails, still send the event
                     console.error('[SENTRY] beforeSend error:', e.message);
                 }
-                
+
                 return event;
             },
-            
+
             // Ignore specific errors
-            ignoreErrors: [
-                'ResizeObserver loop limit exceeded',
-                'Network Error',
-                'Request aborted',
-                'TimeoutError',
-            ],
+            ignoreErrors: ['ResizeObserver loop limit exceeded', 'Network Error', 'Request aborted', 'TimeoutError']
         });
 
         isSentryInitialized = true;
@@ -97,12 +90,12 @@ export function initSentry() {
  */
 export function setUserContext(user) {
     if (!isSentryInitialized) return;
-    
+
     try {
         Sentry.setUser({
             id: user.id || user.email,
             email: user.email,
-            username: user.name,
+            username: user.name
         });
     } catch (e) {
         console.error('[SENTRY] setUserContext error:', e.message);
@@ -129,25 +122,25 @@ export function captureException(error, context = {}) {
         console.error('[ERROR]', error);
         return;
     }
-    
+
     try {
-        Sentry.withScope((scope) => {
+        Sentry.withScope(scope => {
             if (context.tags) {
                 Object.entries(context.tags).forEach(([key, value]) => {
                     scope.setTag(key, value);
                 });
             }
-            
+
             if (context.extra) {
                 Object.entries(context.extra).forEach(([key, value]) => {
                     scope.setExtra(key, value);
                 });
             }
-            
+
             if (context.level) {
                 scope.setLevel(context.level);
             }
-            
+
             Sentry.captureException(error);
         });
     } catch (e) {
@@ -160,15 +153,16 @@ export function captureException(error, context = {}) {
  * Capture message
  */
 export function captureMessage(message, level = 'info') {
+    const resolvedLevel = typeof level === 'string' ? level : level?.level || 'info';
     if (!isSentryInitialized) {
-        console.log(`[${level.toUpperCase()}]`, message);
+        console.log(`[${String(resolvedLevel).toUpperCase()}]`, message);
         return;
     }
-    
+
     try {
         Sentry.captureMessage(message, level);
     } catch (e) {
-        console.log(`[${level.toUpperCase()}]`, message);
+        console.log(`[${String(resolvedLevel).toUpperCase()}]`, message);
     }
 }
 
