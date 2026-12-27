@@ -392,6 +392,34 @@ test.describe('Checkout', () => {
         expect(paymentLayout.subTop).toBeGreaterThanOrEqual(paymentLayout.titleBottom - 1);
         expect(paymentLayout.subWidth).toBeGreaterThan(paymentLayout.titleWidth);
 
+        await expect
+            .poll(() =>
+                page
+                    .locator('.payment-method')
+                    .first()
+                    .evaluate(method => {
+                        const imgs = Array.from(method.querySelectorAll('img'));
+                        return imgs.length >= 4 && imgs.every(img => img.complete && img.naturalWidth > 0);
+                    })
+            )
+            .toBe(true);
+
+        const paymentTrust = await page
+            .locator('.payment-method')
+            .first()
+            .evaluate(method => {
+                const borderColor = getComputedStyle(method).borderTopColor;
+                const radio = method.querySelector('input[type="radio"]');
+                return {
+                    radioChecked: Boolean(radio && radio.checked && radio.value === 'paystack'),
+                    borderColor
+                };
+            });
+        expect(paymentTrust.radioChecked).toBe(true);
+        expect(paymentTrust.borderColor).not.toContain('227, 38, 46');
+        await expect(page.locator('.payment-note-lock')).toBeVisible();
+        await expect(page.locator('.payment-accepted-brands')).toBeVisible();
+
         const footerPaystack = page.locator('.footer-bottom .payment-paystack');
         await footerPaystack.scrollIntoViewIfNeeded();
         await expect
