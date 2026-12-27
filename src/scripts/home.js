@@ -337,6 +337,8 @@ function renderStarRating(rating) {
     return html;
 }
 
+const featuredProductMap = new Map();
+
 function renderFeaturedGrid(apiProducts) {
     if (!elements.featuredProducts) return;
 
@@ -376,6 +378,7 @@ function renderFeaturedGrid(apiProducts) {
 
     const optimizeImg = url => window.BrowserMedia?.optimizeImageURL(url, { width: 600 }) || url;
     const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+    featuredProductMap.clear();
 
     elements.featuredProducts.innerHTML = featured
         .map((product, index) => {
@@ -407,7 +410,10 @@ function renderFeaturedGrid(apiProducts) {
             const secondSrc = validatedSecond ? homeEscapeHTML(optimizeImg(validatedSecond)) : '';
             const secondAlt = secondImage ? homeEscapeHTML(secondImage.alt || product.name) : '';
             const safeSlug = homeEscapeHTML(product.slug || product.id || '');
+            const safeId = homeEscapeHTML(product.id || '');
+            const safeProductName = homeEscapeHTML(product.name || '');
             const reviewCount = Math.max(0, Number.parseInt(product.review_count, 10) || 0);
+            featuredProductMap.set(String(product.id || ''), { ...product, inventory });
 
             const leadFlagHtml =
                 index === 0 && !isSoldOut ? '<span class="product-rank-flag">Most Wanted</span>' : badgeHtml;
@@ -421,6 +427,16 @@ function renderFeaturedGrid(apiProducts) {
                 <div class="product-quick-bar" aria-hidden="true">
                     <span>${isSoldOut ? 'Sold Out' : 'View Piece'}</span>
                 </div>
+                ${
+                    !isSoldOut && safeId
+                        ? `<button type="button" class="card-quick-add-btn" data-home-action="quick-add" data-product-id="${safeId}" aria-label="Quick add ${safeProductName}">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                                <line x1="8" y1="3.5" x2="8" y2="12.5"></line>
+                                <line x1="3.5" y1="8" x2="12.5" y2="8"></line>
+                            </svg>
+                        </button>`
+                        : ''
+                }
             </div>
             <div class="product-info">
                 <div class="product-info-main">
@@ -631,6 +647,16 @@ function bindEvents() {
     eventsBound = true;
 
     elements.featuredProducts?.addEventListener('click', event => {
+        const quickAddBtn = event.target.closest('[data-home-action="quick-add"]');
+        if (quickAddBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            const product = featuredProductMap.get(String(quickAddBtn.dataset.productId || ''));
+            if (product && typeof window.openQuickAdd === 'function') {
+                window.openQuickAdd(product, quickAddBtn);
+            }
+            return;
+        }
         const card = event.target.closest('[data-home-action="open-product"]');
         if (!card) return;
         const slug = card.dataset.slug;
@@ -640,6 +666,7 @@ function bindEvents() {
 
     elements.featuredProducts?.addEventListener('keydown', event => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.target.closest('button')) return;
         const card = event.target.closest('[data-home-action="open-product"]');
         if (!card) return;
         event.preventDefault();

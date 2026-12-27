@@ -1184,15 +1184,7 @@ body .products-grid .product-actions {
     }
     
     body .products-grid .product-actions {
-        opacity: 1;
-        transform: none;
-        position: static;
-        margin-top: 0.75rem;
-    }
-    
-    body .products-grid .product-btn,
-    body .products-grid .product-btn[data-shop-action="quick-view"] {
-        padding: 0.6rem;
+        display: none;
     }
     
     .quick-view-modal {

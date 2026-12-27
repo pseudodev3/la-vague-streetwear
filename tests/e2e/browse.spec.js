@@ -94,11 +94,25 @@ test.describe('Product browsing', () => {
         });
     }
 
+    async function openSearchOverlay(page) {
+        const viewport = page.viewportSize();
+        if (viewport && viewport.width <= 768) {
+            await expect(page.locator('#searchBtn')).toBeHidden();
+            await page.locator('#mobileMenuBtn').click();
+            await expect(page.locator('#mobileNavDrawer')).toHaveClass(/\bactive\b/);
+            await page.locator('#mobileNavSearchBtn').click();
+            await expect(page.locator('#mobileNavDrawer')).not.toHaveClass(/\bactive\b/);
+        } else {
+            await page.locator('#searchBtn').click();
+        }
+        await expect(page.locator('#searchOverlay')).toHaveClass(/\bactive\b/);
+    }
+
     test('searches within the search overlay and links to a product', async ({ page }) => {
         const expected = mockStoreProducts.filter(product => product.name.toLowerCase().includes('hoodie'));
         expect(expected.length).toBeGreaterThan(0);
 
-        await page.locator('#searchBtn').click();
+        await openSearchOverlay(page);
         await page.locator('#searchInput').fill('hoodie');
         await expect(page.locator('#searchResults h4')).toHaveText(productNames(expected));
         await expect(page.locator('#productsGrid .product-card')).toHaveCount(mockStoreProducts.length);
@@ -109,7 +123,7 @@ test.describe('Product browsing', () => {
     });
 
     test('shows an empty search message and clears search results', async ({ page }) => {
-        await page.locator('#searchBtn').click();
+        await openSearchOverlay(page);
         await page.locator('#searchInput').fill('xyznonexistent123');
         await expect(page.locator('#searchResults .search-message')).toContainText('No products found');
         await expect(page.locator('#searchResults .search-result-item')).toHaveCount(0);

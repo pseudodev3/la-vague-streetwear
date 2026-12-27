@@ -321,6 +321,16 @@ function renderProducts() {
                         </svg>
                     </button>
                 </div>
+                ${
+                    !isSoldOut
+                        ? `<button type="button" class="card-quick-add-btn" data-shop-action="quick-add" data-product-id="${safeId}" aria-label="Quick add ${safeName}">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                                <line x1="8" y1="3.5" x2="8" y2="12.5"></line>
+                                <line x1="3.5" y1="8" x2="12.5" y2="8"></line>
+                            </svg>
+                        </button>`
+                        : ''
+                }
             </div>
             <div class="product-info">
                 <p class="product-category">${safeCategory}</p>
@@ -904,6 +914,14 @@ function bindEvents() {
         if (!productId) return;
 
         if (action === 'add-to-cart') void window.addToCartFromCard(productId);
+        if (action === 'quick-add') {
+            const product = state.products.find(item => item.id === productId);
+            if (product && typeof window.openQuickAdd === 'function') {
+                window.openQuickAdd(product, control);
+            } else {
+                window.quickView(productId);
+            }
+        }
         if (action === 'quick-view') window.quickView(productId);
         if (action === 'wishlist') window.toggleWishlist(productId);
     });

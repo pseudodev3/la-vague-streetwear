@@ -57,12 +57,7 @@ window.Components = {
         <div class="mobile-nav-overlay" id="mobileNavOverlay"></div>
         <aside class="mobile-nav-drawer" id="mobileNavDrawer" role="dialog" aria-modal="true" aria-label="Site navigation" aria-hidden="true">
             <div class="mobile-nav-header">
-                <a href="/" class="mobile-nav-logo" aria-label="LA VAGUE home">
-                    <picture>
-                        <source srcset="/assets/logo-wordmark.webp" type="image/webp">
-                        <img src="/assets/logo-wordmark.png" alt="LA VAGUE" width="56" height="48" loading="lazy" decoding="async">
-                    </picture>
-                </a>
+                <h3 class="mobile-nav-title">Menu</h3>
                 <button type="button" class="mobile-nav-close" id="mobileNavClose" aria-label="Close navigation menu">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -71,6 +66,13 @@ window.Components = {
                 </button>
             </div>
             <div class="mobile-nav-body">
+                <button type="button" class="mobile-nav-search-trigger" id="mobileNavSearchBtn" aria-label="Search products">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <span>Search products...</span>
+                </button>
                 <div class="mobile-nav-group">
                     <span class="mobile-nav-heading">Shop</span>
                     <ul class="mobile-nav-list">
@@ -264,28 +266,39 @@ window.Components = {
                     const menuClose = document.getElementById('mobileNavClose');
                     const menuOverlay = document.getElementById('mobileNavOverlay');
                     const menuDrawer = document.getElementById('mobileNavDrawer');
+                    const menuSearchBtn = document.getElementById('mobileNavSearchBtn');
 
-                    const setMobileNavOpen = isOpen => {
+                    const setMobileNavOpen = (isOpen, { restoreFocus = false } = {}) => {
                         if (!menuDrawer || !menuOverlay) return;
+                        if (isOpen && typeof window.dismissRecoveryToast === 'function') {
+                            window.dismissRecoveryToast();
+                        }
                         menuDrawer.classList.toggle('active', isOpen);
                         menuOverlay.classList.toggle('active', isOpen);
                         menuDrawer.setAttribute('aria-hidden', String(!isOpen));
                         menuBtn?.setAttribute('aria-expanded', String(isOpen));
                         document.body.style.overflow = isOpen ? 'hidden' : '';
+                        if (!isOpen && restoreFocus && menuBtn && typeof menuBtn.focus === 'function') {
+                            menuBtn.focus({ preventScroll: true });
+                        }
                     };
 
                     menuBtn?.addEventListener('click', () => {
                         const isOpen = menuDrawer?.classList.contains('active');
                         setMobileNavOpen(!isOpen);
                     });
-                    menuClose?.addEventListener('click', () => setMobileNavOpen(false));
+                    menuClose?.addEventListener('click', () => setMobileNavOpen(false, { restoreFocus: true }));
                     menuOverlay?.addEventListener('click', () => setMobileNavOpen(false));
+                    menuSearchBtn?.addEventListener('click', () => {
+                        setMobileNavOpen(false);
+                        document.getElementById('searchBtn')?.click();
+                    });
                     menuDrawer?.querySelectorAll('a').forEach(link => {
                         link.addEventListener('click', () => setMobileNavOpen(false));
                     });
                     document.addEventListener('keydown', event => {
                         if (event.key === 'Escape' && menuDrawer?.classList.contains('active')) {
-                            setMobileNavOpen(false);
+                            setMobileNavOpen(false, { restoreFocus: true });
                         }
                     });
                 }

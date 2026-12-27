@@ -3,7 +3,12 @@
  * Works across all pages
  */
 
-const { escapeHTML: cartEscapeHTML, safeURL: cartSafeURL } = window.BrowserSecurity;
+const {
+    escapeHTML: cartEscapeHTML,
+    safeURL: cartSafeURL,
+    safeColor: cartSafeColor,
+    swatchBackground: cartSwatchBackground
+} = window.BrowserSecurity;
 
 // ==========================================
 // CURRENCY CONFIGURATION (NGN ONLY)
@@ -666,7 +671,7 @@ const CartState = {
                     }
                 }
 
-                // Prefer first in-stock variant so "Add to Bag" picks an available option
+                // Prefer first in-stock variant so "Add to Cart" picks an available option
                 let chosenColor = colors?.[0]?.name || colors?.[0] || 'Default';
                 let chosenSize = sizes?.[0] || 'OS';
                 let estimatedStock = Number(inventory?.[`${chosenColor}-${chosenSize}`] ?? 0);
@@ -755,7 +760,7 @@ const CartState = {
                                 data-product-color="${safeColor}"
                                 data-product-size="${safeSize}"
                                 ${isSoldOut ? 'disabled' : ''}
-                            >${isSoldOut ? 'Sold Out' : 'Add to Bag'}</button>
+                            >${isSoldOut ? 'Sold Out' : 'Add to Cart'}</button>
                             <a href="/product.html?slug=${safeSlug}" class="wishlist-view-link">View</a>
                         </div>
                     </div>
@@ -777,57 +782,148 @@ const CartState = {
                 if (addBtn && addBtn.dataset.loading !== 'true') {
                     addBtn.disabled = soldOut;
                     addBtn.classList.toggle('is-disabled', soldOut);
-                    addBtn.textContent = soldOut ? 'Sold Out' : 'Add to Bag';
+                    addBtn.textContent = soldOut ? 'Sold Out' : 'Add to Cart';
                 }
             });
         });
     },
 
     /**
-     * Professional Abandoned Cart Feature
-     * Notifies user if they return with items in cart
+     * Abandoned Cart Reminder
+     * Calm obsidian reminder on browsing pages only (never on checkout, confirmation, or admin).
      */
+    isRecoverySuppressedPage() {
+        const pathname = window.location?.pathname || '';
+        return /^\/(checkout|order-confirmation|admin)(\.html)?(\/|$)/i.test(pathname);
+    },
+
+    hasBlockingOverlayOpen() {
+        return Boolean(
+            document.querySelector(
+                '#cartSidebar.active, #wishlistSidebar.active, #mobileNavDrawer.active, #searchOverlay.active, #quickViewModal.active, #quickAddSheet.active, #cookie-consent-banner'
+            )
+        );
+    },
+
+    dismissRecoveryToast({ remember = false } = {}) {
+        if (remember) {
+            try {
+                sessionStorage.setItem('lv_recovery_dismissed', '1');
+            } catch {
+                // Ignore private-mode storage errors
+            }
+        }
+        const existing = document.getElementById('recoveryToast');
+        if (!existing) return;
+        if (existing.dataset.closing === 'true') return;
+        existing.dataset.closing = 'true';
+        existing.classList.add('is-leaving');
+        setTimeout(() => existing.remove(), 180);
+    },
+
     checkAbandonedCart() {
-        if (this.cart.length === 0) return;
+        if (this.cart.length === 0 || this.isRecoverySuppressedPage()) return;
+
+        try {
+            if (sessionStorage.getItem('lv_recovery_dismissed') === '1') return;
+        } catch {
+            // Ignore private-mode storage errors
+        }
 
         const lastVisit = localStorage.getItem('lastVisit');
         const now = Date.now();
-        localStorage.setItem('lastVisit', now);
+        try {
+            localStorage.setItem('lastVisit', String(now));
+        } catch {
+            // Ignore storage errors
+        }
 
         if (lastVisit && now - Number.parseInt(lastVisit, 10) > 60 * 60 * 1000) {
             setTimeout(() => {
-                const toast = document.createElement('div');
+                if (this.cart.length === 0 || this.isRecoverySuppressedPage() || this.hasBlockingOverlayOpen()) return;
+                if (document.getElementById('recoveryToast')) return;
+
+                const totalQty = this.cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+                if (totalQty <= 0) return;
+
+                const subtotal = this.cart.reduce(
+                    (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0),
+                    0
+                );
+                const firstItem = this.cart[0] || {};
+                const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+                const validatedImg = cartSafeURL(firstItem.image, { allowDataImage: true }) || fallbackLogo;
+                const thumbSrc = window.BrowserMedia?.optimizeImageURL(validatedImg, { width: 120 }) || validatedImg;
+                const itemCountLabel = totalQty === 1 ? '1 item' : `${totalQty} items`;
+
+                const toast = document.createElement('aside');
+                toast.id = 'recoveryToast';
                 toast.className = 'recovery-toast';
+                toast.setAttribute('role', 'status');
+                toast.setAttribute('aria-live', 'polite');
+                toast.setAttribute('aria-label', 'Saved cart reminder');
+
+                const stickyBar = document.querySelector('.mobile-sticky-cta.is-visible');
+                if (stickyBar) toast.classList.add('has-sticky-cta');
+
+                const thumbWrap = document.createElement('div');
+                thumbWrap.className = 'recovery-thumb';
+                const thumbImg = document.createElement('img');
+                thumbImg.src = thumbSrc;
+                thumbImg.alt = firstItem.name || 'Saved item';
+                thumbImg.width = 40;
+                thumbImg.height = 50;
+                thumbImg.decoding = 'async';
+                thumbWrap.appendChild(thumbImg);
 
                 const content = document.createElement('div');
                 content.className = 'recovery-content';
-                const title = document.createElement('h5');
-                title.textContent = 'WELCOME BACK';
+                const title = document.createElement('p');
+                title.className = 'recovery-title';
+                title.textContent = 'Still in your cart';
                 const copy = document.createElement('p');
-                copy.textContent = `You have ${this.cart.length} items waiting in your cart.`;
+                copy.className = 'recovery-meta';
+                copy.textContent = `${itemCountLabel} · ${CurrencyConfig.formatPrice(subtotal)}`;
                 content.append(title, copy);
 
                 const actions = document.createElement('div');
                 actions.className = 'recovery-actions';
                 const viewButton = document.createElement('button');
                 viewButton.type = 'button';
-                viewButton.className = 'btn btn-primary btn-sm';
-                viewButton.textContent = 'VIEW CART';
+                viewButton.className = 'recovery-view-btn';
+                viewButton.textContent = 'View Cart';
                 viewButton.addEventListener('click', () => {
-                    window.openCart();
-                    toast.remove();
+                    this.dismissRecoveryToast({ remember: true });
+                    window.openCart(viewButton);
                 });
+
                 const dismissButton = document.createElement('button');
                 dismissButton.type = 'button';
-                dismissButton.className = 'btn btn-secondary btn-sm';
-                dismissButton.textContent = 'DISMISS';
-                dismissButton.addEventListener('click', () => toast.remove());
-                actions.append(viewButton, dismissButton);
+                dismissButton.className = 'recovery-close-btn';
+                dismissButton.setAttribute('aria-label', 'Dismiss cart reminder');
+                dismissButton.innerHTML =
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+                dismissButton.addEventListener('click', () => {
+                    this.dismissRecoveryToast({ remember: true });
+                });
 
-                toast.append(content, actions);
+                actions.append(viewButton, dismissButton);
+                toast.append(thumbWrap, content, actions);
                 document.body.appendChild(toast);
-                setTimeout(() => toast.remove(), 10000);
-            }, 2000);
+
+                let dismissTimer = setTimeout(() => this.dismissRecoveryToast(), 12000);
+                const pauseTimer = () => {
+                    clearTimeout(dismissTimer);
+                };
+                const resumeTimer = () => {
+                    clearTimeout(dismissTimer);
+                    dismissTimer = setTimeout(() => this.dismissRecoveryToast(), 6000);
+                };
+                toast.addEventListener('mouseenter', pauseTimer);
+                toast.addEventListener('focusin', pauseTimer);
+                toast.addEventListener('mouseleave', resumeTimer);
+                toast.addEventListener('focusout', resumeTimer);
+            }, 2200);
         }
     },
 
@@ -841,7 +937,7 @@ const CartState = {
         const originalTitle = document.title;
         window.addEventListener('blur', () => {
             if (this.cart.length > 0) {
-                document.title = 'LA VAGUE | Items in your bag';
+                document.title = 'LA VAGUE | Items in your cart';
             }
         });
 
@@ -852,12 +948,376 @@ const CartState = {
 };
 
 window.CartState = CartState;
+window.dismissRecoveryToast = options => CartState.dismissRecoveryToast(options);
 
 // ==========================================
 // UI FUNCTIONS & MOBILE SHEET INTERACTION
 // ==========================================
 let lastCartOpener = null;
 let lastWishlistOpener = null;
+let lastQuickAddOpener = null;
+
+const quickAddState = {
+    product: null,
+    selectedColor: '',
+    selectedSize: '',
+    selectedQuantity: 1,
+    submitting: false
+};
+
+function normalizeQuickAddColors(product) {
+    const raw = Array.isArray(product?.colors) ? product.colors : [];
+    return raw
+        .map(color => {
+            if (typeof color === 'string') {
+                return { name: color.trim(), value: color.trim() };
+            }
+            if (color && typeof color === 'object') {
+                return {
+                    name: String(color.name || color.value || 'Default').trim(),
+                    value: String(color.value || color.hex || color.name || '#111111').trim()
+                };
+            }
+            return null;
+        })
+        .filter(color => color && color.name);
+}
+
+function normalizeQuickAddSizes(product) {
+    const raw = Array.isArray(product?.sizes) && product.sizes.length ? product.sizes : ['OS'];
+    return raw.map(size => String(size).trim()).filter(Boolean);
+}
+
+function getQuickAddVariantStock(product, colorName, size) {
+    if (!product) return 0;
+    const inv = product.inventory;
+    if (!inv || typeof inv !== 'object' || Object.keys(inv).length === 0) {
+        return Number.isFinite(Number(product.stock)) ? Math.max(0, Number(product.stock)) : 10;
+    }
+    const direct = inv[`${colorName}-${size}`];
+    if (direct !== undefined) return Math.max(0, Number.parseInt(direct, 10) || 0);
+    return 0;
+}
+
+function getQuickAddColorStock(product, colorName) {
+    const sizes = normalizeQuickAddSizes(product);
+    return sizes.reduce((sum, size) => sum + getQuickAddVariantStock(product, colorName, size), 0);
+}
+
+function ensureQuickAddSheet() {
+    let overlay = document.getElementById('quickAddOverlay');
+    let sheet = document.getElementById('quickAddSheet');
+    if (overlay && sheet) return { overlay, sheet };
+
+    overlay = document.createElement('div');
+    overlay.id = 'quickAddOverlay';
+    overlay.className = 'quick-add-overlay';
+
+    sheet = document.createElement('div');
+    sheet.id = 'quickAddSheet';
+    sheet.className = 'quick-add-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-labelledby', 'quickAddTitle');
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.innerHTML = `
+        <div class="quick-add-handle" id="quickAddHandle" aria-hidden="true">
+            <span class="quick-add-grabber"></span>
+        </div>
+        <div class="quick-add-body" id="quickAddBody"></div>
+    `;
+
+    document.body.append(overlay, sheet);
+
+    overlay.addEventListener('click', () => window.closeQuickAdd());
+    bindSheetDrag(sheet, overlay, {
+        handleSelector: '.quick-add-handle, .quick-add-head',
+        itemsId: 'quickAddBody',
+        closeFn: () => window.closeQuickAdd()
+    });
+
+    sheet.addEventListener('click', async event => {
+        const control = event.target.closest('[data-quick-add-action]');
+        if (!control) return;
+        const action = control.dataset.quickAddAction;
+
+        if (action === 'close') {
+            window.closeQuickAdd();
+            return;
+        }
+        if (action === 'select-color') {
+            const colorName = control.dataset.value || '';
+            if (!colorName || !quickAddState.product) return;
+            quickAddState.selectedColor = colorName;
+            const sizes = normalizeQuickAddSizes(quickAddState.product);
+            if (getQuickAddVariantStock(quickAddState.product, colorName, quickAddState.selectedSize) <= 0) {
+                quickAddState.selectedSize =
+                    sizes.find(sz => getQuickAddVariantStock(quickAddState.product, colorName, sz) > 0) || sizes[0];
+            }
+            quickAddState.selectedQuantity = 1;
+            renderQuickAddSheet();
+            return;
+        }
+        if (action === 'select-size') {
+            const size = control.dataset.value || '';
+            if (!size || !quickAddState.product || control.disabled) return;
+            quickAddState.selectedSize = size;
+            quickAddState.selectedQuantity = 1;
+            renderQuickAddSheet();
+            return;
+        }
+        if (action === 'qty') {
+            if (!quickAddState.product) return;
+            const delta = Number.parseInt(control.dataset.delta, 10) || 0;
+            const stock = getQuickAddVariantStock(
+                quickAddState.product,
+                quickAddState.selectedColor,
+                quickAddState.selectedSize
+            );
+            const next = quickAddState.selectedQuantity + delta;
+            if (next >= 1 && next <= Math.max(1, stock)) {
+                quickAddState.selectedQuantity = next;
+                renderQuickAddSheet();
+            }
+            return;
+        }
+        if (action === 'submit') {
+            if (!quickAddState.product || quickAddState.submitting || control.disabled) return;
+            const product = quickAddState.product;
+            quickAddState.submitting = true;
+            control.disabled = true;
+            control.textContent = 'Adding…';
+
+            const firstImage = Array.isArray(product.images) ? product.images[0] : null;
+            const imgSrc = typeof firstImage === 'string' ? firstImage : firstImage?.src || '';
+            const added = await CartState.addToCart({
+                id: product.id,
+                name: product.name,
+                price: Number(product.price) || 0,
+                image: imgSrc,
+                color: quickAddState.selectedColor || 'Default',
+                size: quickAddState.selectedSize || 'OS',
+                quantity: quickAddState.selectedQuantity
+            });
+
+            quickAddState.submitting = false;
+            if (added) {
+                window.closeQuickAdd();
+            } else {
+                renderQuickAddSheet();
+            }
+        }
+    });
+
+    return { overlay, sheet };
+}
+
+function renderQuickAddSheet() {
+    const body = document.getElementById('quickAddBody');
+    const product = quickAddState.product;
+    if (!body || !product) return;
+
+    const colors = normalizeQuickAddColors(product);
+    const sizes = normalizeQuickAddSizes(product);
+    const stock = getQuickAddVariantStock(product, quickAddState.selectedColor, quickAddState.selectedSize);
+    const selectedColorStock = colors.length ? getQuickAddColorStock(product, quickAddState.selectedColor) : stock;
+    const altColors = colors.filter(
+        c => c.name !== quickAddState.selectedColor && getQuickAddColorStock(product, c.name) > 0
+    );
+
+    const fallbackLogo = window.BrowserMedia?.FALLBACK_LOGO || '/assets/logo-wordmark.webp';
+    const rawFirst = Array.isArray(product.images) ? product.images[0] : null;
+    const rawSrc = typeof rawFirst === 'string' ? rawFirst : rawFirst?.src || '';
+    const validatedSrc = cartSafeURL(rawSrc, { allowDataImage: true }) || fallbackLogo;
+    const thumbSrc = cartEscapeHTML(
+        window.BrowserMedia?.optimizeImageURL(validatedSrc, { width: 220 }) || validatedSrc
+    );
+    const safeName = cartEscapeHTML(product.name || 'Product');
+    const safeColor = cartEscapeHTML(quickAddState.selectedColor || 'Default');
+    const safeSize = cartEscapeHTML(quickAddState.selectedSize || 'OS');
+    const slug = encodeURIComponent(product.slug || product.id || '');
+    const formattedPrice = CurrencyConfig.formatPrice(Number(product.price) || 0);
+    const compareHtml =
+        Number(product.compareAtPrice) > Number(product.price)
+            ? `<span class="quick-add-compare">${CurrencyConfig.formatPrice(Number(product.compareAtPrice))}</span>`
+            : '';
+
+    const colorSectionHtml =
+        colors.length > 0
+            ? `
+        <div class="quick-add-group">
+            <div class="quick-add-label-row">
+                <span class="quick-add-label">Color</span>
+                <span class="quick-add-selected-val">${safeColor}${selectedColorStock <= 0 ? ' · Sold out' : ''}</span>
+            </div>
+            <div class="quick-add-swatches">
+                ${colors
+                    .map(color => {
+                        const isSoldOut = getQuickAddColorStock(product, color.name) <= 0;
+                        const isSelected = quickAddState.selectedColor === color.name;
+                        const safeCName = cartEscapeHTML(color.name);
+                        const bg = cartSwatchBackground
+                            ? cartSwatchBackground(color)
+                            : cartSafeColor
+                              ? cartSafeColor(color.value)
+                              : '#111111';
+                        return `
+                        <button type="button"
+                            class="quick-add-swatch ${isSelected ? 'active' : ''} ${isSoldOut ? 'is-soldout' : ''}"
+                            style="background: ${bg}"
+                            data-quick-add-action="select-color"
+                            data-value="${safeCName}"
+                            aria-label="${safeCName}${isSoldOut ? ' (Sold out)' : ''}"
+                            aria-pressed="${isSelected ? 'true' : 'false'}"
+                            title="${safeCName}"></button>`;
+                    })
+                    .join('')}
+            </div>
+            ${
+                selectedColorStock <= 0 && altColors.length > 0
+                    ? `<div class="quick-add-alt-row" role="status">
+                        <span>In stock in:</span>
+                        ${altColors
+                            .map(
+                                c =>
+                                    `<button type="button" class="quick-add-alt-btn" data-quick-add-action="select-color" data-value="${cartEscapeHTML(c.name)}">${cartEscapeHTML(c.name)}</button>`
+                            )
+                            .join('')}
+                    </div>`
+                    : ''
+            }
+        </div>`
+            : '';
+
+    const sizeSectionHtml = `
+        <div class="quick-add-group">
+            <div class="quick-add-label-row">
+                <span class="quick-add-label">Size</span>
+                <span class="quick-add-selected-val">${safeSize}</span>
+            </div>
+            <div class="quick-add-sizes">
+                ${sizes
+                    .map(size => {
+                        const inStock = getQuickAddVariantStock(product, quickAddState.selectedColor, size) > 0;
+                        const isSelected = quickAddState.selectedSize === size;
+                        const safeSz = cartEscapeHTML(size);
+                        return `
+                        <button type="button"
+                            class="quick-add-size ${isSelected ? 'active' : ''} ${!inStock ? 'disabled' : ''}"
+                            data-quick-add-action="select-size"
+                            data-value="${safeSz}"
+                            aria-pressed="${isSelected ? 'true' : 'false'}"
+                            ${!inStock ? 'disabled' : ''}>${safeSz}</button>`;
+                    })
+                    .join('')}
+            </div>
+        </div>
+    `;
+
+    body.innerHTML = `
+        <div class="quick-add-head">
+            <div class="quick-add-product-row">
+                <div class="quick-add-thumb">
+                    <img src="${thumbSrc}" alt="${safeName}" width="56" height="70" decoding="async">
+                </div>
+                <div class="quick-add-meta">
+                    <h3 class="quick-add-title" id="quickAddTitle">${safeName}</h3>
+                    <div class="quick-add-price-row">
+                        <span class="quick-add-price">${formattedPrice}</span>
+                        ${compareHtml}
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="quick-add-close" id="quickAddClose" data-quick-add-action="close" aria-label="Close quick add">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="quick-add-options">
+            ${colorSectionHtml}
+            ${sizeSectionHtml}
+        </div>
+        <div class="quick-add-footer">
+            <div class="quick-add-cta-row">
+                <div class="quick-add-qty" aria-label="Quantity">
+                    <button type="button" class="quick-add-qty-btn" data-quick-add-action="qty" data-delta="-1" aria-label="Decrease quantity" ${quickAddState.selectedQuantity <= 1 ? 'disabled' : ''}>−</button>
+                    <span class="quick-add-qty-val">${quickAddState.selectedQuantity}</span>
+                    <button type="button" class="quick-add-qty-btn" data-quick-add-action="qty" data-delta="1" aria-label="Increase quantity" ${quickAddState.selectedQuantity >= Math.max(1, stock) || stock <= 0 ? 'disabled' : ''}>+</button>
+                </div>
+                <button type="button" class="btn btn-primary quick-add-submit" id="quickAddSubmitBtn" data-quick-add-action="submit" ${stock <= 0 ? 'disabled' : ''}>
+                    ${stock <= 0 ? 'Sold Out' : 'Add to Cart'}
+                </button>
+            </div>
+            <a href="/product.html?slug=${slug}" class="quick-add-details-link">View full product details</a>
+        </div>
+    `;
+}
+
+window.openQuickAdd = function (product, opener) {
+    if (!product) return;
+    CartState.dismissRecoveryToast();
+    if (document.getElementById('cartSidebar')?.classList.contains('active')) window.closeCart();
+    if (document.getElementById('wishlistSidebar')?.classList.contains('active')) window.closeWishlist();
+
+    const { overlay, sheet } = ensureQuickAddSheet();
+    const colors = normalizeQuickAddColors(product);
+    const sizes = normalizeQuickAddSizes(product);
+    const preferredColor =
+        colors.find(c => getQuickAddColorStock(product, c.name) > 0)?.name || colors[0]?.name || 'Default';
+    const preferredSize =
+        sizes.find(sz => getQuickAddVariantStock(product, preferredColor, sz) > 0) || sizes[0] || 'OS';
+
+    quickAddState.product = product;
+    quickAddState.selectedColor = preferredColor;
+    quickAddState.selectedSize = preferredSize;
+    quickAddState.selectedQuantity = 1;
+    quickAddState.submitting = false;
+
+    if (opener instanceof HTMLElement) {
+        lastQuickAddOpener = opener;
+    } else if (document.activeElement instanceof HTMLElement) {
+        lastQuickAddOpener = document.activeElement;
+    }
+
+    resetSheetDragStyles(sheet, overlay);
+    renderQuickAddSheet();
+    sheet.setAttribute('aria-hidden', 'false');
+    sheet.classList.add('active');
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    void sheet.offsetWidth;
+    const closeBtn = document.getElementById('quickAddClose');
+    if (closeBtn && typeof closeBtn.focus === 'function') {
+        closeBtn.focus({ preventScroll: true });
+    }
+};
+
+window.closeQuickAdd = function () {
+    const sheet = document.getElementById('quickAddSheet');
+    const overlay = document.getElementById('quickAddOverlay');
+    if (!sheet || !overlay) return;
+    const wasOpen = sheet.classList.contains('active');
+    resetSheetDragStyles(sheet, overlay);
+    sheet.classList.remove('active');
+    overlay.classList.remove('active');
+    sheet.setAttribute('aria-hidden', 'true');
+    quickAddState.submitting = false;
+    if (wasOpen) {
+        if (
+            !document.getElementById('cartSidebar')?.classList.contains('active') &&
+            !document.getElementById('wishlistSidebar')?.classList.contains('active')
+        ) {
+            document.body.style.overflow = '';
+        }
+        if (lastQuickAddOpener && lastQuickAddOpener.isConnected && typeof lastQuickAddOpener.focus === 'function') {
+            lastQuickAddOpener.focus({ preventScroll: true });
+        }
+        lastQuickAddOpener = null;
+    }
+};
 
 function isMobileSheetViewport() {
     return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px)').matches;
@@ -1008,9 +1468,13 @@ function bindSheetDrag(sidebar, overlay, { handleSelector, itemsId, closeFn }) {
 }
 
 window.openCart = function (opener) {
+    CartState.dismissRecoveryToast();
     const cartSidebar = document.getElementById('cartSidebar');
     const cartOverlay = document.getElementById('cartOverlay');
     if (cartSidebar && cartOverlay) {
+        if (document.getElementById('quickAddSheet')?.classList.contains('active')) {
+            window.closeQuickAdd();
+        }
         if (document.getElementById('wishlistSidebar')?.classList.contains('active')) {
             window.closeWishlist();
         }
@@ -1064,9 +1528,13 @@ window.closeCart = function () {
 };
 
 window.openWishlist = function (opener) {
+    CartState.dismissRecoveryToast();
     const wishlistSidebar = document.getElementById('wishlistSidebar');
     const wishlistOverlay = document.getElementById('wishlistOverlay');
     if (wishlistSidebar && wishlistOverlay) {
+        if (document.getElementById('quickAddSheet')?.classList.contains('active')) {
+            window.closeQuickAdd();
+        }
         if (document.getElementById('cartSidebar')?.classList.contains('active')) {
             window.closeCart();
         }
@@ -1213,7 +1681,7 @@ function initCartUI() {
             } else {
                 control.dataset.loading = 'false';
                 control.disabled = false;
-                control.textContent = prevLabel || 'Add to Bag';
+                control.textContent = prevLabel || 'Add to Cart';
             }
         }
     });
@@ -1229,18 +1697,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Keyboard shortcuts & dialog focus trap
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+            window.closeQuickAdd();
             window.closeCart();
             window.closeWishlist();
             return;
         }
         if (e.key === 'Tab') {
+            const quickAddSheet = document.getElementById('quickAddSheet');
             const cartSidebar = document.getElementById('cartSidebar');
             const wishlistSidebar = document.getElementById('wishlistSidebar');
-            const activeDialog = cartSidebar?.classList.contains('active')
-                ? cartSidebar
-                : wishlistSidebar?.classList.contains('active')
-                  ? wishlistSidebar
-                  : null;
+            const activeDialog = quickAddSheet?.classList.contains('active')
+                ? quickAddSheet
+                : cartSidebar?.classList.contains('active')
+                  ? cartSidebar
+                  : wishlistSidebar?.classList.contains('active')
+                    ? wishlistSidebar
+                    : null;
             if (!activeDialog) return;
             const focusables = getFocusableElements(activeDialog);
             if (focusables.length === 0) return;
@@ -1262,6 +1734,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Clear stale open/scroll-lock state if restored from browser back-forward cache
     window.addEventListener('pageshow', event => {
         if (event.persisted) {
+            window.closeQuickAdd();
             window.closeCart();
             window.closeWishlist();
         }
