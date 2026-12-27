@@ -184,6 +184,7 @@ function createElement(tag, attrs = {}, content = '') {
 // ==========================================
 const state = {
     currentSection: 'overview',
+    ordersTab: 'paid',
     orders: [],
     products: [],
     inventory: [],
@@ -195,6 +196,20 @@ const state = {
         inventory: {}
     }
 };
+
+function isPaidOrderRecord(order) {
+    const ps = String(order?.payment_status || order?.paymentStatus || 'pending').toLowerCase();
+    return ps === 'paid' || ps === 'refunded';
+}
+
+function getPaymentBadgeMeta(paymentStatus) {
+    const ps = String(paymentStatus || 'pending').toLowerCase();
+    if (ps === 'paid') return { label: 'Paid', cls: 'paid' };
+    if (ps === 'refunded') return { label: 'Refunded', cls: 'refunded' };
+    if (ps === 'abandoned') return { label: 'Abandoned', cls: 'abandoned' };
+    if (ps === 'failed') return { label: 'Failed', cls: 'failed' };
+    return { label: 'Pending', cls: 'pending' };
+}
 
 // ==========================================
 // DOM ELEMENTS
@@ -233,6 +248,10 @@ const elements = {
     // Filters
     orderSearch: document.getElementById('orderSearch'),
     orderFilter: document.getElementById('orderFilter'),
+    unpaidOrderFilter: document.getElementById('unpaidOrderFilter'),
+    paidOrdersTabCount: document.getElementById('paidOrdersTabCount'),
+    unpaidOrdersTabCount: document.getElementById('unpaidOrdersTabCount'),
+    unpaidOrdersHint: document.getElementById('unpaidOrdersHint'),
     productSearch: document.getElementById('productSearch'),
     inventoryFilter: document.getElementById('inventoryFilter'),
 
@@ -595,10 +614,11 @@ async function loadStats() {
         elements.statOrders.textContent = (state.stats.totalOrders || 0).toLocaleString();
         elements.statProducts.textContent = (state.stats.totalProducts || 0).toLocaleString();
         elements.statPending.textContent = (state.stats.pendingOrders || 0).toLocaleString();
-        elements.ordersCount.textContent = (state.stats.pendingOrders || 0).toString();
+        const pendingCount = Number(state.stats.pendingOrders) || 0;
+        elements.ordersCount.textContent = String(pendingCount);
+        elements.ordersCount.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
         const mobileOrdersBadge = document.getElementById('mobileOrdersCount');
         if (mobileOrdersBadge) {
-            const pendingCount = Number(state.stats.pendingOrders) || 0;
             mobileOrdersBadge.textContent = pendingCount > 99 ? '99+' : String(pendingCount);
             mobileOrdersBadge.hidden = pendingCount <= 0;
         }
@@ -610,7 +630,7 @@ async function loadRecentOrders() {
         const data = await fetchAPI('/admin/orders');
         state.orders = data.orders || [];
 
-        const recent = state.orders.slice(0, 5);
+        const recent = state.orders.filter(isPaidOrderRecord).slice(0, 5);
 
         // Clear table
         elements.recentOrdersTable.innerHTML = '';
@@ -619,7 +639,7 @@ async function loadRecentOrders() {
             const tr = createElement(
                 'tr',
                 {},
-                createElement('td', { colspan: 4, className: 'text-center' }, 'No orders yet')
+                createElement('td', { colspan: 4, className: 'text-center' }, 'No paid orders yet')
             );
             elements.recentOrdersTable.appendChild(tr);
             return;
@@ -759,20 +779,45 @@ async function loadOrders() {
         renderOrdersTable(state.orders);
     } catch (error) {
         console.error('Error loading orders:', error);
-        elements.ordersTable.innerHTML = '<tr><td colspan="8" class="text-center">Error loading orders</td></tr>';
+        elements.ordersTable.innerHTML = '<tr><td colspan="9" class="text-center">Error loading orders</td></tr>';
     } finally {
         showLoading(false);
     }
 }
 
 function renderOrdersTable(orders) {
-    const filter = elements.orderFilter.value;
-    const search = elements.orderSearch.value.toLowerCase();
+    const search = (elements.orderSearch?.value || '').toLowerCase();
+    const isUnpaidTab = state.ordersTab === 'unpaid';
 
-    let filtered = orders;
+    const paidOrders = orders.filter(isPaidOrderRecord);
+    const unpaidOrders = orders.filter(o => !isPaidOrderRecord(o));
 
-    if (filter !== 'all') {
-        filtered = filtered.filter(o => (o.order_status || o.status) === filter);
+    if (elements.paidOrdersTabCount) elements.paidOrdersTabCount.textContent = String(paidOrders.length);
+    if (elements.unpaidOrdersTabCount) elements.unpaidOrdersTabCount.textContent = String(unpaidOrders.length);
+    if (elements.orderFilter) elements.orderFilter.hidden = isUnpaidTab;
+    if (elements.unpaidOrderFilter) elements.unpaidOrderFilter.hidden = !isUnpaidTab;
+    if (elements.unpaidOrdersHint) elements.unpaidOrdersHint.hidden = !isUnpaidTab;
+
+    document.querySelectorAll('[data-orders-tab]').forEach(btn => {
+        const active = btn.dataset.ordersTab === state.ordersTab;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    let filtered = isUnpaidTab ? unpaidOrders : paidOrders;
+
+    if (isUnpaidTab) {
+        const payFilter = elements.unpaidOrderFilter?.value || 'all';
+        if (payFilter !== 'all') {
+            filtered = filtered.filter(
+                o => String(o.payment_status || o.paymentStatus || 'pending').toLowerCase() === payFilter
+            );
+        }
+    } else {
+        const filter = elements.orderFilter?.value || 'all';
+        if (filter !== 'all') {
+            filtered = filtered.filter(o => (o.order_status || o.status) === filter);
+        }
     }
 
     if (search) {
@@ -787,11 +832,8 @@ function renderOrdersTable(orders) {
     elements.ordersTable.innerHTML = '';
 
     if (filtered.length === 0) {
-        const tr = createElement(
-            'tr',
-            {},
-            createElement('td', { colspan: 8, className: 'text-center' }, 'No orders found')
-        );
+        const emptyText = isUnpaidTab ? 'No unpaid checkout attempts' : 'No paid orders found';
+        const tr = createElement('tr', {}, createElement('td', { colspan: 9, className: 'text-center' }, emptyText));
         elements.ordersTable.appendChild(tr);
         return;
     }
@@ -799,6 +841,9 @@ function renderOrdersTable(orders) {
     filtered.forEach(order => {
         const items = order.items || [];
         const status = order.order_status || order.status || 'pending';
+        const paymentStatus = order.payment_status || order.paymentStatus || 'pending';
+        const paymentMethod = String(order.payment_method || order.paymentMethod || '').toLowerCase();
+        const paymentBadge = getPaymentBadgeMeta(paymentStatus);
 
         const tr = createElement('tr');
 
@@ -838,47 +883,111 @@ function renderOrdersTable(orders) {
             createElement('td', { 'data-label': 'Total', className: 'cell-total' }, formatNaira(order.total))
         );
 
-        // Status select
-        const tdStatus = createElement('td', { 'data-label': 'Status', className: 'cell-status-control' });
-        const select = createElement('select', {
-            className: 'input input-sm status-select',
-            id: `status-${order.id}`,
-            style: 'min-width: 120px;'
-        });
-        const statuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
-        statuses.forEach(s => {
-            const option = createElement('option', { value: s }, s.charAt(0).toUpperCase() + s.slice(1));
-            if (s === status) option.selected = true;
-            select.appendChild(option);
-        });
-        tdStatus.appendChild(select);
-        tr.appendChild(tdStatus);
+        // Payment status badge
+        tr.appendChild(
+            createElement(
+                'td',
+                { 'data-label': 'Payment', className: 'cell-payment' },
+                createElement('span', { className: `payment-badge ${paymentBadge.cls}` }, paymentBadge.label)
+            )
+        );
+
+        // Status control (editable inline on Paid tab; read-only badge on Unpaid tab to prevent accidental fulfillment)
+        if (isUnpaidTab) {
+            tr.appendChild(
+                createElement(
+                    'td',
+                    { 'data-label': 'Status', className: 'cell-status' },
+                    createElement('span', { className: `status-badge ${status}` }, status)
+                )
+            );
+        } else {
+            const tdStatus = createElement('td', { 'data-label': 'Status', className: 'cell-status-control' });
+            const select = createElement('select', {
+                className: 'input input-sm status-select',
+                id: `status-${order.id}`,
+                style: 'min-width: 120px;'
+            });
+            const statuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+            statuses.forEach(s => {
+                const option = createElement('option', { value: s }, s.charAt(0).toUpperCase() + s.slice(1));
+                if (s === status) option.selected = true;
+                select.appendChild(option);
+            });
+            tdStatus.appendChild(select);
+            tr.appendChild(tdStatus);
+        }
 
         // Actions
         const tdActions = createElement('td', { className: 'cell-actions' });
         const viewBtn = createElement(
             'button',
             {
+                type: 'button',
                 className: 'btn btn-sm btn-secondary',
                 onclick: () => viewOrder(order.id)
             },
             'View'
         );
-        const saveBtn = createElement(
-            'button',
-            {
-                className: 'btn btn-sm btn-primary',
-                onclick: () => saveOrderStatus(order.id)
-            },
-            'Save Status'
-        );
         tdActions.appendChild(viewBtn);
-        tdActions.appendChild(saveBtn);
+
+        if (isUnpaidTab) {
+            if (paymentMethod === 'paystack') {
+                const checkBtn = createElement(
+                    'button',
+                    {
+                        type: 'button',
+                        className: 'btn btn-sm btn-primary',
+                        onclick: () => verifyOrderWithPaystack(order.id, checkBtn)
+                    },
+                    'Check Paystack'
+                );
+                tdActions.appendChild(checkBtn);
+            }
+        } else {
+            const saveBtn = createElement(
+                'button',
+                {
+                    type: 'button',
+                    className: 'btn btn-sm btn-primary',
+                    onclick: () => saveOrderStatus(order.id)
+                },
+                'Save Status'
+            );
+            tdActions.appendChild(saveBtn);
+        }
         tr.appendChild(tdActions);
 
         elements.ordersTable.appendChild(tr);
     });
 }
+
+async function verifyOrderWithPaystack(orderId, triggerBtn = null, { reopenModal = false } = {}) {
+    const prevText = triggerBtn ? triggerBtn.textContent : '';
+    if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = 'Checking...';
+    }
+
+    try {
+        const result = await fetchAPI(`/admin/orders/${encodeURIComponent(orderId)}/verify-paystack`, {
+            method: 'POST'
+        });
+        showToast(result.message || 'Paystack check complete', result.reconciled ? 'success' : 'info');
+        await Promise.all([loadOrders(), loadStats(), loadRecentOrders()]);
+        if (reopenModal) {
+            await viewOrder(orderId);
+        }
+    } catch (error) {
+        showToast(error.message || 'Could not verify with Paystack', 'error');
+    } finally {
+        if (triggerBtn && triggerBtn.isConnected) {
+            triggerBtn.disabled = false;
+            triggerBtn.textContent = prevText || 'Check Paystack';
+        }
+    }
+}
+window.verifyOrderWithPaystack = verifyOrderWithPaystack;
 
 async function loadProducts() {
     showLoading(true);
@@ -1159,14 +1268,16 @@ window.viewOrder = async function (orderId) {
             onclick: async () => {
                 const nextStatus = modalStatusSelect.value;
                 try {
-                    await fetchAPI(`/admin/orders/${orderId}/status`, {
+                    const res = await fetchAPI(`/admin/orders/${orderId}/status`, {
                         method: 'POST',
                         body: { status: nextStatus }
                     });
-                    showToast(`Order ${orderId} updated to ${nextStatus}`, 'success');
+                    const suffix = res?.emailSkippedUnpaid ? ' (no email sent for unpaid order)' : '';
+                    showToast(`Order ${orderId} updated to ${nextStatus}${suffix}`, 'success');
                     const rowSelect = document.getElementById(`status-${orderId}`);
                     if (rowSelect) rowSelect.value = nextStatus;
                     order.order_status = nextStatus;
+                    renderOrdersTable(state.orders);
                     loadRecentOrders();
                     loadStats();
                 } catch (error) {
@@ -1179,6 +1290,15 @@ window.viewOrder = async function (orderId) {
     statusRow.appendChild(modalStatusSelect);
     statusRow.appendChild(modalSaveStatusBtn);
     statusSection.appendChild(statusRow);
+    if (!isPaidOrderRecord(normalizedOrder)) {
+        statusSection.appendChild(
+            createElement(
+                'p',
+                { className: 'order-unpaid-note' },
+                'Payment has not been confirmed yet. Status updates here will not email the customer.'
+            )
+        );
+    }
     container.appendChild(statusSection);
 
     // Customer Information
@@ -1313,16 +1433,45 @@ window.viewOrder = async function (orderId) {
     // Payment Status
     const paymentStatus = normalizedOrder.payment_status;
     const paymentMethod = normalizedOrder.payment_method;
+    const paymentBadge = getPaymentBadgeMeta(paymentStatus);
 
-    const statusP = createElement('p', { style: 'margin-top: 1rem;' });
-    statusP.appendChild(createElement('strong', {}, 'Payment Status: '));
-    statusP.appendChild(document.createTextNode(paymentStatus));
+    const statusP = createElement('p', { style: 'margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem;' });
+    statusP.appendChild(createElement('strong', {}, 'Payment Status:'));
+    statusP.appendChild(createElement('span', { className: `payment-badge ${paymentBadge.cls}` }, paymentBadge.label));
     paymentSection.appendChild(statusP);
 
     const methodP = createElement('p', {});
     methodP.appendChild(createElement('strong', {}, 'Payment Method: '));
     methodP.appendChild(document.createTextNode(paymentMethod));
     paymentSection.appendChild(methodP);
+
+    if (order.payment_reference) {
+        const refP = createElement('p', {});
+        refP.appendChild(createElement('strong', {}, 'Paystack Ref: '));
+        refP.appendChild(document.createTextNode(order.payment_reference));
+        paymentSection.appendChild(refP);
+    }
+
+    if (!isPaidOrderRecord(normalizedOrder) && String(paymentMethod).toLowerCase() === 'paystack') {
+        const verifyBox = createElement('div', { className: 'order-paystack-verify-box' });
+        const verifyHint = createElement(
+            'p',
+            { className: 'order-paystack-verify-hint' },
+            'Check Paystack directly. If a bank transfer settled, this confirms payment and moves the order into Paid Orders.'
+        );
+        const verifyBtn = createElement(
+            'button',
+            {
+                type: 'button',
+                className: 'btn btn-secondary btn-sm',
+                onclick: () => verifyOrderWithPaystack(orderId, verifyBtn, { reopenModal: true })
+            },
+            'Check Paystack Status'
+        );
+        verifyBox.appendChild(verifyHint);
+        verifyBox.appendChild(verifyBtn);
+        paymentSection.appendChild(verifyBox);
+    }
 
     container.appendChild(paymentSection);
 
@@ -1394,13 +1543,14 @@ window.saveOrderStatus = async function (orderId) {
     const newStatus = statusSelect.value;
 
     try {
-        await fetchAPI(`/admin/orders/${orderId}/status`, {
+        const res = await fetchAPI(`/admin/orders/${orderId}/status`, {
             method: 'POST',
             body: { status: newStatus }
         });
 
-        showToast(`Order ${orderId} updated to ${newStatus}`, 'success');
-        loadOrders();
+        const suffix = res?.emailSkippedUnpaid ? ' (no email sent for unpaid order)' : '';
+        showToast(`Order ${orderId} updated to ${newStatus}${suffix}`, 'success');
+        await Promise.all([loadOrders(), loadStats(), loadRecentOrders()]);
     } catch (error) {
         showToast(`Failed to update order: ${error.message}`, 'error');
     }
@@ -2394,7 +2544,7 @@ window.viewCustomer = async function (email) {
             const table = createElement('table', { className: 'table table-sm' });
             const thead = createElement('thead');
             const headerRow = createElement('tr');
-            ['Order ID', 'Date', 'Total', 'Status'].forEach(text => {
+            ['Order ID', 'Date', 'Total', 'Payment', 'Status'].forEach(text => {
                 headerRow.appendChild(createElement('th', {}, text));
             });
             thead.appendChild(headerRow);
@@ -2403,9 +2553,17 @@ window.viewCustomer = async function (email) {
             const tbody = createElement('tbody');
             data.orders.slice(0, 5).forEach(order => {
                 const tr = createElement('tr');
+                const badge = getPaymentBadgeMeta(order.payment_status || order.paymentStatus || 'pending');
                 tr.appendChild(createElement('td', {}, order.id));
                 tr.appendChild(createElement('td', {}, formatDate(order.created_at)));
-                tr.appendChild(createElement('td', {}, `₦${order.total || 0}`));
+                tr.appendChild(createElement('td', {}, `₦${Number(order.total || 0).toLocaleString()}`));
+                tr.appendChild(
+                    createElement(
+                        'td',
+                        {},
+                        createElement('span', { className: `payment-badge ${badge.cls}` }, badge.label)
+                    )
+                );
                 tr.appendChild(createElement('td', {}, order.order_status || 'pending'));
                 tbody.appendChild(tr);
             });
@@ -3011,6 +3169,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elements.orderFilter) {
         elements.orderFilter.addEventListener('change', () => renderOrdersTable(state.orders));
     }
+    if (elements.unpaidOrderFilter) {
+        elements.unpaidOrderFilter.addEventListener('change', () => renderOrdersTable(state.orders));
+    }
+    document.querySelectorAll('[data-orders-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const nextTab = btn.dataset.ordersTab === 'unpaid' ? 'unpaid' : 'paid';
+            if (state.ordersTab === nextTab) return;
+            state.ordersTab = nextTab;
+            renderOrdersTable(state.orders);
+        });
+    });
     if (elements.productSearch) {
         elements.productSearch.addEventListener('input', () => renderProductsTable(state.products));
     }
@@ -3550,11 +3719,11 @@ async function deleteCoupon(couponId) {
 async function exportOrdersCSV() {
     try {
         showLoading(true);
-        const data = await fetchAPI('/admin/orders');
+        const data = await fetchAPI('/admin/orders?payment=paid');
         const orders = data.orders || [];
 
         if (orders.length === 0) {
-            showToast('No orders to export', 'error');
+            showToast('No paid orders to export', 'error');
             return;
         }
 

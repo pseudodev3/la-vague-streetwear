@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" data-async-stylesheet>
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     
-    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.6">
+    <link rel="stylesheet" href="src/styles/admin-styles.css?v=10.7">
 </head>
 <body>
     <!-- Login Screen -->
@@ -72,7 +72,7 @@
                         <circle cx="18" cy="20" r="1"></circle>
                     </svg>
                     <span>Orders</span>
-                    <span class="nav-badge" id="ordersCount">0</span>
+                    <span class="nav-badge" id="ordersCount" style="display: none;">0</span>
                 </a>
                 <a href="#products" class="nav-item" data-section="products">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -202,7 +202,7 @@
                             </div>
                             <div class="stat-info">
                                 <span class="stat-value" id="statPending">0</span>
-                                <span class="stat-label">Pending Orders</span>
+                                <span class="stat-label">To Fulfill</span>
                             </div>
                         </div>
                     </div>
@@ -258,18 +258,38 @@
                 <section id="ordersSection" class="section">
                     <div class="card">
                         <div class="card-header">
-                            <h3>All Orders</h3>
+                            <h3>Orders</h3>
                             <div class="card-actions">
                                 <input type="text" id="orderSearch" placeholder="Search orders..." class="input input-sm">
-                                <select id="orderFilter" class="input input-sm">
+                                <select id="orderFilter" class="input input-sm" aria-label="Filter paid orders by status">
                                     <option value="all">All Status</option>
-                                    <option value="pending">Pending</option>
                                     <option value="processing">Processing</option>
                                     <option value="shipped">Shipped</option>
                                     <option value="delivered">Delivered</option>
+                                    <option value="cancelled">Cancelled</option>
+                                    <option value="pending">Pending</option>
+                                </select>
+                                <select id="unpaidOrderFilter" class="input input-sm" aria-label="Filter unpaid checkouts by payment status" hidden>
+                                    <option value="all">All Unpaid</option>
+                                    <option value="pending">Awaiting Payment</option>
+                                    <option value="abandoned">Abandoned</option>
+                                    <option value="failed">Failed</option>
                                 </select>
                             </div>
                         </div>
+                        <div class="orders-tab-bar" role="tablist" aria-label="Order payment view">
+                            <button type="button" class="orders-tab active" id="ordersTabPaid" data-orders-tab="paid" role="tab" aria-selected="true">
+                                <span>Paid Orders</span>
+                                <span class="orders-tab-count" id="paidOrdersTabCount">0</span>
+                            </button>
+                            <button type="button" class="orders-tab" id="ordersTabUnpaid" data-orders-tab="unpaid" role="tab" aria-selected="false" aria-label="Unpaid and incomplete checkout attempts">
+                                <span>Unpaid</span>
+                                <span class="orders-tab-count" id="unpaidOrdersTabCount">0</span>
+                            </button>
+                        </div>
+                        <p class="orders-tab-hint" id="unpaidOrdersHint" hidden>
+                            Incomplete checkout attempts. Stock holds expire after 10 minutes; rows stay saved so late Paystack bank transfers still confirm automatically.
+                        </p>
                         <div class="table-responsive">
                             <table class="table mobile-card-table mobile-card-table--orders">
                                 <thead>
@@ -280,12 +300,13 @@
                                         <th>Date</th>
                                         <th>Items</th>
                                         <th>Total</th>
+                                        <th>Payment</th>
                                         <th>Status</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="ordersTable">
-                                    <tr><td colspan="8" class="text-center">Loading orders...</td></tr>
+                                    <tr><td colspan="9" class="text-center">Loading orders...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -1174,6 +1195,6 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <script defer src="src/scripts/admin.js?v=11.1"></script>
+    <script defer src="src/scripts/admin.js?v=11.2"></script>
 </body>
 </html>
