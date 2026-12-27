@@ -292,77 +292,219 @@
 }
 
 /* Payment Section */
-.payment-note {
-    font-size: 0.875rem;
-    color: var(--color-text-muted);
-    margin-bottom: 1rem;
-}
-
-.payment-methods {
+.checkout-section--payment {
+    border-bottom: none;
+    padding-bottom: 0;
     margin-bottom: 1.5rem;
 }
 
-.payment-method {
-    display: flex;
+.payment-section-header {
+    margin-bottom: 1.1rem;
+}
+
+.payment-section-header .checkout-title {
+    margin-bottom: 0.4rem;
+}
+
+.payment-note {
+    display: inline-flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1rem;
-    border: 1px solid var(--color-border);
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+    margin: 0;
+}
+
+.payment-note-lock {
+    color: #34d399;
+    flex-shrink: 0;
+    transform: translateY(-0.5px);
+}
+
+.checkout .payment-methods {
+    display: block;
+    margin-bottom: 0;
+}
+
+.payment-method {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    background: #121316;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.045),
+        0 12px 32px rgba(0, 0, 0, 0.28);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.payment-method.active,
+.payment-method:has(input:checked) {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: #121316;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.055),
+        0 14px 36px rgba(0, 0, 0, 0.32);
+}
+
+.payment-method-head {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1.05rem 1.25rem;
+    margin: 0;
+    background: #16171b;
     cursor: pointer;
 }
 
-.payment-method.active {
-    border-color: var(--color-text);
-    background: var(--color-bg-secondary);
-}
-
-.payment-method input {
+.payment-method input[type='radio'] {
     width: 20px;
     height: 20px;
+    margin: 0;
+    flex: 0 0 20px;
     accent-color: var(--color-text);
 }
 
-/* Two-line method row: bold title + Paystack reassurance sub-line. The
-   wrapper span takes flex: 1 so the icons stay pushed to the right edge. */
-.payment-method-copy {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+.payment-method-title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
     min-width: 0;
 }
 
-.payment-method-title {
-    font-weight: 600;
+.payment-icons {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.payment-paystack-logo {
+    display: block;
+    width: auto;
+    height: 17px;
+    max-width: 102px;
+    object-fit: contain;
+    outline: none;
+}
+
+.payment-method-body {
+    padding: 1.05rem 1.25rem 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.075);
+    background: #0d0e11;
 }
 
 .payment-method-sub {
+    margin: 0;
+    font-size: 0.845rem;
     font-weight: 400;
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--color-text-muted);
+    line-height: 1.58;
+    color: #b4b2ac;
+    max-width: 62ch;
 }
 
-.paystack-brand {
-    color: #00c3f7;
+.payment-method-sub strong {
+    color: var(--color-text);
     font-weight: 600;
-    letter-spacing: 0.02em;
 }
 
-.payment-icons {
+.payment-trust-bar {
     display: flex;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem 1rem;
+    margin-top: 0.95rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.065);
 }
 
-.payment-icon {
-    width: 32px;
-    height: 32px;
+.payment-accepted-brands {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.85rem;
+    min-width: 0;
+}
+
+.payment-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+.payment-brand-mark img {
+    display: block;
+    width: auto;
+    object-fit: contain;
+    outline: none;
+}
+
+.payment-brand-visa {
+    height: 16px;
+    overflow: hidden;
+}
+
+.payment-brand-visa img {
+    height: 31px;
+    width: 31px;
+    max-width: none;
+    margin: -7.5px 0;
+}
+
+.payment-brand-mastercard img {
+    height: 16px;
+    max-width: 26px;
+}
+
+.payment-brand-opay img {
+    height: 18px;
+    max-width: 40px;
+}
+
+.payment-brand-verve {
+    color: var(--color-text);
+    font-size: 0.76rem;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: -0.05em;
+}
+
+.payment-brand-divider {
+    width: 1px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+}
+
+.payment-brand-channels {
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: var(--color-text-muted);
-    transition: var(--transition-fast);
+    white-space: nowrap;
 }
 
-.payment-method.active .payment-icon {
-    color: var(--color-accent);
+.payment-verified-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.73rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: #c5c3bd;
+    white-space: nowrap;
+}
+
+.payment-verified-badge svg {
+    color: #34d399;
+    flex-shrink: 0;
 }
 
 .card-icons {
@@ -723,53 +865,56 @@
         font-size: 0.92rem;
     }
 
-    .payment-method {
-        display: grid;
-        grid-template-columns: 22px minmax(0, 1fr) auto;
-        column-gap: 0.75rem;
-        row-gap: 0.5rem;
-        align-items: center;
-        padding: 1rem;
+    .checkout-section--payment {
+        margin-bottom: 1.25rem;
+        padding-bottom: 0;
     }
 
-    .payment-method input {
-        grid-column: 1;
-        grid-row: 1;
-        align-self: center;
-        margin: 0;
+    .payment-section-header {
+        margin-bottom: 0.9rem;
     }
 
-    .payment-method-copy {
-        display: contents;
+    .payment-section-header .checkout-title {
+        margin-bottom: 0.35rem;
+    }
+
+    .payment-note {
+        font-size: 0.8125rem;
+    }
+
+    .payment-method-head {
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        gap: 0.7rem;
+        padding: 0.95rem 1rem;
     }
 
     .payment-method-title {
-        grid-column: 2;
-        grid-row: 1;
-        font-size: 0.9375rem;
-        line-height: 1.3;
-        align-self: center;
+        font-size: 0.885rem;
+        line-height: 1.28;
     }
 
-    .payment-icons {
-        grid-column: 3;
-        grid-row: 1;
-        align-self: center;
-        gap: 0.45rem;
+    .payment-paystack-logo {
+        height: 14.5px;
+        max-width: 84px;
     }
 
-    .payment-method .payment-icon {
-        width: 30px;
-        height: 30px;
-        padding: 0.32rem;
-        border-radius: 7px;
+    .payment-method-body {
+        padding: 0.95rem 1rem 0.9rem;
     }
 
     .payment-method-sub {
-        grid-column: 2 / -1;
-        grid-row: 2;
-        font-size: 0.8rem;
-        line-height: 1.5;
+        font-size: 0.8125rem;
+        line-height: 1.55;
+    }
+
+    .payment-trust-bar {
+        margin-top: 0.85rem;
+        padding-top: 0.75rem;
+        gap: 0.6rem 0.85rem;
+    }
+
+    .payment-accepted-brands {
+        gap: 0.45rem 0.7rem;
     }
     
     .card-form {
@@ -845,5 +990,11 @@
     
     .summary-discount button {
         width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .payment-brand-divider {
+        display: none;
     }
 }

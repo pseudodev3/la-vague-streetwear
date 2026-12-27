@@ -328,11 +328,37 @@ body .input:focus {
   transition-timing-function: var(--lv-ease);
 }
 
-.checkbox-label input[type="checkbox"]:checked,
-.payment-method input[type="radio"]:checked {
+.checkbox-label input[type="checkbox"]:checked {
   border-color: var(--lv-red);
   background: var(--lv-red);
   box-shadow: 0 0 0 3px rgba(227,38,46,.11);
+}
+
+.payment-method input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.payment-method input[type="radio"]::after {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.25 6.3 4.8 8.85 9.85 3.4' stroke='%23080808' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.payment-method input[type="radio"]:checked {
+  border-color: var(--lv-text);
+  background: var(--lv-text);
+  box-shadow: 0 0 0 3px rgba(245,243,239,.1);
+}
+
+.payment-method input[type="radio"]:focus-visible {
+  outline: 2px solid rgba(245,243,239,.85);
+  outline-offset: 2px;
 }
 
 .checkbox-label input[type="checkbox"]:checked::after,
@@ -344,15 +370,19 @@ body .input:focus {
 
 .payment-method {
   border-radius: 14px;
-  transition-property: border-color, background-color, box-shadow, transform;
+  transition-property: border-color, background-color, box-shadow;
   transition-duration: 150ms;
   transition-timing-function: var(--lv-ease);
 }
 
 .payment-method:has(input:checked) {
-  border-color: rgba(227,38,46,.62);
-  background: rgba(227,38,46,.055);
-  box-shadow: 0 0 0 1px rgba(227,38,46,.1) inset;
+  border-color: rgba(255,255,255,.2);
+  background: #121316;
+  box-shadow: 0 1px 0 rgba(255,255,255,.055) inset, 0 14px 36px rgba(0,0,0,.32);
+}
+
+.payment-method img {
+  outline: none;
 }
 
 /* Hero — Full-Bleed Editorial Campaign Diptych (Daily Paper / Ashluxe) -- */
@@ -1514,7 +1544,13 @@ body .checkout .form-group select {
 
 body .checkout .payment-method {
   border-radius: 14px;
-  background: #0d0d0f;
+  background: #121316;
+}
+
+@media (hover:hover) and (pointer:fine) {
+  body .checkout .payment-method:hover {
+    border-color: rgba(255,255,255,.26);
+  }
 }
 
 body .checkout .card-form {
@@ -3865,7 +3901,6 @@ body .collection-card,
 body .review-card,
 body .review-item,
 body .order-summary,
-body .checkout-section,
 body .faq-item,
 body .contact-form,
 body .contact-info-card,

@@ -24,8 +24,8 @@
     
     <link rel="stylesheet" href="src/styles/styles.css?v=9.8">
     <link rel="stylesheet" href="src/styles/shop-styles.css?v=9.2">
-    <link rel="stylesheet" href="src/styles/checkout-styles.css?v=9.5">
-    <link rel="stylesheet" href="src/styles/storefront-system.css?v=12.4">
+    <link rel="stylesheet" href="src/styles/checkout-styles.css?v=9.6">
+    <link rel="stylesheet" href="src/styles/storefront-system.css?v=12.5">
 </head>
 <body class="no-announcement">
     <!-- Announcement Bar -->
@@ -153,33 +153,55 @@
                         </div>
                     </div>
 
-                    <div class="checkout-section" id="paymentSection">
-                        <h2 class="checkout-title">Payment</h2>
-                        <p class="payment-note">All transactions are secure and encrypted.</p>
+                    <div class="checkout-section checkout-section--payment" id="paymentSection">
+                        <div class="payment-section-header">
+                            <h2 class="checkout-title">Payment</h2>
+                            <p class="payment-note">
+                                <svg class="payment-note-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                <span>All transactions are secure and encrypted.</span>
+                            </p>
+                        </div>
                         <div class="payment-methods">
-                            <label class="payment-method active">
-                                <input type="radio" name="payment" value="paystack" checked>
-                                <span class="payment-method-copy">
-                                    <span class="payment-method-title">Pay with Card / Bank Transfer via <span class="paystack-brand">Paystack</span></span>
-                                    <span class="payment-method-sub">Secure checkout powered by Paystack. Your card or bank details are entered on Paystack's encrypted page. We never see or store them.</span>
-                                </span>
-                                <div class="payment-icons">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="payment-icon">
-                                        <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                                        <line x1="1" y1="10" x2="23" y2="10"></line>
-                                    </svg>
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="payment-icon">
-                                        <path d="M3 21h18"></path>
-                                        <path d="M3 10h18"></path>
-                                        <path d="M5 6l7-3 7 3"></path>
-                                        <path d="M4 10v11"></path>
-                                        <path d="M20 10v11"></path>
-                                        <path d="M8 14v3"></path>
-                                        <path d="M12 14v3"></path>
-                                        <path d="M16 14v3"></path>
-                                    </svg>
+                            <div class="payment-method active">
+                                <label class="payment-method-head" for="paymentPaystack">
+                                    <input type="radio" id="paymentPaystack" name="payment" value="paystack" checked>
+                                    <span class="payment-method-title">Pay with Card / Bank Transfer</span>
+                                    <span class="payment-icons" aria-label="Powered by Paystack">
+                                        <img src="/assets/payments/paystack.svg" alt="Paystack" class="payment-paystack-logo" width="96" height="17" decoding="async">
+                                    </span>
+                                </label>
+                                <div class="payment-method-body">
+                                    <p class="payment-method-sub">
+                                        After selecting <strong>Complete Order</strong>, Paystack’s encrypted checkout opens so you can pay safely by card, bank transfer, or USSD. LA VAGUE never sees or stores your payment details.
+                                    </p>
+                                    <div class="payment-trust-bar">
+                                        <div class="payment-accepted-brands" aria-label="Accepted payment methods">
+                                            <span class="payment-brand-mark payment-brand-visa" aria-label="Visa">
+                                                <img src="/assets/payments/visa.svg" alt="Visa" width="32" height="32" decoding="async">
+                                            </span>
+                                            <span class="payment-brand-mark payment-brand-mastercard" aria-label="Mastercard">
+                                                <img src="/assets/payments/mastercard.svg" alt="Mastercard" width="26" height="16" decoding="async">
+                                            </span>
+                                            <span class="payment-brand-mark payment-brand-verve" aria-label="Verve">VERVE</span>
+                                            <span class="payment-brand-mark payment-brand-opay" aria-label="OPay">
+                                                <img src="/assets/payments/opay.svg" alt="OPay" width="38" height="18" decoding="async">
+                                            </span>
+                                            <span class="payment-brand-divider" aria-hidden="true"></span>
+                                            <span class="payment-brand-channels">Bank Transfer &middot; USSD</span>
+                                        </div>
+                                        <span class="payment-verified-badge">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                                <path d="m9 12 2 2 4-4"></path>
+                                            </svg>
+                                            <span>256-bit SSL</span>
+                                        </span>
+                                    </div>
                                 </div>
-                            </label>
+                            </div>
                         </div>
                     </div>
 
