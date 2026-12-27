@@ -3,6 +3,17 @@ import { mockStorefrontAPI } from '../helpers/e2e-storefront.js';
 
 async function addFirstProduct(page) {
     await page.goto('/shop.html');
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 768) {
+        const quickAddBtn = page.locator('.card-quick-add-btn').first();
+        await expect(quickAddBtn).toBeVisible();
+        await quickAddBtn.click();
+        await expect(page.locator('#quickAddSheet')).toHaveClass(/\bactive\b/);
+        await page.locator('#quickAddSubmitBtn').click();
+        await expect(page.locator('#cartCount')).toHaveText('1');
+        await expect(page.locator('#quickAddSheet')).not.toHaveClass(/\bactive\b/);
+        return;
+    }
     const addButton = page.locator('[data-shop-action="add-to-cart"]').first();
     await expect(addButton).toBeVisible();
     await addButton.click();
@@ -280,5 +291,118 @@ test.describe('Shopping cart', () => {
         await expect(sidebar).not.toHaveClass(/active/);
         await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
         await expect(opener).toBeFocused();
+    });
+
+    test('opens mobile Quick Add bottom sheet from product cards to pick variant and add to bag', async ({ page }) => {
+        const viewport = page.viewportSize();
+        if (!viewport || viewport.width > 768) {
+            await page.setViewportSize({ width: 390, height: 844 });
+        }
+        const activeViewport = page.viewportSize();
+
+        await page.goto('/shop.html');
+        const firstCard = page.locator('#productsGrid .product-card').first();
+        const quickAddBtn = firstCard.locator('.card-quick-add-btn');
+        await expect(quickAddBtn).toBeVisible();
+
+        // Ensure the + trigger sits inside the card image frame (never clipped out of view)
+        const bounds = await firstCard.evaluate(card => {
+            const img = card.querySelector('.product-image-wrapper').getBoundingClientRect();
+            const btn = card.querySelector('.card-quick-add-btn').getBoundingClientRect();
+            return {
+                insideX: btn.left >= img.left && btn.right <= img.right + 1,
+                insideY: btn.top >= img.top && btn.bottom <= img.bottom + 1
+            };
+        });
+        expect(bounds.insideX).toBe(true);
+        expect(bounds.insideY).toBe(true);
+
+        await quickAddBtn.click();
+        const sheet = page.locator('#quickAddSheet');
+        await expect(sheet).toHaveClass(/\bactive\b/);
+        await expect(sheet).toHaveAttribute('aria-hidden', 'false');
+
+        await expect
+            .poll(async () => {
+                const box = await sheet.boundingBox();
+                return box ? Math.abs(box.y + box.height - activeViewport.height) : Infinity;
+            })
+            .toBeLessThanOrEqual(2);
+
+        const sheetBox = await sheet.boundingBox();
+        expect(sheetBox.y).toBeGreaterThan(activeViewport.height * 0.14);
+
+        const sizeL = sheet.locator('.quick-add-size', { hasText: /^L$/ });
+        if (await sizeL.isVisible()) {
+            await sizeL.click();
+            await expect(sizeL).toHaveClass(/\bactive\b/);
+        }
+
+        await sheet.locator('#quickAddSubmitBtn').click();
+        await expect(page.locator('#cartCount')).toHaveText('1');
+        await expect(sheet).not.toHaveClass(/\bactive\b/);
+
+        const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cart') || '[]'));
+        expect(stored).toHaveLength(1);
+        expect(stored[0].size).toBe('L');
+
+        // Also verify homepage featured product cards expose Quick Add on mobile
+        await page.goto('/');
+        const homeQuickAdd = page.locator('#featuredProducts .card-quick-add-btn').first();
+        await expect(homeQuickAdd).toBeVisible();
+        await homeQuickAdd.click();
+        await expect(page.locator('#quickAddSheet')).toHaveClass(/\bactive\b/);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#quickAddSheet')).not.toHaveClass(/\bactive\b/);
+    });
+
+    test('shows redesigned bag reminder on browsing pages and suppresses it on checkout', async ({ page }) => {
+        await page.addInitScript(() => {
+            localStorage.setItem('la-vague-storage-notice', '3.0');
+            localStorage.setItem(
+                'cart',
+                JSON.stringify([
+                    {
+                        id: 'lv-hoodie-001',
+                        name: 'Classic Oversized Hoodie',
+                        price: 145000,
+                        image: '/assets/hoodie.jpg',
+                        color: 'Black',
+                        size: 'L',
+                        quantity: 1
+                    }
+                ])
+            );
+            localStorage.setItem('lastVisit', String(Date.now() - 2 * 60 * 60 * 1000));
+        });
+
+        // Must never appear on checkout
+        await page.goto('/checkout.html');
+        await expect(page.locator('#orderSummary')).toBeVisible();
+        await page.waitForTimeout(2600);
+        await expect(page.locator('#recoveryToast')).toHaveCount(0);
+
+        // Re-age lastVisit and open Shop to verify calm obsidian reminder with proper singular copy
+        await page.evaluate(() => {
+            localStorage.setItem('lastVisit', String(Date.now() - 2 * 60 * 60 * 1000));
+        });
+        await page.goto('/shop.html');
+        const toast = page.locator('#recoveryToast');
+        await expect(toast).toBeVisible({ timeout: 5000 });
+        await expect(toast).toContainText('Still in your bag');
+        await expect(toast).toContainText('1 item');
+        await expect(toast).not.toContainText('1 items');
+
+        // Clicking View Bag opens the cart and dismisses the reminder for the session
+        await toast.locator('.recovery-view-btn').click();
+        await expect(page.locator('#cartSidebar')).toHaveClass(/\bactive\b/);
+        await expect(toast).toHaveCount(0);
+
+        await page.evaluate(() => {
+            localStorage.setItem('lastVisit', String(Date.now() - 2 * 60 * 60 * 1000));
+        });
+        await page.reload();
+        await page.waitForTimeout(2600);
+        await expect(page.locator('#recoveryToast')).toHaveCount(0);
     });
 });

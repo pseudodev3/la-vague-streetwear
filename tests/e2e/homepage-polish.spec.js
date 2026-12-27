@@ -193,7 +193,11 @@ test.describe('Homepage visual polish', () => {
             const logoOutlineStyle = getComputedStyle(document.querySelector('.nav-logo-img')).outlineStyle;
             const cartCountNumeric = getComputedStyle(document.getElementById('cartCount')).fontVariantNumeric;
             const statNumberNumeric = getComputedStyle(document.querySelector('.stat-number')).fontVariantNumeric;
-            const navBtnRect = document.querySelector('.nav-btn').getBoundingClientRect();
+            const visibleNavBtn =
+                Array.from(document.querySelectorAll('.nav-actions .nav-btn')).find(
+                    el => getComputedStyle(el).display !== 'none'
+                ) || document.querySelector('.nav-btn');
+            const navBtnRect = visibleNavBtn.getBoundingClientRect();
             const isTouchOrMobile = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
             return {
                 htmlOverflowX,
@@ -218,15 +222,20 @@ test.describe('Homepage visual polish', () => {
             expect(floorState.navBtnWidth).toBeGreaterThanOrEqual(44);
             expect(floorState.navBtnHeight).toBeGreaterThanOrEqual(44);
 
+            await expect(page.locator('#searchBtn')).toBeHidden();
             const menuBtn = page.locator('#mobileMenuBtn');
             await expect(menuBtn).toBeVisible();
             await menuBtn.click();
             await expect(page.locator('#mobileNavDrawer')).toHaveClass(/\bactive\b/);
+            await expect(page.locator('#mobileNavDrawer .mobile-nav-title')).toHaveText('Menu');
+            await expect(page.locator('#mobileNavDrawer .mobile-nav-logo')).toHaveCount(0);
+            await expect(page.locator('#mobileNavSearchBtn')).toBeVisible();
             await expect(page.locator('#mobileNavDrawer a[href="/tops"]')).toBeVisible();
             await page.locator('#mobileNavClose').click();
             await expect(page.locator('#mobileNavDrawer')).not.toHaveClass(/\bactive\b/);
         } else {
             await expect(page.locator('#mobileMenuBtn')).toBeHidden();
+            await expect(page.locator('#searchBtn')).toBeVisible();
         }
     });
 });
