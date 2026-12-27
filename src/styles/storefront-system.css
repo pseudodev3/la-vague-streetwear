@@ -4779,38 +4779,38 @@ body .card-quick-add-btn {
 @media (max-width: 768px) {
   body .card-quick-add-btn {
     position: absolute;
-    right: 0.55rem;
-    bottom: 0.55rem;
+    right: 6px;
+    bottom: 6px;
     z-index: 4;
-    width: 38px;
-    height: 38px;
+    width: 30px;
+    height: 30px;
     padding: 0;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    background: rgba(12, 12, 15, 0.84);
-    color: var(--lv-text);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 10, 13, 0.72);
+    color: rgba(244, 244, 245, 0.92);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     touch-action: manipulation;
-    transition: transform 110ms var(--lv-ease), background-color 150ms var(--lv-ease), border-color 150ms var(--lv-ease);
+    transition: transform 110ms var(--lv-ease), background-color 150ms var(--lv-ease), border-color 150ms var(--lv-ease), color 150ms var(--lv-ease);
   }
 
   body .card-quick-add-btn::before {
     content: '';
     position: absolute;
-    inset: -4px;
+    inset: -7px;
   }
 
   body .card-quick-add-btn:active {
     transform: scale(0.92);
-    background: rgba(227, 38, 46, 0.92);
-    border-color: rgba(227, 38, 46, 0.92);
-    color: #fff;
+    background: rgba(244, 244, 245, 0.94);
+    border-color: rgba(244, 244, 245, 0.94);
+    color: #09090b;
   }
 }
 
@@ -5232,7 +5232,7 @@ body .quick-add-details-link {
   }
 }
 
-/* Redesigned Abandoned Bag Reminder (calm obsidian floating bar) */
+/* Redesigned Abandoned Cart Reminder (calm obsidian floating bar) */
 body .recovery-toast {
   position: fixed;
   left: 1.5rem;

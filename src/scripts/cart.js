@@ -671,7 +671,7 @@ const CartState = {
                     }
                 }
 
-                // Prefer first in-stock variant so "Add to Bag" picks an available option
+                // Prefer first in-stock variant so "Add to Cart" picks an available option
                 let chosenColor = colors?.[0]?.name || colors?.[0] || 'Default';
                 let chosenSize = sizes?.[0] || 'OS';
                 let estimatedStock = Number(inventory?.[`${chosenColor}-${chosenSize}`] ?? 0);
@@ -760,7 +760,7 @@ const CartState = {
                                 data-product-color="${safeColor}"
                                 data-product-size="${safeSize}"
                                 ${isSoldOut ? 'disabled' : ''}
-                            >${isSoldOut ? 'Sold Out' : 'Add to Bag'}</button>
+                            >${isSoldOut ? 'Sold Out' : 'Add to Cart'}</button>
                             <a href="/product.html?slug=${safeSlug}" class="wishlist-view-link">View</a>
                         </div>
                     </div>
@@ -782,7 +782,7 @@ const CartState = {
                 if (addBtn && addBtn.dataset.loading !== 'true') {
                     addBtn.disabled = soldOut;
                     addBtn.classList.toggle('is-disabled', soldOut);
-                    addBtn.textContent = soldOut ? 'Sold Out' : 'Add to Bag';
+                    addBtn.textContent = soldOut ? 'Sold Out' : 'Add to Cart';
                 }
             });
         });
@@ -861,7 +861,7 @@ const CartState = {
                 toast.className = 'recovery-toast';
                 toast.setAttribute('role', 'status');
                 toast.setAttribute('aria-live', 'polite');
-                toast.setAttribute('aria-label', 'Saved bag reminder');
+                toast.setAttribute('aria-label', 'Saved cart reminder');
 
                 const stickyBar = document.querySelector('.mobile-sticky-cta.is-visible');
                 if (stickyBar) toast.classList.add('has-sticky-cta');
@@ -880,7 +880,7 @@ const CartState = {
                 content.className = 'recovery-content';
                 const title = document.createElement('p');
                 title.className = 'recovery-title';
-                title.textContent = 'Still in your bag';
+                title.textContent = 'Still in your cart';
                 const copy = document.createElement('p');
                 copy.className = 'recovery-meta';
                 copy.textContent = `${itemCountLabel} · ${CurrencyConfig.formatPrice(subtotal)}`;
@@ -891,7 +891,7 @@ const CartState = {
                 const viewButton = document.createElement('button');
                 viewButton.type = 'button';
                 viewButton.className = 'recovery-view-btn';
-                viewButton.textContent = 'View Bag';
+                viewButton.textContent = 'View Cart';
                 viewButton.addEventListener('click', () => {
                     this.dismissRecoveryToast({ remember: true });
                     window.openCart(viewButton);
@@ -900,7 +900,7 @@ const CartState = {
                 const dismissButton = document.createElement('button');
                 dismissButton.type = 'button';
                 dismissButton.className = 'recovery-close-btn';
-                dismissButton.setAttribute('aria-label', 'Dismiss bag reminder');
+                dismissButton.setAttribute('aria-label', 'Dismiss cart reminder');
                 dismissButton.innerHTML =
                     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
                 dismissButton.addEventListener('click', () => {
@@ -937,7 +937,7 @@ const CartState = {
         const originalTitle = document.title;
         window.addEventListener('blur', () => {
             if (this.cart.length > 0) {
-                document.title = 'LA VAGUE | Items in your bag';
+                document.title = 'LA VAGUE | Items in your cart';
             }
         });
 
@@ -1247,7 +1247,7 @@ function renderQuickAddSheet() {
                     <button type="button" class="quick-add-qty-btn" data-quick-add-action="qty" data-delta="1" aria-label="Increase quantity" ${quickAddState.selectedQuantity >= Math.max(1, stock) || stock <= 0 ? 'disabled' : ''}>+</button>
                 </div>
                 <button type="button" class="btn btn-primary quick-add-submit" id="quickAddSubmitBtn" data-quick-add-action="submit" ${stock <= 0 ? 'disabled' : ''}>
-                    ${stock <= 0 ? 'Sold Out' : 'Add to Bag'}
+                    ${stock <= 0 ? 'Sold Out' : 'Add to Cart'}
                 </button>
             </div>
             <a href="/product.html?slug=${slug}" class="quick-add-details-link">View full product details</a>
@@ -1681,7 +1681,7 @@ function initCartUI() {
             } else {
                 control.dataset.loading = 'false';
                 control.disabled = false;
-                control.textContent = prevLabel || 'Add to Bag';
+                control.textContent = prevLabel || 'Add to Cart';
             }
         }
     });

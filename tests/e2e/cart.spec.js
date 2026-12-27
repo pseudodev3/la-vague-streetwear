@@ -293,7 +293,7 @@ test.describe('Shopping cart', () => {
         await expect(opener).toBeFocused();
     });
 
-    test('opens mobile Quick Add bottom sheet from product cards to pick variant and add to bag', async ({ page }) => {
+    test('opens mobile Quick Add bottom sheet from product cards to pick variant and add to cart', async ({ page }) => {
         const viewport = page.viewportSize();
         if (!viewport || viewport.width > 768) {
             await page.setViewportSize({ width: 390, height: 844 });
@@ -305,17 +305,25 @@ test.describe('Shopping cart', () => {
         const quickAddBtn = firstCard.locator('.card-quick-add-btn');
         await expect(quickAddBtn).toBeVisible();
 
-        // Ensure the + trigger sits inside the card image frame (never clipped out of view)
+        // Ensure the + trigger sits inside the card image frame as a subtle 30px architectural square
         const bounds = await firstCard.evaluate(card => {
             const img = card.querySelector('.product-image-wrapper').getBoundingClientRect();
-            const btn = card.querySelector('.card-quick-add-btn').getBoundingClientRect();
+            const btnEl = card.querySelector('.card-quick-add-btn');
+            const btn = btnEl.getBoundingClientRect();
+            const style = window.getComputedStyle(btnEl);
             return {
                 insideX: btn.left >= img.left && btn.right <= img.right + 1,
-                insideY: btn.top >= img.top && btn.bottom <= img.bottom + 1
+                insideY: btn.top >= img.top && btn.bottom <= img.bottom + 1,
+                width: Math.round(btn.width),
+                height: Math.round(btn.height),
+                borderRadius: style.borderRadius
             };
         });
         expect(bounds.insideX).toBe(true);
         expect(bounds.insideY).toBe(true);
+        expect(bounds.width).toBeLessThanOrEqual(32);
+        expect(bounds.height).toBeLessThanOrEqual(32);
+        expect(bounds.borderRadius).toBe('8px');
 
         await quickAddBtn.click();
         const sheet = page.locator('#quickAddSheet');
@@ -338,6 +346,7 @@ test.describe('Shopping cart', () => {
             await expect(sizeL).toHaveClass(/\bactive\b/);
         }
 
+        await expect(sheet.locator('#quickAddSubmitBtn')).toHaveText('Add to Cart');
         await sheet.locator('#quickAddSubmitBtn').click();
         await expect(page.locator('#cartCount')).toHaveText('1');
         await expect(sheet).not.toHaveClass(/\bactive\b/);
@@ -356,7 +365,7 @@ test.describe('Shopping cart', () => {
         await expect(page.locator('#quickAddSheet')).not.toHaveClass(/\bactive\b/);
     });
 
-    test('shows redesigned bag reminder on browsing pages and suppresses it on checkout', async ({ page }) => {
+    test('shows redesigned cart reminder on browsing pages and suppresses it on checkout', async ({ page }) => {
         await page.addInitScript(() => {
             localStorage.setItem('la-vague-storage-notice', '3.0');
             localStorage.setItem(
@@ -389,11 +398,12 @@ test.describe('Shopping cart', () => {
         await page.goto('/shop.html');
         const toast = page.locator('#recoveryToast');
         await expect(toast).toBeVisible({ timeout: 5000 });
-        await expect(toast).toContainText('Still in your bag');
+        await expect(toast).toContainText('Still in your cart');
         await expect(toast).toContainText('1 item');
         await expect(toast).not.toContainText('1 items');
+        await expect(toast.locator('.recovery-view-btn')).toHaveText('View Cart');
 
-        // Clicking View Bag opens the cart and dismisses the reminder for the session
+        // Clicking View Cart opens the cart and dismisses the reminder for the session
         await toast.locator('.recovery-view-btn').click();
         await expect(page.locator('#cartSidebar')).toHaveClass(/\bactive\b/);
         await expect(toast).toHaveCount(0);
