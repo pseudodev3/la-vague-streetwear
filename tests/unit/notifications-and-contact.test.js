@@ -119,7 +119,7 @@ describe('official support email & recipient resolution', () => {
             'returns.html',
             'terms-of-service.html',
             'src/routes/gdpr.js',
-            'public/openapi.yaml'
+            'docs/openapi.yaml'
         ];
         for (const rel of files) {
             const content = fs.readFileSync(path.join(root, rel), 'utf8');

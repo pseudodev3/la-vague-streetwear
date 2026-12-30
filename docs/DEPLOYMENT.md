@@ -76,7 +76,6 @@ PAYSTACK_PUBLIC_KEY=...
 
 `DATABASE_URL` is the Aiven PostgreSQL service URI and is configured directly in the Render dashboard. Render hosts the API only; it does not own the production database. PostgreSQL TLS is enabled in production. Use the environment overrides in `src/config/db.js` only when Aiven requires them.
 
-
 ## Backend uptime monitoring
 
 The Render API is currently on the Free web-service plan. Render can spin a Free service down after an idle period, so the repository includes `.github/workflows/backend-watch.yml` as a lightweight external probe.
@@ -199,7 +198,7 @@ After deployment, verify:
 A few direct Render references are expected:
 
 - `netlify.toml` — Netlify proxy upstream.
-- `public/openapi.yaml` — source for the deployed `/openapi.yaml` API documentation.
+- `docs/openapi.yaml` — internal OpenAPI reference (not deployed publicly).
 - Paystack webhook configuration — Paystack must call the backend directly.
 
 Browser storefront scripts should otherwise use `/api`.
