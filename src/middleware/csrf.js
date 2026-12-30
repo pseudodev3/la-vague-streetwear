@@ -15,27 +15,6 @@ function cookieOptions() {
     };
 }
 
-function isTrustedOrigin(origin) {
-    if (!origin) return false;
-
-    const trustedOrigins = [
-        process.env.FRONTEND_URL,
-        'https://la-vague.store',
-        'https://www.la-vague.store',
-        'http://localhost:3000',
-        'http://localhost:5173',
-        'http://127.0.0.1:3000',
-        'http://127.0.0.1:5173'
-    ].filter(Boolean);
-
-    // Explicit allowlist only. A wildcard `*.netlify.app` regex was previously
-    // accepted here too, but Netlify issues preview subdomains to any account,
-    // so it granted trust to origins an attacker controlled. Preview deploys
-    // that need the cookie-less fallback should set FRONTEND_URL to their own
-    // preview URL instead.
-    return trustedOrigins.includes(origin);
-}
-
 export function generateCSRFToken() {
     return crypto.randomBytes(TOKEN_LENGTH).toString('hex');
 }
@@ -63,25 +42,20 @@ export function csrfProtection(req, res, next) {
         });
     }
 
-    if (cookieToken) {
-        if (!tokensMatch(cookieToken, requestToken)) {
-            return res.status(403).json({
-                success: false,
-                error: 'Invalid security token',
-                code: 'CSRF_INVALID'
-            });
-        }
-    } else {
-        // Legacy browser scripts still call the Render API directly on a few pages.
-        // A custom CSRF header triggers CORS preflight, and we only permit this
-        // fallback for explicitly trusted storefront origins.
-        if (!isTrustedOrigin(req.headers.origin)) {
-            return res.status(403).json({
-                success: false,
-                error: 'Security token cookie missing',
-                code: 'CSRF_MISSING'
-            });
-        }
+    if (!cookieToken) {
+        return res.status(403).json({
+            success: false,
+            error: 'Security token cookie missing',
+            code: 'CSRF_MISSING'
+        });
+    }
+
+    if (!tokensMatch(cookieToken, requestToken)) {
+        return res.status(403).json({
+            success: false,
+            error: 'Invalid security token',
+            code: 'CSRF_INVALID'
+        });
     }
 
     const newToken = generateCSRFToken();

@@ -14,6 +14,13 @@ import { query } from '../config/db.js';
 
 const router = express.Router();
 
+// Customer order lookups, checkouts, and payment verifications contain private PII/state and must never be cached.
+router.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Netlify-CDN-Cache-Control', 'private, no-store');
+    next();
+});
+
 const orderLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 10,
