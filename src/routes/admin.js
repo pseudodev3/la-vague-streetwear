@@ -54,6 +54,24 @@ const authLimiter = rateLimit({
 
 const ALLOWED_REVIEW_STATUSES = new Set(['pending', 'approved', 'rejected']);
 
+const ALLOWED_ADMIN_SETTING_KEYS = new Set([
+    'storeName',
+    'supportEmail',
+    'shippingRates',
+    'standardShippingRate',
+    'notifyNewOrderEmail',
+    'notifyLowStockEmail',
+    'launchCountdownEnabled',
+    'launchCountdownTitle',
+    'launchCountdownTarget',
+    'prelaunchLockEnabled',
+    'prelaunchTitle',
+    'prelaunchTarget',
+    ...campaignKeys,
+    ...freeShippingKeys
+]);
+const IGNORED_READONLY_SETTING_KEYS = new Set(['prelaunchPasswordConfigured']);
+
 function clampInt(raw, fallback, min, max) {
     const parsed = Number.parseInt(raw, 10);
     if (!Number.isFinite(parsed)) return fallback;
@@ -741,15 +759,35 @@ export default function (productService, inventoryService, paymentService = null
             if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
                 throw new APIError('Settings must be an object.', 400, 'VALIDATION_ERROR');
             }
-            const {
-                admin_password_hash: _ignoredAdminHash,
-                prelaunch_password_hash: _ignoredPrelaunchHash,
-                prelaunchPasswordConfigured: _ignoredFlag,
-                prelaunchPassword,
-                ...safeSettings
-            } = settings;
-            let settingsToSave = safeSettings;
-            if (typeof prelaunchPassword === 'string' && prelaunchPassword.trim().length > 0) {
+
+            const safeSettings = {};
+            let prelaunchPassword = '';
+
+            for (const key of Object.keys(settings)) {
+                if (IGNORED_READONLY_SETTING_KEYS.has(key)) continue;
+
+                const value = settings[key];
+                if (key === 'prelaunchPassword') {
+                    if (value !== undefined && value !== null && typeof value !== 'string') {
+                        throw new APIError('Pre-launch access password must be text.', 400, 'VALIDATION_ERROR');
+                    }
+                    prelaunchPassword = typeof value === 'string' ? value : '';
+                    continue;
+                }
+
+                if (!ALLOWED_ADMIN_SETTING_KEYS.has(key)) {
+                    throw new APIError(`Unknown or disallowed setting key: ${key}`, 400, 'VALIDATION_ERROR');
+                }
+
+                if (key !== 'shippingRates' && value !== null && value !== undefined && typeof value === 'object') {
+                    throw new APIError(`Invalid value for setting: ${key}`, 400, 'VALIDATION_ERROR');
+                }
+
+                safeSettings[key] = value;
+            }
+
+            let settingsToSave = { ...safeSettings };
+            if (prelaunchPassword.trim().length > 0) {
                 const salt = crypto.randomBytes(16).toString('hex');
                 const hash = crypto.scryptSync(prelaunchPassword.trim(), salt, 64).toString('hex');
                 settingsToSave = {

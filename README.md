@@ -2,8 +2,6 @@
 
 Production e-commerce platform for **LA VAGUE**, a Nigerian streetwear brand.
 
-
-
 ## Architecture
 
 The production app is split deliberately:
@@ -118,7 +116,7 @@ Publish: dist
 All storefront browser API traffic should use same-origin paths such as:
 
 ```js
-fetch('/api/products')
+fetch('/api/products');
 ```
 
 Netlify proxies `/api/*` to the Render backend.
@@ -277,7 +275,7 @@ npm run check
 - `docs/ADMIN_HANDOVER.md` — client handover, owner password rotation, and daily operations
 - `docs/DEPLOYMENT.md` — current Netlify/Render deployment setup
 - `docs/PWA.md` — service-worker/PWA notes
-- `public/openapi.yaml` — OpenAPI source deployed as `/openapi.yaml`
+- `docs/openapi.yaml` — internal OpenAPI API reference (not served publicly)
 - `.env.example` — environment variable template
 
 ## License

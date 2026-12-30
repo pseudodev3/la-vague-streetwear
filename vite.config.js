@@ -36,7 +36,6 @@ export default defineConfig({
                 privacyPolicy: page('privacy-policy.html'),
                 refundPolicy: page('refund-policy.html'),
                 termsOfService: page('terms-of-service.html'),
-                apiDocs: page('api-docs.html'),
                 notFound: page('404.html')
             }
         }

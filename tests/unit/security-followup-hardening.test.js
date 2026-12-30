@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import express from 'express';
 import cookieParser from 'cookie-parser';
@@ -30,7 +32,8 @@ beforeAll(async () => {
     db.exec(`
         CREATE TABLE settings (
             key TEXT PRIMARY KEY,
-            value TEXT
+            value TEXT,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE admin_sessions (
             session_key TEXT PRIMARY KEY,
@@ -434,6 +437,111 @@ describe('Security hardening follow-up (items 1-3)', () => {
                 body: JSON.stringify({})
             });
             expect(nextRes.status).toBe(200);
+        });
+    });
+
+    describe('5. Public API docs removal and strict CSP hygiene', () => {
+        it('removes public /api-docs, /openapi.yaml, and the unpkg.com CSP relaxation', () => {
+            const root = process.cwd();
+            expect(fs.existsSync(path.join(root, 'api-docs.html'))).toBe(false);
+            expect(fs.existsSync(path.join(root, 'src/scripts/api-docs.js'))).toBe(false);
+            expect(fs.existsSync(path.join(root, 'src/styles/api-docs-styles.css'))).toBe(false);
+            expect(fs.existsSync(path.join(root, 'public/openapi.yaml'))).toBe(false);
+            expect(fs.existsSync(path.join(root, 'docs/openapi.yaml'))).toBe(true);
+
+            const viteConfig = fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8');
+            expect(viteConfig).not.toContain('api-docs.html');
+
+            const netlifyToml = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+            expect(netlifyToml).not.toContain('/api-docs*');
+            expect(netlifyToml).not.toContain('unpkg.com');
+        });
+    });
+
+    describe('6. Explicit allowlist on POST /api/admin/settings', () => {
+        const sessionCookie = `la_vague_admin_session=${'c'.repeat(64)}`;
+
+        async function postSettings(settings) {
+            const csrf = 'd'.repeat(64);
+            return fetch(`${base}/api/admin/settings`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    cookie: `${sessionCookie}; csrf_token=${csrf}`,
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({ settings })
+            });
+        }
+
+        it('rejects disallowed internal and arbitrary keys without modifying the settings table', async () => {
+            db.exec('DELETE FROM settings;');
+            db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('storeName', 'LA VAGUE');
+
+            for (const badPayload of [
+                { storeName: 'Tampered', admin_password_hash: '{"salt":"x","hash":"y"}' },
+                { prelaunch_password_hash: '{"salt":"x","hash":"y"}' },
+                { prelaunch_password_version: '999' },
+                { storeName: 'Tampered', unexpectedCustomKey: 'hello' },
+                { storeName: { nested: 'object' } }
+            ]) {
+                const res = await postSettings(badPayload);
+                expect(res.status).toBe(400);
+                const body = await res.json();
+                expect(body.code).toBe('VALIDATION_ERROR');
+            }
+
+            const rows = db.prepare('SELECT key, value FROM settings').all();
+            expect(rows).toEqual([{ key: 'storeName', value: 'LA VAGUE' }]);
+        });
+
+        it('accepts all supported Admin Settings keys and ignores read-only prelaunchPasswordConfigured', async () => {
+            db.exec('DELETE FROM settings;');
+            const futureEnd = new Date(Date.now() + 3600 * 1000).toISOString();
+
+            const res = await postSettings({
+                storeName: 'LA VAGUE',
+                supportEmail: 'lavaguewears@gmail.com',
+                freeShippingEnabled: 'true',
+                freeShippingThreshold: '150000',
+                freeShippingStartsAt: '',
+                freeShippingEndsAt: futureEnd,
+                shippingRates: {
+                    interstate: 5000,
+                    lagos_core_island: 3500,
+                    lagos_outer_island: 5000,
+                    lagos_central_mainland: 4500,
+                    lagos_outer_mainland: 6000,
+                    lagos_far_outskirts: 8000
+                },
+                notifyNewOrderEmail: 'true',
+                notifyLowStockEmail: 'false',
+                announcementEnabled: 'true',
+                announcementMessage: 'Drop 002 is live',
+                announcementStartsAt: '',
+                announcementEndsAt: futureEnd,
+                launchCountdownEnabled: 'false',
+                launchCountdownTitle: 'DROP 002',
+                launchCountdownTarget: futureEnd,
+                prelaunchLockEnabled: 'false',
+                prelaunchTitle: 'COMING SOON',
+                prelaunchTarget: futureEnd,
+                prelaunchPassword: 'secret-preview-pass',
+                prelaunchPasswordConfigured: 'true'
+            });
+
+            expect(res.status).toBe(200);
+            const savedMap = Object.fromEntries(
+                db
+                    .prepare('SELECT key, value FROM settings')
+                    .all()
+                    .map(r => [r.key, r.value])
+            );
+            expect(savedMap.storeName).toBe('LA VAGUE');
+            expect(savedMap.notifyLowStockEmail).toBe('false');
+            expect(savedMap.prelaunch_password_hash).toBeTruthy();
+            expect(savedMap.prelaunchPassword).toBeUndefined();
+            expect(savedMap.prelaunchPasswordConfigured).toBeUndefined();
         });
     });
 });
