@@ -169,6 +169,23 @@ async function rollbackCreatedOrder(orderId, couponId, couponCountIncremented, i
     await query('DELETE FROM orders WHERE id = $1', [orderId]).catch(() => {});
 }
 
+function resolveTrustedProductImage(product, requestedImage) {
+    const productImages = Array.isArray(product?.images) ? product.images : [];
+    const trustedSrcs = productImages
+        .map(img => (typeof img === 'string' ? img : img?.src))
+        .filter(src => typeof src === 'string' && src.trim().length > 0)
+        .map(src => src.trim());
+
+    if (typeof requestedImage === 'string') {
+        const trimmed = requestedImage.trim();
+        if (trimmed && trustedSrcs.includes(trimmed)) {
+            return trimmed;
+        }
+    }
+
+    return trustedSrcs[0] || '';
+}
+
 export async function createOrder(orderData, productService, inventoryService, origin) {
     const orderId = `LV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const {
@@ -202,7 +219,7 @@ export async function createOrder(orderData, productService, inventoryService, o
             quantity,
             color: item.color,
             size: item.size,
-            image: item.image || product.images?.[0]?.src || ''
+            image: resolveTrustedProductImage(product, item.image)
         });
     }
 

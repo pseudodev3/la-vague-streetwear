@@ -35,6 +35,13 @@ import {
 
 const router = express.Router();
 
+// Never allow browsers, shared proxies, or edge CDNs to cache authenticated admin responses.
+router.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Netlify-CDN-Cache-Control', 'private, no-store');
+    next();
+});
+
 // Cookie-authenticated admin mutations use the same double-submit CSRF protection as checkout.
 router.use(csrfProtection);
 
